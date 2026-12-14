@@ -226,6 +226,7 @@ export type ScanResult =
   | { kind: "employee"; employeeId: string; name: string; employeeNumber: string; insideRecordId: string | null; terminated: boolean }
   | { kind: "record"; recordId: string }
   | { kind: "person"; personId: string; name: string; insideRecordId: string | null }
+  | { kind: "goto"; href: string; label: string }
   | { kind: "none"; message: string };
 
 /** Interpreta lo que el guardia escaneó o tecleó: QR de cita, gafete de empleado, folio de gafete o identificación. */
@@ -279,6 +280,9 @@ export async function resolveScan(siteId: string, raw: string): Promise<ScanResu
     return { kind: "person", personId: person.id, name: person.fullName, insideRecordId: open?.id ?? null };
   }
 
+  const unit = await resolveUnit(siteId, value);
+  if (unit) return unit;
+
   // Cita de hoy por nombre del visitante (si olvidó el QR)
   if (value.length >= 4) {
     const now = new Date();
@@ -299,7 +303,61 @@ export async function resolveScan(siteId: string, raw: string): Promise<ScanResu
     }
     if (candidates.length > 1) return { kind: "none", message: "Hay varias citas con ese nombre; escribe el nombre completo o escanea el QR." };
   }
-  return { kind: "none", message: "No se encontró ningún empleado, gafete, cita o identificación con ese código." };
+  return { kind: "none", message: "No se encontró ningún empleado, gafete, cita, identificación, placa, económico o embarque con ese código." };
+}
+
+/**
+ * Búsqueda de unidades: placas o económico de vehículo ligero dentro, utilitario fuera,
+ * tracto/remolque/contenedor/embarque de carga dentro y remolques en patio.
+ */
+async function resolveUnit(siteId: string, value: string): Promise<ScanResult | null> {
+  const norm = normalizeCode(value);
+  if (norm.length < 3) return null;
+  const eq = { equals: value, mode: "insensitive" as const };
+  const open = { in: ["OPEN", "EXIT_BLOCKED"] as ("OPEN" | "EXIT_BLOCKED")[] };
+
+  const cargo = await prisma.cargoAccess.findFirst({
+    where: {
+      siteId,
+      status: open,
+      deletedAt: null,
+      OR: [
+        { tractorPlate: norm },
+        { tractorEconomic: eq },
+        { entryTrailerPlate: norm },
+        { entryTrailerEconomic: eq },
+        { containerNumber: norm },
+        { shipmentCode: eq },
+      ],
+    },
+    select: { id: true, tractorEconomic: true, tractorPlate: true },
+  });
+  if (cargo) return { kind: "goto", href: `/caseta/carga/${cargo.id}`, label: `Tracto ${cargo.tractorEconomic ?? cargo.tractorPlate}` };
+
+  const va = await prisma.vehicleAccess.findFirst({ where: { siteId, plate: norm, status: "OPEN", deletedAt: null }, select: { id: true, plate: true } });
+  if (va) return { kind: "goto", href: `/caseta/vehiculo/salida/${va.id}`, label: `Vehículo ${va.plate}` };
+
+  const vehicle = await prisma.vehicle.findFirst({
+    where: { deletedAt: null, OR: [{ plate: norm }, { economicNumber: eq }] },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, plate: true, category: true },
+  });
+  if (vehicle && (vehicle.category === "COMPANY_UTILITY" || vehicle.category === "COMPANY_PICKUP")) {
+    const trip = await prisma.utilityTrip.findFirst({ where: { vehicleId: vehicle.id, siteId, status: "OPEN", deletedAt: null }, select: { id: true } });
+    return trip
+      ? { kind: "goto", href: `/caseta/utilitario/regreso/${trip.id}`, label: `Regreso de utilitario ${vehicle.plate}` }
+      : { kind: "goto", href: `/caseta/utilitario/salida?vehiculo=${vehicle.id}`, label: `Salida de utilitario ${vehicle.plate}` };
+  }
+
+  const yard = await prisma.yardStay.findFirst({
+    where: { siteId, status: "IN_YARD", trailer: { OR: [{ economicNumber: eq }, { plate: norm }, { containerNumber: norm }] } },
+    select: { trailer: { select: { economicNumber: true } } },
+  });
+  if (yard) return { kind: "goto", href: `/caseta/patio?q=${encodeURIComponent(yard.trailer.economicNumber)}`, label: `Remolque ${yard.trailer.economicNumber} en patio` };
+
+  // Vehículo ligero conocido que no está dentro: entrada con datos precargados
+  if (vehicle && vehicle.category !== "TRACTOR") return { kind: "goto", href: `/caseta/vehiculo/entrada?placa=${encodeURIComponent(vehicle.plate)}`, label: `Entrada de vehículo ${vehicle.plate}` };
+  return null;
 }
 
 /** Movimientos recientes de la caseta (para la pantalla principal). */

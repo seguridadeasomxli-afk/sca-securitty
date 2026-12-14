@@ -46,6 +46,8 @@ export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: str
             return router.push(`/caseta/entrada/externo?cita=${res.visit.visitId}`);
           case "record":
             return router.push(`/caseta/salida/${res.recordId}`);
+          case "goto":
+            return router.push(res.href);
           case "person":
             return router.push(res.insideRecordId ? `/caseta/salida/${res.insideRecordId}` : `/caseta/entrada/externo?persona=${res.personId}`);
           default:
@@ -96,7 +98,7 @@ export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: str
             ref={inputRef}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Escanea gafete o QR, o escribe nº de empleado, folio o identificación"
+            placeholder="Escanea gafete o QR, o escribe nº de empleado, folio, identificación, placas, económico o embarque"
             className="h-14 pl-12 text-lg"
             autoComplete="off"
             aria-label="Búsqueda universal"

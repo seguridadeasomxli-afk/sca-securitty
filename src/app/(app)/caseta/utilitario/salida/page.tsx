@@ -9,10 +9,11 @@ import { UtilityDepartureForm } from "./utility-departure-form";
 
 export const dynamic = "force-dynamic";
 
-export default async function UtilityDeparturePage() {
+export default async function UtilityDeparturePage({ searchParams }: { searchParams: Promise<{ vehiculo?: string }> }) {
   const user = await requirePagePermission("vehicle.entry.create");
   const { checkpoint } = await currentCheckpoint(user);
   if (!checkpoint) redirect("/caseta");
+  const { vehiculo } = await searchParams;
   const vehicles = await utilityVehicles(checkpoint.site.code);
   const odometers = Object.fromEntries(await Promise.all(vehicles.map(async (v) => [v.id, await lastOdometer(v.id)] as const)));
   return (
@@ -26,7 +27,7 @@ export default async function UtilityDeparturePage() {
           <p className="text-sm text-muted-foreground">{checkpoint.name} · {checkpoint.site.name}</p>
         </div>
       </div>
-      <UtilityDepartureForm checkpointId={checkpoint.id} vehicles={vehicles} odometers={odometers} />
+      <UtilityDepartureForm checkpointId={checkpoint.id} vehicles={vehicles} odometers={odometers} initialVehicleId={vehicles.find((v) => v.id === vehiculo && !v.out)?.id ?? null} />
     </div>
   );
 }

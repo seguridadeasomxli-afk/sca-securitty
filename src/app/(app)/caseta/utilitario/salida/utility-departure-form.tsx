@@ -19,12 +19,13 @@ interface Props {
   checkpointId: string;
   vehicles: { id: string; label: string; detail: string; out: boolean; responsibleNumber: string | null }[];
   odometers: Record<string, number | null>;
+  initialVehicleId?: string | null;
 }
 
-export function UtilityDepartureForm({ checkpointId, vehicles, odometers }: Props) {
+export function UtilityDepartureForm({ checkpointId, vehicles, odometers, initialVehicleId = null }: Props) {
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
-  const [vehicleId, setVehicleId] = useState<string | null>(null);
+  const [vehicleId, setVehicleId] = useState<string | null>(initialVehicleId);
   const [responsible, setResponsible] = useState("");
   const [destination, setDestination] = useState("");
   const [authorizedBy, setAuthorizedBy] = useState("");
