@@ -13,9 +13,11 @@ interface Props {
   recordId: string;
   badgeFolio: string | null;
   items: { id: string; description: string; serialNumber: string | null }[];
+  /** Mensaje si el registro ya no admite salida (cerrado, de carga...). */
+  blockedMessage?: string | null;
 }
 
-export function ExitForm({ checkpointId, recordId, badgeFolio, items }: Props) {
+export function ExitForm({ checkpointId, recordId, badgeFolio, items, blockedMessage }: Props) {
   const [badgeReturned, setBadgeReturned] = useState<boolean | null>(null);
   const [verified, setVerified] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState("");
@@ -42,6 +44,15 @@ export function ExitForm({ checkpointId, recordId, badgeFolio, items }: Props) {
           </Link>
         </div>
       </div>
+    );
+  }
+
+  // La confirmación se conserva aunque la página se vuelva a pintar con el registro ya cerrado.
+  if (blockedMessage) {
+    return (
+      <Alert variant="warning" className="text-base">
+        {blockedMessage}
+      </Alert>
     );
   }
 

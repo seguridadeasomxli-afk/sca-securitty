@@ -134,7 +134,8 @@ export async function exitAction(input: unknown): Promise<ActionResult<{ message
     const parsed = exitSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los datos.", fields: fieldErrors(parsed.error) };
     const r = await registerExit(user, parsed.data);
-    revalidatePath("/caseta");
+    // Sin revalidatePath: la página de salida se volvería a pintar como «cerrado» y se perdería la confirmación.
+    // Las pantallas de caseta son dinámicas y se consultan frescas al navegar.
     return { ok: true, message: r.message, warnings: r.warnings };
   } catch (e) {
     return failure(e);

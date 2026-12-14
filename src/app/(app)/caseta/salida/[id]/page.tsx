@@ -2,8 +2,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, UserRound } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { latestEvidenceUrls } from "@/lib/storage";
@@ -72,16 +70,19 @@ export default async function ExitDetailPage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
-      {r.status !== "OPEN" ? (
-        <Alert variant="warning" className="text-base">
-          Este registro está <Badge variant="secondary">{ACCESS_STATUS[r.status]}</Badge>
-          {r.exitAt ? ` desde ${formatSiteDateTime(r.exitAt, tz)}` : ""}.
-        </Alert>
-      ) : r.cargoAccessId ? (
-        <Alert variant="warning">La salida de choferes se registra con la salida de la unidad de carga.</Alert>
-      ) : (
-        <ExitForm checkpointId={checkpoint.id} recordId={r.id} badgeFolio={r.badge?.folio ?? null} items={r.items.map((i) => ({ id: i.id, description: i.description, serialNumber: i.serialNumber }))} />
-      )}
+      <ExitForm
+        checkpointId={checkpoint.id}
+        recordId={r.id}
+        badgeFolio={r.badge?.folio ?? null}
+        items={r.items.map((i) => ({ id: i.id, description: i.description, serialNumber: i.serialNumber }))}
+        blockedMessage={
+          r.status !== "OPEN"
+            ? `Este registro está ${ACCESS_STATUS[r.status]?.toLowerCase()}${r.exitAt ? ` desde ${formatSiteDateTime(r.exitAt, tz)}` : ""}.`
+            : r.cargoAccessId
+              ? "La salida de choferes se registra con la salida de la unidad de carga."
+              : null
+        }
+      />
     </div>
   );
 }

@@ -72,9 +72,10 @@ export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: str
       }
       setPendingEmp(null);
       setValue("");
-      router.refresh();
       inputRef.current?.focus();
     });
+    // Fuera de la transición para no dejar la barra «ocupada» mientras se refrescan los contadores.
+    setTimeout(() => router.refresh(), 0);
   };
 
   const entering = pendingEmp && !pendingEmp.insideRecordId;
@@ -101,7 +102,8 @@ export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: str
             aria-label="Búsqueda universal"
           />
         </div>
-        <Button type="submit" size="lg" className="h-14" disabled={busy}>
+        {/* Nunca deshabilitar: un botón de envío deshabilitado bloquea el Enter de los lectores USB. */}
+        <Button type="submit" size="lg" className="h-14">
           Buscar
         </Button>
         <Button type="button" size="lg" variant="outline" className="h-14" onClick={() => setScanning(true)} aria-label="Escanear con cámara">
