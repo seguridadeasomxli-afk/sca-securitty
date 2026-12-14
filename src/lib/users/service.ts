@@ -1,0 +1,135 @@
+import "server-only";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { writeAudit } from "@/lib/audit";
+import { diff } from "@/lib/audit-core";
+import { hashPassword } from "@/lib/auth/password";
+import { ForbiddenError, type CurrentUser } from "@/lib/auth/session";
+import { fieldErrors } from "@/lib/catalogs/schema";
+import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
+import { userInputSchema } from "@/lib/validation/users";
+
+export type UserSaveResult = { ok: true; id: string } | { ok: false; message: string; errors?: Record<string, string> };
+
+const SAFE_SELECT = {
+  id: true,
+  name: true,
+  username: true,
+  email: true,
+  roleId: true,
+  employeeId: true,
+  active: true,
+} as const;
+
+export async function saveUser(actor: CurrentUser, id: string | null, raw: Record<string, unknown>): Promise<UserSaveResult> {
+  if (!actor.permissions.has("users.manage")) throw new ForbiddenError();
+  const parsed = userInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: "Revisa los campos marcados.", errors: fieldErrors(parsed.error) };
+  const v = parsed.data;
+
+  if (!id && !v.password) return { ok: false, message: "Revisa los campos marcados.", errors: { password: "La contraseña inicial es obligatoria" } };
+
+  const role = await prisma.role.findUnique({ where: { id: v.roleId } });
+  if (!role) return { ok: false, message: "Rol inválido.", errors: { roleId: "Rol inválido" } };
+  if (role.key === "SUPERADMIN" && actor.roleKey !== "SUPERADMIN") {
+    throw new ForbiddenError("Solo un superadministrador puede asignar ese rol.");
+  }
+  if (id === actor.id && (!v.active || v.roleId !== (await prisma.user.findUnique({ where: { id } }))?.roleId)) {
+    return { ok: false, message: "No puedes cambiar tu propio rol ni desactivar tu propia cuenta." };
+  }
+
+  // Alcance: los roles organizacionales no requieren sitios; los demás sí
+  const siteIds = ORG_WIDE_ROLES.has(role.key) ? [] : v.siteIds;
+  if (!ORG_WIDE_ROLES.has(role.key) && siteIds.length === 0) {
+    return { ok: false, message: "Revisa los campos marcados.", errors: { siteIds: "Asigna al menos un sitio" } };
+  }
+  if (actor.siteIds !== null && siteIds.some((s) => !actor.siteIds!.includes(s))) {
+    throw new ForbiddenError("No puedes asignar sitios fuera de tu alcance.");
+  }
+  const checkpoints = v.checkpointIds.length
+    ? await prisma.checkpoint.findMany({ where: { id: { in: v.checkpointIds } }, select: { id: true, siteId: true } })
+    : [];
+  if (checkpoints.some((c) => !siteIds.includes(c.siteId) && !ORG_WIDE_ROLES.has(role.key))) {
+    return { ok: false, message: "Revisa los campos marcados.", errors: { checkpointIds: "Las casetas deben pertenecer a los sitios asignados" } };
+  }
+  if (role.key === "GUARD" && checkpoints.length === 0) {
+    return { ok: false, message: "Revisa los campos marcados.", errors: { checkpointIds: "Un oficial de caseta necesita al menos una caseta asignada" } };
+  }
+
+  const base = {
+    name: v.name,
+    username: v.username,
+    email: v.email,
+    roleId: v.roleId,
+    employeeId: v.employeeId ?? null,
+    active: v.active,
+  };
+
+  try {
+    const userId = await prisma.$transaction(async (tx) => {
+      if (id) {
+        const before = await tx.user.findFirst({
+          where: { id, deletedAt: null },
+          select: { ...SAFE_SELECT, sites: { select: { siteId: true } }, checkpoints: { select: { checkpointId: true } } },
+        });
+        if (!before) throw new ForbiddenError("El usuario no existe.");
+        await tx.user.update({
+          where: { id },
+          data: {
+            ...base,
+            ...(v.password ? { passwordHash: await hashPassword(v.password), passwordChangedAt: new Date(), failedLoginCount: 0, lockedUntil: null } : {}),
+            sites: { deleteMany: {}, create: siteIds.map((siteId) => ({ siteId })) },
+            checkpoints: { deleteMany: {}, create: checkpoints.map((c) => ({ checkpointId: c.id })) },
+          },
+        });
+        const beforeFlat = { ...before, sites: before.sites.map((s) => s.siteId).sort(), checkpoints: before.checkpoints.map((c) => c.checkpointId).sort() };
+        const afterFlat = { ...base, id, sites: [...siteIds].sort(), checkpoints: checkpoints.map((c) => c.id).sort() };
+        const changes = diff(beforeFlat, afterFlat);
+        if (v.password) changes.after.password = "[REDACTADO]";
+        await writeAudit({ userId: actor.id, action: "UPDATE", entityType: "User", entityId: id, ...changes }, tx);
+        return id;
+      }
+      const created = await tx.user.create({
+        data: {
+          ...base,
+          passwordHash: await hashPassword(v.password!),
+          passwordChangedAt: new Date(),
+          sites: { create: siteIds.map((siteId) => ({ siteId })) },
+          checkpoints: { create: checkpoints.map((c) => ({ checkpointId: c.id })) },
+        },
+        select: SAFE_SELECT,
+      });
+      await writeAudit(
+        { userId: actor.id, action: "CREATE", entityType: "User", entityId: created.id, after: { ...created, sites: siteIds, checkpoints: checkpoints.map((c) => c.id) } },
+        tx,
+      );
+      return created.id;
+    });
+    return { ok: true, id: userId };
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      const target = String(err.meta?.target ?? "");
+      const field = target.includes("email") ? "email" : target.includes("username") ? "username" : "employeeId";
+      return { ok: false, message: "Ya existe un usuario con ese dato.", errors: { [field]: "Ya está en uso" } };
+    }
+    throw err;
+  }
+}
+
+export async function adminUserAction(actor: CurrentUser, id: string, op: "unlock" | "reset2fa" | "deactivate") {
+  if (!actor.permissions.has("users.manage")) throw new ForbiddenError();
+  if (id === actor.id && op === "deactivate") throw new ForbiddenError("No puedes dar de baja tu propia cuenta.");
+  const data =
+    op === "unlock"
+      ? { failedLoginCount: 0, lockedUntil: null }
+      : op === "reset2fa"
+        ? { totpEnabled: false, totpSecret: null }
+        : { active: false, deletedAt: new Date() };
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id }, data });
+    await writeAudit(
+      { userId: actor.id, action: op === "deactivate" ? "DELETE" : op === "reset2fa" ? "TOTP_DISABLE" : "UPDATE", entityType: "User", entityId: id, after: { op } },
+      tx,
+    );
+  });
+}

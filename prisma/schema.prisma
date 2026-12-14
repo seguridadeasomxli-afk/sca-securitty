@@ -894,6 +894,9 @@ model AccessRecord {
   visit             Visit?              @relation(fields: [visitId], references: [id])
   vehicleAccessId   String?
   vehicleAccess     VehicleAccess?      @relation("VehicleOccupantRecords", fields: [vehicleAccessId], references: [id])
+  /// Chofer o acompañante de una unidad de carga (cuenta como persona dentro / evacuación)
+  cargoAccessId     String?
+  cargoAccess       CargoAccess?        @relation("CargoOccupantRecords", fields: [cargoAccessId], references: [id])
   status            AccessStatus        @default(OPEN)
   entryAt           DateTime            @db.Timestamptz(3)
   exitAt            DateTime?           @db.Timestamptz(3)
@@ -920,6 +923,8 @@ model AccessRecord {
   @@index([siteId, entryAt])
   @@index([employeeId, status])
   @@index([personId, status])
+  @@index([cargoAccessId])
+  @@index([vehicleAccessId])
   @@index([fullNameSnapshot(ops: raw("gin_trgm_ops"))], type: Gin, map: "access_records_fullNameSnapshot_trgm")
   @@map("access_records")
 }
@@ -1098,11 +1103,12 @@ model CargoAccess {
   updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
   deletedAt            DateTime?     @db.Timestamptz(3)
 
+  occupants      AccessRecord[] @relation("CargoOccupantRecords")
   seals          Seal[]
   inspections    Inspection[]
   alerts         Alert[]
-  yardArrivals   YardStay[]   @relation("YardArrival")
-  yardDepartures YardStay[]   @relation("YardDeparture")
+  yardArrivals   YardStay[]     @relation("YardArrival")
+  yardDepartures YardStay[]     @relation("YardDeparture")
 
   @@index([siteId, status])
   @@index([tractorPlate, status])
