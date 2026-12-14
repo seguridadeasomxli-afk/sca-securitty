@@ -43,7 +43,7 @@ docker compose up --build -d
 docker compose --profile tools run --rm tools npm run db:seed   # seed de demo
 ```
 El contenedor `app` aplica las migraciones al arrancar (`prisma migrate deploy`).
-El almacenamiento de evidencias (perfil `storage`) es opcional hasta la Fase 2 (D-022).
+Las fotos y firmas se guardan en el volumen `evidencias` (D-023).
 
 ## Variables de entorno
 Ver [`.env.example`](.env.example). Las principales:
@@ -54,8 +54,9 @@ Ver [`.env.example`](.env.example). Las principales:
 | `AUTH_SECRET`, `AUTH_URL`, `AUTH_TRUST_HOST` | Auth.js |
 | `ENCRYPTION_KEY` | AES-256-GCM para secretos 2FA |
 | `REDIS_URL` | Límite de intentos (si falta, se usa memoria) |
-| `S3_*` | Almacenamiento de evidencias (MinIO/S3) |
-| `SMTP_*` | Correo de alertas (fases 4–5) |
+| `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR` | Evidencias en disco (`local`, por defecto) o S3 (`s3`) |
+| `S3_*` | Solo con `STORAGE_DRIVER=s3` (cualquier servicio compatible con S3) |
+| `SMTP_*` | Correo (QR de citas, avisos). Vacío: los correos solo se escriben en el log |
 | `SEED_RANDOM` | Semilla del generador de demo (determinístico) |
 
 El seed se niega a correr con `NODE_ENV=production` salvo que se defina `SEED_FORCE=1`:
@@ -70,7 +71,7 @@ Contraseña para todos: **`Demo2026!`**. Todos los datos son ficticios.
 | Responsable de Seguridad | `seguridad` | Los 4 sitios; catálogos, usuarios, lista restringida |
 | Supervisor de turno | `supervisor.mxl`, `supervisor.tij`, `supervisor.ens`, `supervisor.cua` | Su sitio |
 | Oficial de caseta | `guardia.<sitio><n>` (33 usuarios, ver abajo) | Su caseta; cierre por inactividad a 15 min |
-| Anfitrión | `anfitrion.mxl`, `anfitrion.tij`, `anfitrion.ens`, `anfitrion.cua` | Sus visitas (Fase 2) |
+| Anfitrión | `anfitrion.mxl`, `anfitrion.tij`, `anfitrion.ens`, `anfitrion.cua` | Sus visitas y citas |
 | Auditor | `auditor` | Solo lectura, todos los sitios |
 
 Oficiales de caseta — en cada caseta, el primer número es del turno matutino
@@ -86,11 +87,36 @@ Oficiales de caseta — en cada caseta, el primer número es del turno matutino
 Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. El 2FA (TOTP) se activa desde
 **Mi perfil y seguridad** (opcional, recomendado para roles administrativos).
 
+## Probar la caseta de personas (Fase 2)
+Todo en Mexicali; contraseña `Demo2026!`. Pensado para tableta (también funciona en PC).
+
+1. **Empleado (2 toques):** entra como `guardia.mxl1` → *Entrada* → escribe `MXL-0001`
+   (o escanea su gafete) → *Registrar entrada*. Repite y verás *Registrar salida*.
+2. **Visitante:** *Entrada* → *Visitante / contratista / proveedor*. Toma foto, foto de la
+   identificación y firma; elige anfitrión y un gafete disponible. Al salir, la caseta pide
+   confirmar la devolución del gafete y las pertenencias declaradas.
+3. **Lista restringida (bloqueo):** registra a un visitante con identificación
+   `ZCWTBC91596061H641` (Jorge Pérez Ibarra). Se niega el acceso y se crea alerta crítica.
+4. **Lista restringida (requiere supervisor):** identificación `P700732772`
+   (Alejandro Eduardo Flores Ortega). El oficial no puede continuar hasta que un supervisor
+   (`supervisor.mxl`) capture sus credenciales y una justificación en la misma pantalla.
+5. **Pre-registro con QR:** entra como `anfitrion.mxl` → *Visitas y citas* → *Nueva cita*.
+   Se genera el QR (se envía por correo si hay SMTP). En caseta, escanea el QR o busca el
+   nombre del visitante: el formulario se llena solo. El anfitrión recibe un aviso en
+   *Notificaciones* y confirma la llegada.
+6. **Consulta:** `supervisor.mxl` → *Registros de acceso* muestra entradas, salidas,
+   negados, evidencias e historial.
+
+La cámara y el lector de QR del navegador requieren **HTTPS**, salvo en `localhost`. Para
+probar en una tableta real, publique el sistema con certificado (ver despliegue) o use un
+lector de códigos USB/Bluetooth (funciona como teclado).
+
 ## Pruebas
 ```bash
 npm run typecheck && npm run lint
 npm test                    # unitarias (Vitest)
-npm run test:integration    # contra la BD con seed: trigger de auditoría, índices únicos, seed
+npm run test:integration    # contra la BD con seed: auditoría, índices únicos, entradas/salidas, lista restringida
+npm run db:seed             # las pruebas de integración crean registros; vuelva a sembrar si quiere la demo limpia
 ```
 
 ## Estructura

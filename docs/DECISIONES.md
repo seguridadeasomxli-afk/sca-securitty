@@ -120,3 +120,47 @@ que `docker compose` fallaba al descargarlas. Como la Fase 1 no guarda archivos,
 pasa al perfil `storage` y no se levanta por defecto. En la Fase 2 (fotos) se elegirá un
 reemplazo S3-compatible mantenido (p. ej. SeaweedFS o RustFS); `src/lib/storage.ts` usa la
 API S3 estándar, así que solo cambia la configuración.
+
+## D-023 · Evidencias en disco local o S3, servidas con URL firmada
+Resuelve D-022. `STORAGE_DRIVER=local` (por defecto) guarda fotos, identificaciones y firmas
+en `STORAGE_LOCAL_DIR` (`./storage`; volumen `evidencias` en Docker); `STORAGE_DRIVER=s3`
+usa cualquier servicio compatible con S3 (AWS, SeaweedFS, RustFS…) con las variables `S3_*`.
+Los archivos nunca se exponen directo: `/api/evidencias/[id]?e=…&s=…` exige sesión activa,
+una firma HMAC (con `AUTH_SECRET`) vigente 10 min y que el sitio de la evidencia esté en el
+alcance del usuario. El tipo se valida por bytes mágicos (JPEG/PNG/WebP, máx. 2 MB) y el
+cliente comprime a JPEG antes de enviar. Cada consulta individual de evidencia se audita.
+
+## D-024 · Oficial de caseta limitado a sus casetas asignadas
+Un usuario con `checkpointIds` solo registra en esas casetas (elige una si tiene varias;
+se recuerda en la cookie `sca_cp` del dispositivo). Usuarios sin casetas asignadas
+(supervisor, seguridad) eligen cualquier caseta de su alcance. El turno (horario) del
+oficial no se valida al registrar; el control de turnos y cierre llega en la Fase 4.
+
+## D-025 · Lista restringida: bloqueo vs. autorización de supervisor
+La coincidencia se busca por persona, identificación normalizada, nombre normalizado y
+empresa (id o RFC), respetando sitio y vigencia. `BLOCK` niega siempre: crea un registro
+`DENIED` con evidencias y una alerta CRÍTICA. `REQUIRES_SUPERVISOR`, documentos vencidos
+y empresa suspendida exigen que un supervisor capture **en la misma tableta** su usuario,
+contraseña (y TOTP si lo tiene) más una justificación; se valida el permiso
+`exception.authorize` y que el sitio esté en su alcance, con límite de intentos. Cada
+intento genera una alerta; al autorizar, la alerta queda atendida y ligada a la
+`ExceptionAuthorization`. Se eligió autorización presencial en lugar de remota para que el
+caso de aceptación funcione sin tiempo real (Fase 4).
+
+## D-026 · Salida sin devolver gafete
+La salida exige indicar si se devolvió el gafete. Si no, la salida se registra (la persona
+ya se fue), el gafete pasa a `LOST` y se genera alerta `BADGE_NOT_RETURNED` (media). El
+gafete regresa a servicio desde el catálogo de gafetes.
+
+## D-027 · Pre-registro con QR
+El QR contiene `SCA-VISITA:<token>` (128 bits aleatorios, sin datos personales). Se acepta
+desde 2 h antes del inicio hasta el fin de la cita y solo una vez (pasa a `ARRIVED`). El
+correo con el QR se envía si hay `SMTP_HOST`; sin él se escribe en el log del servidor.
+Los correos de demo (`*.example.mx`) nunca se envían. El anfitrión es el empleado ligado al
+usuario, salvo con permiso `visit.preregister.any` (seguridad/recepción).
+
+## D-028 · Un registro abierto por persona externa
+Se añade el índice parcial `access_records_open_person_key` (persona con registro `OPEN`
+o `EXIT_BLOCKED`), análogo al de empleados (D-021), para impedir entradas dobles aun con
+dos tabletas simultáneas. La versión del aviso de privacidad aceptada se guarda en
+`AccessRecord.privacyNoticeVersion`.

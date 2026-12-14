@@ -12,7 +12,9 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 - PostgreSQL 16 + Prisma 6 (`prisma/schema.prisma`)
 - Auth.js v5 (credenciales + TOTP), Argon2id, sesiones JWT con inactividad
 - Zod (cliente y servidor), date-fns + @date-fns/tz
-- Redis (rate limit; BullMQ y pub/sub en fases 4–5), S3/MinIO para evidencias
+- Redis (rate limit; BullMQ y pub/sub en fases 4–5)
+- Evidencias en disco local o S3 (`src/lib/storage.ts`, URLs firmadas, D-023)
+- nodemailer (SMTP opcional), qrcode, @zxing/browser (lector QR/código de barras con cámara)
 - Vitest (unitarias), Playwright (E2E, fase 6)
 
 ## Comandos
@@ -37,18 +39,26 @@ src/app/           rutas App Router
   (auth)/login     inicio de sesión
   (app)/           área autenticada (layout con navegación por permisos)
     admin/         sitios, casetas, usuarios, roles y permisos, auditoría
+    caseta/        pantalla de caseta (tableta): entrada, salida, dentro ahora, búsqueda/escaneo
+    visitas/       citas pre-registradas con QR (anfitriones, recepción)
+    registros/     consulta de registros de acceso con evidencias
+    notificaciones/ avisos al anfitrión (llegada de visitante)
     catalogos/     motor genérico de catálogos ([catalog]/...)
     perfil/        contraseña y 2FA
-  api/             route handlers (auth, exportaciones, etc.)
+  api/             route handlers (auth, evidencias firmadas, exportaciones)
 src/lib/           dominio y utilidades de servidor
   auth/            config Auth.js (edge-safe y node), sesión, inactividad
   rbac/            permisos, roles por defecto, guardas (requirePermission)
   catalogs/        definiciones declarativas + acciones genéricas
+  access/          reglas puras (rules.ts), esquemas Zod, servicio de entrada/salida, consultas
+  visits/          pre-registro, QR, envío al visitante
+  storage.ts       evidencias (local|s3), validación por bytes, URL firmada
+  mail.ts          correo en segundo plano (sin SMTP_HOST solo registra en log)
   audit.ts         bitácora encadenada (hash)
   time.ts          conversión UTC ↔ zona del sitio
-src/components/    ui/ (shadcn-style) y componentes de la app
+src/components/    ui/ (shadcn-style), app/ y caseta/ (cámara, firma, lector QR, buscador)
 tests/unit/        Vitest (unitarias)
-tests/integration/ Vitest contra la BD (trigger de auditoría, índices, seed)
+tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/salida)
 docs/              ERD, DECISIONES, manuales
 ```
 
@@ -74,7 +84,7 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa.
 1. **Fase 1 – Base** ✅ proyecto, Docker, Prisma, autenticación (+2FA), RBAC, sitios,
    casetas, zonas, andenes, usuarios, catálogos, bitácora de auditoría, seed de demo
    (4 sitios, 2–3 casetas por sitio, 90 días de datos).
-2. **Fase 2 – Caseta personas:** entrada/salida de empleados, visitantes, contratistas y
+2. **Fase 2 – Caseta personas** ✅ entrada/salida de empleados, visitantes, contratistas y
    proveedores; gafetes; fotos; pre-registro con QR; lista restringida.
 3. **Fase 3 – Vehículos y carga:** vehículos ligeros, utilitarios, tractos y remolques,
    sellos, inspección de 17 puntos, inventario de patio.
@@ -85,9 +95,16 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa.
    E2E, OpenAPI, documentación de despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Fase 1 completa (49 unitarias + 8 de integración + smoke E2E manual). Siguiente: Fase 2.
+- Fases 1 y 2 completas (64 unitarias + 15 de integración + recorrido E2E con Playwright
+  en tableta 1280×800). Siguiente: Fase 3 (vehículos y carga).
 - Migraciones: usar `--create-only` y revisar el SQL; hay índices parciales y triggers
-  creados a mano (D-021) que Prisma no conoce.
+  creados a mano (D-021, D-028) que Prisma no conoce.
 - Las fechas solo-día se guardan a las 12:00 UTC (D-018).
-- La carga de fotos (MinIO) está configurada (`src/lib/storage.ts`) pero la UI de captura
-  llega en la Fase 2.
+- Reglas de caseta: lógica pura en `src/lib/access/rules.ts` (probada en unitarias); todo
+  efecto (BD, alertas, auditoría, evidencias) en `service.ts` dentro de una transacción.
+- Las Server Actions de caseta no llaman `revalidatePath`: la sesión refresca su cookie en
+  cada petición y eso ya re-renderiza la ruta; los formularios conservan su estado de
+  éxito (ver `salida/[id]/exit-form.tsx`).
+- Las pruebas de integración escriben en la BD de demo; correr `npm run db:seed` después.
+- Pendiente para Fase 4: autorización remota de supervisor, alertas en tiempo real,
+  validación de turno del oficial (D-024, D-025).
