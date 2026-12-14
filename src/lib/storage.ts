@@ -1,20 +1,18 @@
 import "server-only";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import type { EvidenceKind } from "@prisma/client";
+import { prisma, type Tx } from "./db";
 
-/** Almacenamiento de evidencias en S3 compatible (MinIO en local). Bucket privado; acceso solo con URL firmada. */
-let client: S3Client | null = null;
-function s3(): S3Client {
-  client ??= new S3Client({
-    endpoint: process.env.S3_ENDPOINT,
-    region: process.env.S3_REGION ?? "us-east-1",
-    forcePathStyle: true,
-    credentials: { accessKeyId: process.env.S3_ACCESS_KEY ?? "", secretAccessKey: process.env.S3_SECRET_KEY ?? "" },
-  });
-  return client;
-}
-
-const bucket = () => process.env.S3_BUCKET ?? "sca-evidencias";
+/**
+ * Almacenamiento de evidencias (D-023).
+ * - `local` (predeterminado): archivos en disco bajo STORAGE_LOCAL_DIR.
+ * - `s3`: cualquier servicio S3 compatible (AWS, SeaweedFS, RustFS, MinIO...).
+ * En ambos casos el navegador nunca accede directo al almacenamiento: las imágenes
+ * se sirven por `/api/evidencias/:id` con URL firmada (HMAC) que expira y sesión activa.
+ */
 
 export const ALLOWED_EVIDENCE_MIME = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 export const MAX_EVIDENCE_BYTES = 8 * 1024 * 1024;
@@ -28,11 +26,141 @@ export function sniffMime(buf: Uint8Array): string | null {
   return null;
 }
 
-export async function putObject(key: string, body: Uint8Array, contentType: string) {
-  await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: contentType }));
+const driver = () => (process.env.STORAGE_DRIVER ?? "local").toLowerCase();
+const localDir = () => path.resolve(process.env.STORAGE_LOCAL_DIR ?? "./storage");
+const bucket = () => process.env.S3_BUCKET ?? "sca-evidencias";
+
+let client: S3Client | null = null;
+function s3(): S3Client {
+  client ??= new S3Client({
+    endpoint: process.env.S3_ENDPOINT,
+    region: process.env.S3_REGION ?? "us-east-1",
+    forcePathStyle: true,
+    credentials: { accessKeyId: process.env.S3_ACCESS_KEY ?? "", secretAccessKey: process.env.S3_SECRET_KEY ?? "" },
+  });
+  return client;
 }
 
-export async function signedGetUrl(key: string): Promise<string> {
-  const ttl = Number(process.env.S3_SIGNED_URL_TTL ?? 300);
-  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket(), Key: key }), { expiresIn: ttl });
+function localPath(key: string): string {
+  const full = path.resolve(localDir(), key);
+  if (!full.startsWith(localDir() + path.sep)) throw new Error("Ruta de evidencia inválida");
+  return full;
+}
+
+export async function putObject(key: string, body: Uint8Array, contentType: string): Promise<void> {
+  if (driver() === "s3") {
+    await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: contentType }));
+    return;
+  }
+  const file = localPath(key);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, body);
+}
+
+export async function getObject(key: string): Promise<Uint8Array> {
+  if (driver() === "s3") {
+    const res = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
+    return await res.Body!.transformToByteArray();
+  }
+  return new Uint8Array(await readFile(localPath(key)));
+}
+
+// --- Decodificación y validación -------------------------------------------------
+
+export class EvidenceError extends Error {}
+
+/** Convierte un data URL (cámara / firma) en bytes validando tipo real y tamaño. */
+export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; mime: string } {
+  const m = /^data:([a-z/+.-]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!m) throw new EvidenceError("Imagen inválida.");
+  const bytes = new Uint8Array(Buffer.from(m[2]!, "base64"));
+  if (bytes.byteLength === 0) throw new EvidenceError("La imagen está vacía.");
+  if (bytes.byteLength > MAX_EVIDENCE_BYTES) throw new EvidenceError("La imagen excede 8 MB.");
+  const mime = sniffMime(bytes);
+  if (!mime || !ALLOWED_EVIDENCE_MIME.has(mime) || mime !== m[1]) {
+    throw new EvidenceError("Tipo de archivo no permitido.");
+  }
+  return { bytes, mime };
+}
+
+const EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+};
+
+/**
+ * Guarda el archivo y crea su registro `Evidence`. El archivo se escribe antes que la
+ * fila: si la transacción falla queda un huérfano en disco (inofensivo), nunca una
+ * fila que apunte a nada.
+ */
+export async function storeEvidence(
+  tx: Tx,
+  input: { kind: EvidenceKind; entityType: string; entityId: string; dataUrl: string; uploadedById: string; siteCode?: string },
+): Promise<string> {
+  const { bytes, mime } = decodeDataUrl(input.dataUrl);
+  const now = new Date();
+  const key = [
+    input.siteCode?.toLowerCase() ?? "general",
+    `${now.getUTCFullYear()}`,
+    String(now.getUTCMonth() + 1).padStart(2, "0"),
+    `${input.kind.toLowerCase()}-${randomUUID()}.${EXT[mime]}`,
+  ].join("/");
+  await putObject(key, bytes, mime);
+  const ev = await tx.evidence.create({
+    data: {
+      kind: input.kind,
+      entityType: input.entityType,
+      entityId: input.entityId,
+      objectKey: key,
+      mimeType: mime,
+      sizeBytes: bytes.byteLength,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      uploadedById: input.uploadedById,
+    },
+  });
+  return ev.id;
+}
+
+// --- URLs firmadas ---------------------------------------------------------------
+
+function signingKey(): string {
+  const k = process.env.AUTH_SECRET;
+  if (!k) throw new Error("AUTH_SECRET no configurado");
+  return k;
+}
+
+function sign(id: string, exp: number): string {
+  return createHmac("sha256", signingKey()).update(`evidence:${id}:${exp}`).digest("base64url");
+}
+
+/** URL relativa firmada con expiración (S3_SIGNED_URL_TTL segundos, 300 por defecto). */
+export function evidenceUrl(id: string, ttlSeconds = Number(process.env.S3_SIGNED_URL_TTL ?? 300)): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  return `/api/evidencias/${id}?e=${exp}&s=${sign(id, exp)}`;
+}
+
+export function verifyEvidenceSignature(id: string, exp: number, sig: string): boolean {
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+  const expected = Buffer.from(sign(id, exp));
+  const given = Buffer.from(sig);
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
+
+/** Mapa kind → URL firmada de la evidencia más reciente de una entidad. */
+export async function latestEvidenceUrls(entityType: string, entityIds: string[]): Promise<Map<string, Partial<Record<EvidenceKind, string>>>> {
+  const out = new Map<string, Partial<Record<EvidenceKind, string>>>();
+  if (entityIds.length === 0) return out;
+  const rows = await prisma.evidence.findMany({
+    where: { entityType, entityId: { in: entityIds }, purgedAt: null },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, kind: true, entityId: true },
+  });
+  for (const r of rows) {
+    const m = out.get(r.entityId) ?? {};
+    m[r.kind] ??= evidenceUrl(r.id);
+    out.set(r.entityId, m);
+  }
+  return out;
 }

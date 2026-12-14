@@ -24,6 +24,7 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
 COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+RUN mkdir -p /app/storage && chown app:app /app/storage
 USER app
 EXPOSE 3000
 # Aplica migraciones pendientes y arranca
