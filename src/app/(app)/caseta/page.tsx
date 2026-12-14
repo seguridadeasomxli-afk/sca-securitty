@@ -35,12 +35,13 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
   const now = new Date();
   const canEnter = can(user, "access.entry.create");
   const canExit = can(user, "access.exit.create");
+  const canVehicle = can(user, "vehicle.entry.create");
 
   const actions = [
     { href: "/caseta/entrada", label: "Entrada persona", icon: LogIn, enabled: canEnter, tone: "bg-success text-success-foreground" },
-    { href: "#", label: "Entrada vehículo", icon: Car, enabled: false, tone: "bg-secondary text-secondary-foreground", soon: true },
+    { href: "/caseta/vehiculo", label: "Entrada vehículo", icon: Car, enabled: canVehicle, tone: "bg-primary text-primary-foreground" },
     { href: "#", label: "Entrada carga", icon: Truck, enabled: false, tone: "bg-secondary text-secondary-foreground", soon: true },
-    { href: "/caseta/salida", label: "Registrar salida", icon: LogOut, enabled: canExit, tone: "bg-destructive text-destructive-foreground" },
+    { href: "/caseta/salida", label: "Registrar salida", icon: LogOut, enabled: canExit || canVehicle, tone: "bg-destructive text-destructive-foreground" },
   ];
 
   return (

@@ -1,9 +1,8 @@
 "use server";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { ForbiddenError, requirePermission } from "@/lib/auth/session";
+import { requirePermission } from "@/lib/auth/session";
 import {
-  AccessError,
   registerEmployeeEntry,
   registerEmployeeExit,
   registerExit,
@@ -14,16 +13,10 @@ import {
 } from "@/lib/access/service";
 import { findKnownPerson, resolveScan, type KnownPerson, type ScanResult } from "@/lib/access/queries";
 import { employeeEntrySchema, exitSchema, externalEntrySchema, fieldErrors } from "@/lib/access/schemas";
-import { EvidenceError } from "@/lib/storage";
 import { CHECKPOINT_COOKIE } from "./checkpoint";
+import { failure, type ActionResult } from "./action-utils";
 
-export type ActionResult<T> = ({ ok: true } & T) | { ok: false; error: string; fields?: Record<string, string> };
-
-function failure(e: unknown): { ok: false; error: string } {
-  if (e instanceof AccessError || e instanceof ForbiddenError || e instanceof EvidenceError) return { ok: false, error: e.message };
-  console.error("[caseta]", e);
-  return { ok: false, error: "Ocurrió un error inesperado. Intenta de nuevo o avisa al supervisor." };
-}
+export type { ActionResult } from "./action-utils";
 
 export async function selectCheckpointAction(checkpointId: string): Promise<ActionResult<object>> {
   try {

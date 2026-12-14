@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CalendarCheck, CheckCircle2, LogIn, Plus, ShieldAlert, ShieldCheck, Trash2, UserCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CalendarCheck, Car, CheckCircle2, LogIn, Plus, ShieldAlert, ShieldCheck, Trash2, UserCheck, XCircle } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -179,6 +179,11 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
             <Link href="/caseta/entrada" className={buttonVariants({ size: "lg" })}>
               Nueva entrada
             </Link>
+            {result.status === "ok" && (
+              <Link href={`/caseta/vehiculo/entrada?registro=${result.recordId}`} className={buttonVariants({ size: "lg", variant: "outline" })}>
+                <Car /> Registrar su vehículo
+              </Link>
+            )}
             <Link href="/caseta" className={buttonVariants({ size: "lg", variant: "outline" })}>
               Volver a caseta
             </Link>
