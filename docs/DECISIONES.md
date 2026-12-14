@@ -92,3 +92,24 @@ Los componentes base (`src/components/ui`) siguen la API y estilos de shadcn/ui 
 ## D-017 · Datos de demo ficticios
 El seed genera empresas, RFC, personas y placas **ficticios** con un generador
 determinístico (misma semilla → mismos datos). Ningún dato corresponde a personas reales.
+
+## D-018 · Fechas sin hora (vigencias) a las 12:00 UTC
+Los campos que son solo fecha (vigencia de documentos, licencias, gafetes) se guardan
+como `timestamptz` a las 12:00 UTC del día indicado. Así la fecha se muestra igual en
+cualquier zona horaria de México (UTC−5 a UTC−8) sin correrse un día.
+
+## D-019 · Organización única por defecto
+El modelo admite varias organizaciones (`Organization`), pero la Fase 1 opera con una sola
+(`org_default`). Todo registro de catálogo y usuario cuelga de ella; la multiempresa real
+queda fuera del alcance actual.
+
+## D-020 · Chofer y acompañantes de carga también son `AccessRecord`
+Además del `CargoAccess`, el chofer y sus acompañantes generan un `AccessRecord`
+(tipo `DRIVER`) ligado por `cargoAccessId`. Así "personas dentro", evacuación y
+analítica de personas cuentan a todos sin consultas especiales por tipo de acceso.
+
+## D-021 · Índices parciales fuera del esquema Prisma
+Las restricciones "un solo registro abierto por empleado / gafete / placa / tracto /
+remolque en patio" son índices únicos parciales (`WHERE ... IS NULL`) creados con SQL en
+la migración `audit_immutable`. Prisma no los representa ni los elimina. Al crear nuevas
+migraciones, usar `prisma migrate dev --create-only` y revisar el SQL antes de aplicar.

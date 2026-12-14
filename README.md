@@ -1,0 +1,89 @@
+# SCA · Sistema de Vigilancia y Control de Accesos
+
+Sistema web para el control de accesos en instalaciones logísticas e industriales con
+varios sitios y casetas: personas, vehículos ligeros, transporte de carga (sellos,
+inspección CTPAT de 17 puntos, patio), alertas, analítica y bitácora de auditoría inmutable.
+
+> Estado: **Fase 1 (base)** terminada. Ver el plan por fases en [`CLAUDE.md`](CLAUDE.md),
+> el modelo de datos en [`docs/ERD.md`](docs/ERD.md) y las decisiones en
+> [`docs/DECISIONES.md`](docs/DECISIONES.md).
+
+## Requisitos
+- Node.js 20+ y npm
+- Docker y Docker Compose (PostgreSQL 16, Redis 7, MinIO)
+
+## Inicio rápido (desarrollo)
+```bash
+cp .env.example .env   # luego generar AUTH_SECRET y ENCRYPTION_KEY (ver abajo)
+docker compose up -d postgres redis minio minio-init
+npm install
+npm run db:deploy      # aplica migraciones
+npm run db:seed        # 90 días de datos de demo (~30 s)
+npm run dev            # http://localhost:3000
+```
+
+Generar secretos:
+```bash
+openssl rand -base64 32   # AUTH_SECRET
+openssl rand -base64 32   # ENCRYPTION_KEY (32 bytes, cifra los secretos TOTP)
+```
+
+## Stack completo en Docker
+```bash
+docker compose up --build -d
+docker compose --profile tools run --rm tools npm run db:seed   # seed de demo
+```
+El contenedor `app` aplica las migraciones al arrancar (`prisma migrate deploy`).
+MinIO: consola en http://localhost:9001, bucket privado `sca-evidencias`.
+
+## Variables de entorno
+Ver [`.env.example`](.env.example). Las principales:
+
+| Variable | Uso |
+|---|---|
+| `DATABASE_URL` | PostgreSQL |
+| `AUTH_SECRET`, `AUTH_URL`, `AUTH_TRUST_HOST` | Auth.js |
+| `ENCRYPTION_KEY` | AES-256-GCM para secretos 2FA |
+| `REDIS_URL` | Límite de intentos (si falta, se usa memoria) |
+| `S3_*` | Almacenamiento de evidencias (MinIO/S3) |
+| `SMTP_*` | Correo de alertas (fases 4–5) |
+| `SEED_RANDOM` | Semilla del generador de demo (determinístico) |
+
+El seed se niega a correr con `NODE_ENV=production` salvo que se defina `SEED_FORCE=1`:
+**no cargue datos de demo en producción.**
+
+## Usuarios de demo
+Contraseña para todos: **`Demo2026!`**. Todos los datos son ficticios.
+
+| Rol | Usuario(s) | Alcance |
+|---|---|---|
+| Superadministrador | `superadmin` | Todo; roles y configuración |
+| Responsable de Seguridad | `seguridad` | Los 4 sitios; catálogos, usuarios, lista restringida |
+| Supervisor de turno | `supervisor.mxl`, `supervisor.tij`, `supervisor.ens`, `supervisor.cua` | Su sitio |
+| Oficial de caseta | `guardia.<sitio><n>` (33 usuarios, ver abajo) | Su caseta; cierre por inactividad a 15 min |
+| Anfitrión | `anfitrion.mxl`, `anfitrion.tij`, `anfitrion.ens`, `anfitrion.cua` | Sus visitas (Fase 2) |
+| Auditor | `auditor` | Solo lectura, todos los sitios |
+
+Oficiales de caseta — en cada caseta, el primer número es del turno matutino
+(06–14 h), el segundo vespertino (14–22 h) y el tercero nocturno (22–06 h):
+
+| Sitio | Caseta 1 | Caseta 2 | Caseta 3 |
+|---|---|---|---|
+| Mexicali (MXL) | Peatonal: `guardia.mxl1–3` | Vehicular: `guardia.mxl4–6` | Carga: `guardia.mxl7–9` |
+| Tijuana (TIJ) | Principal: `guardia.tij1–3` | Entrada de carga: `guardia.tij4–6` | Salida de carga: `guardia.tij7–9` |
+| Ensenada (ENS) | Principal: `guardia.ens1–3` | Carga: `guardia.ens4–6` | — |
+| Cuautitlán (CUA) | Peatonal y vehicular: `guardia.cua1–3` | Entrada de carga: `guardia.cua4–6` | Salida de carga: `guardia.cua7–9` |
+
+Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. El 2FA (TOTP) se activa desde
+**Mi perfil y seguridad** (opcional, recomendado para roles administrativos).
+
+## Pruebas
+```bash
+npm run typecheck && npm run lint
+npm test                    # unitarias (Vitest)
+npm run test:integration    # contra la BD con seed: trigger de auditoría, índices únicos, seed
+```
+
+## Estructura
+Ver [`CLAUDE.md`](CLAUDE.md#estructura). Los manuales de caseta y de administración,
+la especificación OpenAPI y la guía de despliegue se entregan en la Fase 6.

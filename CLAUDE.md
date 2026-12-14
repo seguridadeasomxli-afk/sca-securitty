@@ -26,6 +26,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Seed demo (90 días) | `npm run db:seed` |
 | Reiniciar BD + seed | `npm run db:reset` |
 | Pruebas unitarias | `npm test` |
+| Pruebas de integración (requiere BD con seed) | `npm run test:integration` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
 
@@ -46,7 +47,8 @@ src/lib/           dominio y utilidades de servidor
   audit.ts         bitácora encadenada (hash)
   time.ts          conversión UTC ↔ zona del sitio
 src/components/    ui/ (shadcn-style) y componentes de la app
-tests/unit/        Vitest
+tests/unit/        Vitest (unitarias)
+tests/integration/ Vitest contra la BD (trigger de auditoría, índices, seed)
 docs/              ERD, DECISIONES, manuales
 ```
 
@@ -83,6 +85,9 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa.
    E2E, OpenAPI, documentación de despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Fase 1 completa. Siguiente: Fase 2.
+- Fase 1 completa (49 unitarias + 8 de integración + smoke E2E manual). Siguiente: Fase 2.
+- Migraciones: usar `--create-only` y revisar el SQL; hay índices parciales y triggers
+  creados a mano (D-021) que Prisma no conoce.
+- Las fechas solo-día se guardan a las 12:00 UTC (D-018).
 - La carga de fotos (MinIO) está configurada (`src/lib/storage.ts`) pero la UI de captura
   llega en la Fase 2.

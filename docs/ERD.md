@@ -155,6 +155,7 @@ erDiagram
     Visit |o--o{ AccessRecord : "pre-registro"
     AccessRecord ||--o{ DeclaredItem : "pertenencias"
     VehicleAccess |o--o{ AccessRecord : "ocupantes"
+    CargoAccess |o--o{ AccessRecord : "chofer y acompañantes"
     Checkpoint ||--o{ AccessRecord : "caseta entrada / salida"
     User ||--o{ AccessRecord : "guardia entrada / salida"
 
