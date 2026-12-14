@@ -614,6 +614,7 @@ model Employee {
 
   @@index([siteId])
   @@index([fullName])
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "employees_fullName_trgm")
   @@map("employees")
 }
 
@@ -647,6 +648,7 @@ model Person {
 
   @@unique([idTypeId, idNumber])
   @@index([fullName])
+  @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "persons_fullName_trgm")
   @@index([type])
   @@map("persons")
 }
@@ -918,6 +920,7 @@ model AccessRecord {
   @@index([siteId, entryAt])
   @@index([employeeId, status])
   @@index([personId, status])
+  @@index([fullNameSnapshot(ops: raw("gin_trgm_ops"))], type: Gin, map: "access_records_fullNameSnapshot_trgm")
   @@map("access_records")
 }
 
