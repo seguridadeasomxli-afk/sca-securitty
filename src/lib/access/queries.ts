@@ -294,3 +294,9 @@ export async function recentMovements(checkpointId: string, take = 8) {
     return { id: r.id, name: r.fullNameSnapshot, personType: r.personType, status: r.status, kind: isExit ? ("exit" as const) : ("entry" as const), at: isExit ? r.exitAt! : r.entryAt };
   });
 }
+
+export async function findVisitById(siteId: string, visitId: string): Promise<VisitPrefill | { error: string }> {
+  const v = await prisma.visit.findFirst({ where: { id: visitId }, select: { qrToken: true } });
+  if (!v) return { error: "La cita no existe." };
+  return findVisitByToken(siteId, v.qrToken);
+}

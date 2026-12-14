@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AlertTriangle, Building2, Clock, Container, FileWarning, LogIn, Truck, Users } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -16,17 +17,12 @@ const toMap = (rows: { siteId: string; _count: { _all: number } }[]): Counts => 
 
 export default async function HomePage() {
   const user = await requirePagePermission();
-  const canSeeOps = ["inside.view", "monitor.view", "analytics.view"].some((p) => user.permissions.has(p as never));
-  if (!canSeeOps) {
-    return (
-      <>
-        <PageHeader title={`Hola, ${user.name.split(" ")[0]}`} description={user.roleName} />
-        <Card className="max-w-2xl p-6 text-sm text-muted-foreground">
-          Desde aquí podrás pre-registrar visitas y recibir avisos de llegada de tus visitantes. (Disponible en la Fase 2.)
-        </Card>
-      </>
-    );
+  // Oficiales de caseta: directo a su pantalla de operación (tablet)
+  if (user.checkpointIds.length > 0 && user.permissions.has("access.entry.create") && !user.permissions.has("catalogs.view")) {
+    redirect("/caseta");
   }
+  const canSeeOps = ["inside.view", "monitor.view", "analytics.view"].some((p) => user.permissions.has(p as never));
+  if (!canSeeOps) redirect(user.permissions.has("visit.preregister") || user.permissions.has("visit.preregister.any") ? "/visitas" : "/perfil");
 
   const sites = await prisma.site.findMany({
     where: { deletedAt: null, active: true, ...(user.siteIds ? { id: { in: user.siteIds } } : {}) },

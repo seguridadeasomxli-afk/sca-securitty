@@ -38,6 +38,13 @@ export const SETTINGS = {
     schema: z.string().trim().min(1).max(30),
     default: "2026-01",
   },
+  "privacy.noticeText": {
+    label: "Aviso de privacidad y reglamento (texto corto en caseta)",
+    help: "Se muestra a la persona antes de firmar en caseta.",
+    schema: z.string().trim().min(20).max(4000),
+    default:
+      "Sus datos personales (nombre, identificación, fotografía y firma) se recaban para controlar el acceso y la seguridad de las instalaciones, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Se conservan por el plazo definido en la política de retención y no se comparten con terceros salvo requerimiento de autoridad. Puede ejercer sus derechos ARCO con el área de Seguridad Patrimonial. Al ingresar se compromete a portar el gafete visible, permanecer en las zonas autorizadas, seguir las indicaciones de seguridad y devolver el gafete a la salida.",
+  },
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;

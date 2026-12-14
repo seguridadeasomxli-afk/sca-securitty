@@ -4,7 +4,11 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Ban,
+  Bell,
   BookOpen,
+  CalendarCheck,
+  ClipboardList,
+  DoorOpen,
   Home,
   LogOut,
   Menu,
@@ -30,6 +34,10 @@ const ICONS = {
   settings: Settings,
   profile: UserRound,
   blacklist: Ban,
+  caseta: DoorOpen,
+  visits: CalendarCheck,
+  records: ClipboardList,
+  bell: Bell,
 } as const;
 
 interface Props {

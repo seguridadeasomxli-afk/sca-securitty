@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { requirePagePermission } from "@/lib/auth/session";
 import { getSettings, SETTINGS, type SettingKey } from "@/lib/settings";
@@ -27,7 +28,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             return (
               <div key={key} className="space-y-2">
                 <Label htmlFor={key}>{def.label}</Label>
-                <Input id={key} name={key} defaultValue={String(values[key])} type={typeof def.default === "number" ? "number" : "text"} />
+                {String(def.default).length > 120 ? (
+                  <Textarea id={key} name={key} defaultValue={String(values[key])} rows={5} />
+                ) : (
+                  <Input id={key} name={key} defaultValue={String(values[key])} type={typeof def.default === "number" ? "number" : "text"} />
+                )}
                 <p className="text-xs text-muted-foreground">{def.help}</p>
               </div>
             );

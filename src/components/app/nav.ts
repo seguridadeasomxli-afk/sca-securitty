@@ -3,7 +3,7 @@ import type { PermissionKey } from "@/lib/rbac/permissions";
 export interface NavItem {
   href: string;
   label: string;
-  icon: "home" | "catalogs" | "users" | "roles" | "audit" | "settings" | "profile" | "blacklist";
+  icon: "home" | "catalogs" | "users" | "roles" | "audit" | "settings" | "profile" | "blacklist" | "caseta" | "visits" | "records" | "bell";
   /** Visible si el usuario tiene al menos uno */
   anyOf?: PermissionKey[];
   section: "Operación" | "Administración" | "Cuenta";
@@ -11,12 +11,16 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Inicio", icon: "home", section: "Operación" },
+  { href: "/caseta", label: "Caseta", icon: "caseta", anyOf: ["access.entry.create", "access.exit.create"], section: "Operación" },
+  { href: "/visitas", label: "Visitas y citas", icon: "visits", anyOf: ["visit.preregister", "visit.preregister.any"], section: "Operación" },
+  { href: "/registros", label: "Registros de acceso", icon: "records", anyOf: ["records.view"], section: "Operación" },
   { href: "/catalogos", label: "Catálogos", icon: "catalogs", anyOf: ["catalogs.view"], section: "Operación" },
   { href: "/catalogos/lista-restringida", label: "Lista restringida", icon: "blacklist", anyOf: ["blacklist.view"], section: "Operación" },
   { href: "/admin/usuarios", label: "Usuarios", icon: "users", anyOf: ["users.manage"], section: "Administración" },
   { href: "/admin/roles", label: "Roles y permisos", icon: "roles", anyOf: ["roles.manage"], section: "Administración" },
   { href: "/admin/auditoria", label: "Auditoría", icon: "audit", anyOf: ["audit.view"], section: "Administración" },
   { href: "/admin/configuracion", label: "Configuración", icon: "settings", anyOf: ["settings.manage"], section: "Administración" },
+  { href: "/notificaciones", label: "Notificaciones", icon: "bell", section: "Cuenta" },
   { href: "/perfil", label: "Mi perfil y seguridad", icon: "profile", section: "Cuenta" },
 ];
 
