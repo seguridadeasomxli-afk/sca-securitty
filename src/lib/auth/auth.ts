@@ -40,6 +40,13 @@ function clientIp(request: Request): string | null {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  logger: {
+    // Las credenciales inválidas ya quedan en la bitácora de auditoría; no se imprimen como error
+    error(error) {
+      if ((error as { type?: string }).type === "CredentialsSignin") return;
+      console.error("[auth]", error);
+    },
+  },
   providers: [
     Credentials({
       credentials: { username: {}, password: {}, totp: {} },

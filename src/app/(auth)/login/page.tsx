@@ -16,6 +16,14 @@ export default async function LoginPage({
   const session = await auth();
   if (session?.user) redirect("/");
   const { callbackUrl, motivo } = await searchParams;
+  // Solo se conserva la ruta interna (evita redirecciones abiertas)
+  let target = "/";
+  try {
+    const u = new URL(callbackUrl ?? "/", "http://interno");
+    target = `${u.pathname}${u.search}`;
+  } catch {
+    target = "/";
+  }
   const notice =
     motivo === "inactividad"
       ? "Tu sesión se cerró por inactividad. Inicia sesión de nuevo."
@@ -36,7 +44,7 @@ export default async function LoginPage({
           <CardDescription>Sistema de vigilancia y control de accesos</CardDescription>
         </CardHeader>
         <CardContent>
-          <LoginForm callbackUrl={callbackUrl ?? "/"} notice={notice} />
+          <LoginForm callbackUrl={target} notice={notice} />
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Uso exclusivo de personal autorizado. Toda actividad queda registrada en la bitácora de auditoría.
           </p>
