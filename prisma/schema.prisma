@@ -1048,64 +1048,66 @@ model Shipment {
 
 /// Movimiento de transporte de carga (tracto + remolque/contenedor).
 model CargoAccess {
-  id                   String        @id @default(cuid())
-  clientId             String        @unique
-  siteId               String
-  site                 Site          @relation(fields: [siteId], references: [id])
-  driverPersonId       String?
-  driverPerson         Person?       @relation(fields: [driverPersonId], references: [id])
-  driverName           String
-  licenseNumber        String
-  licenseExpiresAt     DateTime?     @db.Timestamptz(3)
-  carrierCompanyId     String?
-  carrierCompany       Company?      @relation(fields: [carrierCompanyId], references: [id])
-  carrierSnapshot      String
-  tractorVehicleId     String?
-  tractorVehicle       Vehicle?      @relation(fields: [tractorVehicleId], references: [id])
-  tractorPlate         String
-  tractorEconomic      String?
-  entryTrailerId       String?
-  entryTrailer         Trailer?      @relation("CargoEntryTrailer", fields: [entryTrailerId], references: [id])
-  entryTrailerPlate    String?
-  entryTrailerEconomic String?
-  exitTrailerId        String?
-  exitTrailer          Trailer?      @relation("CargoExitTrailer", fields: [exitTrailerId], references: [id])
-  exitTrailerPlate     String?
-  exitTrailerEconomic  String?
-  containerNumber      String?
-  movementTypeId       String
-  movementType         MovementType  @relation(fields: [movementTypeId], references: [id])
-  operationTypeId      String
-  operationType        OperationType @relation(fields: [operationTypeId], references: [id])
-  shipmentId           String?
-  shipment             Shipment?     @relation(fields: [shipmentId], references: [id])
-  shipmentCode         String?
-  customerRef          String?
-  bolNumber            String?
-  loadedOnEntry        Boolean
-  loadedOnExit         Boolean?
-  dockId               String?
-  dock                 Dock?         @relation(fields: [dockId], references: [id])
-  dockArrivalAt        DateTime?     @db.Timestamptz(3)
-  dockReleasedAt       DateTime?     @db.Timestamptz(3)
-  companions           Json          @default("[]") // [{ name, idType, idNumber }]
-  status               AccessStatus  @default(OPEN)
+  id                     String        @id @default(cuid())
+  clientId               String        @unique
+  siteId                 String
+  site                   Site          @relation(fields: [siteId], references: [id])
+  driverPersonId         String?
+  driverPerson           Person?       @relation(fields: [driverPersonId], references: [id])
+  driverName             String
+  licenseNumber          String
+  licenseExpiresAt       DateTime?     @db.Timestamptz(3)
+  carrierCompanyId       String?
+  carrierCompany         Company?      @relation(fields: [carrierCompanyId], references: [id])
+  carrierSnapshot        String
+  tractorVehicleId       String?
+  tractorVehicle         Vehicle?      @relation(fields: [tractorVehicleId], references: [id])
+  tractorPlate           String
+  tractorEconomic        String?
+  entryTrailerId         String?
+  entryTrailer           Trailer?      @relation("CargoEntryTrailer", fields: [entryTrailerId], references: [id])
+  entryTrailerPlate      String?
+  entryTrailerEconomic   String?
+  exitTrailerId          String?
+  exitTrailer            Trailer?      @relation("CargoExitTrailer", fields: [exitTrailerId], references: [id])
+  exitTrailerPlate       String?
+  exitTrailerEconomic    String?
+  containerNumber        String?
+  movementTypeId         String
+  movementType           MovementType  @relation(fields: [movementTypeId], references: [id])
+  operationTypeId        String
+  operationType          OperationType @relation(fields: [operationTypeId], references: [id])
+  shipmentId             String?
+  shipment               Shipment?     @relation(fields: [shipmentId], references: [id])
+  shipmentCode           String?
+  customerRef            String?
+  bolNumber              String?
+  loadedOnEntry          Boolean
+  loadedOnExit           Boolean?
+  dockId                 String?
+  dock                   Dock?         @relation(fields: [dockId], references: [id])
+  dockArrivalAt          DateTime?     @db.Timestamptz(3)
+  dockReleasedAt         DateTime?     @db.Timestamptz(3)
+  companions             Json          @default("[]") // [{ name, idType, idNumber }]
+  status                 AccessStatus  @default(OPEN)
   /// Motivo por el que la salida quedó bloqueada (sellos, inspección); se limpia al liberar
-  blockedReason        String?
-  entryAt              DateTime      @db.Timestamptz(3)
-  exitAt               DateTime?     @db.Timestamptz(3)
-  entryCheckpointId    String
-  entryCheckpoint      Checkpoint    @relation("CargoEntryCheckpoint", fields: [entryCheckpointId], references: [id])
-  exitCheckpointId     String?
-  exitCheckpoint       Checkpoint?   @relation("CargoExitCheckpoint", fields: [exitCheckpointId], references: [id])
-  entryUserId          String
-  entryUser            User          @relation("CargoEntryUser", fields: [entryUserId], references: [id])
-  exitUserId           String?
-  exitUser             User?         @relation("CargoExitUser", fields: [exitUserId], references: [id])
-  notes                String?
-  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
-  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
-  deletedAt            DateTime?     @db.Timestamptz(3)
+  blockedReason          String?
+  /// Liberación remota de supervisor (desde alertas/monitor) pendiente de usar en la salida
+  releaseAuthorizationId String?
+  entryAt                DateTime      @db.Timestamptz(3)
+  exitAt                 DateTime?     @db.Timestamptz(3)
+  entryCheckpointId      String
+  entryCheckpoint        Checkpoint    @relation("CargoEntryCheckpoint", fields: [entryCheckpointId], references: [id])
+  exitCheckpointId       String?
+  exitCheckpoint         Checkpoint?   @relation("CargoExitCheckpoint", fields: [exitCheckpointId], references: [id])
+  entryUserId            String
+  entryUser              User          @relation("CargoEntryUser", fields: [entryUserId], references: [id])
+  exitUserId             String?
+  exitUser               User?         @relation("CargoExitUser", fields: [exitUserId], references: [id])
+  notes                  String?
+  createdAt              DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt              DateTime?     @db.Timestamptz(3)
 
   occupants      AccessRecord[] @relation("CargoOccupantRecords")
   seals          Seal[]
@@ -1220,9 +1222,12 @@ model Alert {
   resolvedById     String?
   resolvedBy       User?          @relation("AlertResolvedBy", fields: [resolvedById], references: [id])
   resolution       String?
+  /// Cuándo se avisó por correo/notificación (despachador en segundo plano)
+  notifiedAt       DateTime?      @db.Timestamptz(3)
 
   @@index([siteId, status])
   @@index([createdAt])
+  @@index([notifiedAt])
   @@map("alerts")
 }
 

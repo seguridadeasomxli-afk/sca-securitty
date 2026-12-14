@@ -27,7 +27,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["@node-rs/argon2", "exceljs"],
+  serverExternalPackages: ["@node-rs/argon2", "exceljs", "pg", "pdfkit"],
+  // pdfkit lee sus métricas de fuente (AFM) desde disco en tiempo de ejecución
+  outputFileTracingIncludes: { "/**": ["./node_modules/pdfkit/js/data/**"] },
   experimental: {
     serverActions: { bodySizeLimit: "10mb" },
   },

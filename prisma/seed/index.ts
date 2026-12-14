@@ -1455,7 +1455,8 @@ async function main() {
   await insertMany("inspecciones", inspections, (c) => prisma.inspection.createMany({ data: c }));
   await insertMany("puntos de inspección", inspItems, (c) => prisma.inspectionItem.createMany({ data: c }), 5000);
   await insertMany("estancias en patio", yard, (c) => prisma.yardStay.createMany({ data: c }));
-  await insertMany("alertas", alerts, (c) => prisma.alert.createMany({ data: c }));
+  // Las alertas de la demo se consideran ya notificadas (el despachador no les manda correo)
+  await insertMany("alertas", alerts.map((a) => ({ ...a, notifiedAt: a.createdAt ?? new Date() })), (c) => prisma.alert.createMany({ data: c }));
   await insertMany("autorizaciones de excepción", auths, (c) => prisma.exceptionAuthorization.createMany({ data: c }));
 
   // Estado final de gafetes y remolques

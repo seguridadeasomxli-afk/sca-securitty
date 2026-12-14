@@ -627,7 +627,14 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
   if (outcome?.result === "REJECTED") blockReasons.push(`Inspección de salida rechazada (puntos ${outcome.failed.join(", ")})`);
 
   let supervisorId: string | null = null;
+  // Liberación remota previa (desde alertas o monitor): cubre el siguiente intento de salida
+  const remoteAuth =
+    blockReasons.length && !input.supervisor && ca.releaseAuthorizationId
+      ? await prisma.exceptionAuthorization.findFirst({ where: { id: ca.releaseAuthorizationId, entityType: "CargoAccess", entityId: ca.id, type: "SEAL_RELEASE" } })
+      : null;
   if (blockReasons.length && input.supervisor) supervisorId = await verifySupervisor(input.supervisor, cp.siteId, user.id, "seal.release");
+  else if (remoteAuth) supervisorId = remoteAuth.grantedById;
+  const releaseJustification = input.supervisor?.justification.trim() ?? remoteAuth?.justification ?? "";
   const expectedSet = new Set((expected ?? []).map(normalizePlate));
   const alreadyExit = new Set(ca.seals.filter((s) => s.phase === "EXIT").map((s) => normalizePlate(s.number)));
   const newExitSeals = input.seals.filter((s) => !alreadyExit.has(normalizePlate(s.number)));
@@ -677,6 +684,7 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
         data: {
           status: "CLOSED",
           blockedReason: null,
+          releaseAuthorizationId: null,
           exitAt: now,
           exitCheckpointId: cp.id,
           exitUserId: user.id,
@@ -731,15 +739,23 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
       });
 
       if (supervisorId) {
-        const auth = await tx.exceptionAuthorization.create({
-          data: { siteId: cp.siteId, type: "SEAL_RELEASE", entityType: "CargoAccess", entityId: ca.id, justification: input.supervisor!.justification.trim(), requestedById: user.id, grantedById: supervisorId },
-        });
+        const auth =
+          remoteAuth ??
+          (await tx.exceptionAuthorization.create({
+            data: { siteId: cp.siteId, type: "SEAL_RELEASE", entityType: "CargoAccess", entityId: ca.id, justification: releaseJustification, requestedById: user.id, grantedById: supervisorId },
+          }));
         await tx.alert.updateMany({
           where: { cargoAccessId: ca.id, status: { in: ["OPEN", "ACKNOWLEDGED"] }, type: { in: ["SEAL_MISMATCH", "INSPECTION_REJECTED"] } },
-          data: { status: "RESOLVED", resolvedAt: now, resolvedById: supervisorId, resolution: input.supervisor!.justification.trim() },
+          data: { status: "RESOLVED", resolvedAt: now, resolvedById: supervisorId, resolution: releaseJustification },
         });
         await writeAudit(
-          { userId: supervisorId, action: "EXIT_RELEASED", entityType: "CargoAccess", entityId: ca.id, after: { authorizationId: auth.id, reasons: blockReasons, requestedBy: user.id } },
+          {
+            userId: supervisorId,
+            action: "EXIT_RELEASED",
+            entityType: "CargoAccess",
+            entityId: ca.id,
+            after: { authorizationId: auth.id, reasons: blockReasons, requestedBy: user.id, remote: !!remoteAuth },
+          },
           tx,
         );
       }

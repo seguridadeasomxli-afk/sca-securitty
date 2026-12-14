@@ -159,6 +159,14 @@ export const AUDIT_ACTION: LabelMap = {
   YARD_UPDATE: "Movimiento en patio",
   UTILITY_DEPARTURE: "Salida de utilitario",
   UTILITY_RETURN: "Regreso de utilitario",
+  ALERT_ACK: "Alerta en atención",
+  ALERT_RESOLVED: "Alerta resuelta",
+  EXIT_RELEASE_REMOTE: "Liberación remota de salida",
+  MUSTER_START: "Evacuación iniciada",
+  MUSTER_CHECK: "Pase de lista",
+  MUSTER_CLOSE: "Evacuación cerrada",
+  SHIFT_LOG: "Novedad de turno",
+  SHIFT_HANDOVER: "Entrega de turno",
 };
 
 export const SEAL_TYPE: LabelMap = {

@@ -27,6 +27,7 @@ interface Props {
     trailer: string | null;
     status: string;
     blockedReason: string | null;
+    remoteRelease: string | null;
     dock: string | null;
     expectedSameCount: number;
     defaultLoaded: boolean;
@@ -143,7 +144,14 @@ export function CargoExitForm({ checkpointId, hasTrailer, unit, yard }: Props) {
         </CardContent>
       </Card>
 
-      {unit.status === "EXIT_BLOCKED" && !blocked && (
+      {unit.remoteRelease && !blocked && (
+        <div role="status" className="rounded-lg border-2 border-success bg-success/10 p-4 text-success">
+          <p className="font-bold">Salida liberada a distancia por supervisor</p>
+          <p className="text-sm">{unit.remoteRelease}</p>
+          <p className="text-sm">Captura sellos e inspección y registra la salida; no se pedirán credenciales.</p>
+        </div>
+      )}
+      {unit.status === "EXIT_BLOCKED" && !unit.remoteRelease && !blocked && (
         <div role="alert" className="flex gap-3 rounded-lg border-2 border-destructive bg-destructive/10 p-4 text-destructive">
           <Lock className="size-6 shrink-0" />
           <div>

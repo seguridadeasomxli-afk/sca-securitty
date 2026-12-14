@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyLive } from "@/lib/realtime/notify";
 import { Prisma, type AlertSeverity, type AlertType, type PersonType } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
@@ -184,7 +185,7 @@ export async function createAlert(
     cargoAccessId?: string;
   },
 ) {
-  return tx.alert.create({
+  const alert = await tx.alert.create({
     data: {
       siteId: a.siteId,
       checkpointId: a.checkpointId,
@@ -197,6 +198,8 @@ export async function createAlert(
       cargoAccessId: a.cargoAccessId,
     },
   });
+  await notifyLive(tx, { action: "ALERT_CREATED", entityType: "Alert", entityId: alert.id, siteId: a.siteId });
+  return alert;
 }
 
 export function localHHMM(date: Date, tz: string): string {

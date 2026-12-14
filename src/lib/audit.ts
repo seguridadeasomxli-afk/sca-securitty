@@ -35,6 +35,9 @@ async function insert(tx: Tx, input: AuditInput) {
       hash,
     },
   });
+  // Aviso en tiempo real (monitor, alertas). NOTIFY es transaccional: se entrega solo si
+  // la transacción se confirma, así el monitor nunca ve cambios revertidos.
+  await tx.$executeRaw`SELECT pg_notify('sca_events', ${JSON.stringify({ a: row.action, t: row.entityType, i: row.entityId })})`;
 }
 
 /**

@@ -33,6 +33,7 @@ export default async function CargoExitPage({ params }: { params: Promise<{ id: 
     hookedTrailerSeals: null,
   });
   const isLoad = ca.movementType.code === "LOAD";
+  const remote = ca.releaseAuthorizationId ? detail.authorizations.find((a) => a.id === ca.releaseAuthorizationId) : null;
   const hasTrailer = !!(ca.entryTrailerId || ca.entryTrailerEconomic);
 
   return (
@@ -53,6 +54,7 @@ export default async function CargoExitPage({ params }: { params: Promise<{ id: 
           trailer: hasTrailer ? `${ca.entryTrailerEconomic ?? ""}${ca.entryTrailer ? ` · ${TRAILER_TYPE[ca.entryTrailer.type]}` : ""}` : null,
           status: ca.status,
           blockedReason: ca.blockedReason,
+          remoteRelease: remote ? `${remote.grantedBy.name}: ${remote.justification}` : null,
           dock: ca.dock
             ? `${ca.dock.name}${ca.dockReleasedAt ? " · liberada" : ca.dockArrivalAt ? " · en andén (se liberará al salir)" : " · sin llegar a andén"}`
             : null,

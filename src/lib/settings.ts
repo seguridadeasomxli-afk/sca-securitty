@@ -32,6 +32,18 @@ export const SETTINGS = {
       .refine((v) => v === "" || v.split(",").every((e) => z.string().email().safeParse(e.trim()).success), "Hay correos inválidos"),
     default: "",
   },
+  "alerts.emailMinSeverity": {
+    label: "Severidad mínima para avisar por correo",
+    help: "CRITICAL, HIGH, MEDIUM o LOW. Las de menor severidad solo se avisan dentro del sistema.",
+    schema: z.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW"]),
+    default: "HIGH",
+  },
+  "alerts.visitorHostMinutes": {
+    label: "Minutos para alertar visitante sin anfitrión confirmado",
+    help: "Si el anfitrión no confirma la llegada en este tiempo se genera alerta media.",
+    schema: z.coerce.number().int().min(5).max(480),
+    default: 30,
+  },
   "privacy.noticeVersion": {
     label: "Versión vigente del aviso de privacidad",
     help: "Se registra con cada aceptación en caseta.",

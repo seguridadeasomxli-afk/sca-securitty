@@ -43,7 +43,11 @@ export default async function CargoUnitPage({ params }: { params: Promise<{ id: 
           <div>
             <p className="font-bold">SALIDA BLOQUEADA</p>
             <p className="text-sm">{ca.blockedReason ?? "Discrepancia de sellos o inspección."}</p>
-            <p className="mt-1 text-sm">Solo un supervisor con justificación puede liberar la salida, presente en caseta.</p>
+            <p className="mt-1 text-sm">
+              {ca.releaseAuthorizationId
+                ? "El supervisor ya liberó la salida a distancia: registra la salida normalmente."
+                : "Solo un supervisor con justificación puede liberar la salida (en caseta o desde Alertas)."}
+            </p>
           </div>
         </div>
       )}
