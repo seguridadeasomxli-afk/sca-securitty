@@ -1,0 +1,94 @@
+# Registro de decisiones
+
+Decisiones tomadas ante ambigüedades del requerimiento, con criterio de operación de
+seguridad patrimonial. Formato: contexto → decisión → consecuencia.
+
+## D-001 · Esquema completo desde la Fase 1
+El seed de la Fase 1 exige 90 días de datos realistas de accesos, que pertenecen a las
+fases 2 y 3. **Decisión:** el esquema Prisma contiene desde el inicio todas las entidades
+(registros, sellos, inspecciones, alertas, auditoría). Las fases posteriores agregan
+pantallas y reglas, no tablas base, lo que reduce migraciones destructivas.
+
+## D-002 · Nombres de tablas y columnas
+Tablas en inglés `snake_case` plural (`access_records`); columnas en `camelCase`
+(convención por defecto de Prisma). Todo texto visible al usuario en español (México).
+
+## D-003 · Personas: Employee separado de Person
+Los empleados tienen ciclo de vida propio (alta/baja, gafete permanente, nivel de acceso,
+importación desde RH). Visitantes, contratistas, proveedores y choferes son `Person`
+(con `DriverProfile` para la licencia federal). `AccessRecord` referencia a uno u otro y
+guarda *snapshots* (nombre, empresa) para que el histórico no cambie si el catálogo cambia.
+
+## D-004 · Niveles de acceso por tipo de zona
+Los niveles de acceso son organizacionales, pero las zonas son por sitio. **Decisión:**
+`AccessLevel.allowedZoneTypes` guarda tipos de zona (Patio, Andenes, Oficinas...). Así un
+nivel “Visitante oficinas” significa lo mismo en Mexicali y en Cuautitlán.
+
+## D-005 · Horas en UTC, presentación por sitio
+Todas las columnas son `timestamptz`. La conversión a la hora local se hace siempre con
+`Site.timezone` (`src/lib/time.ts`), nunca con la zona del navegador ni del servidor. Los
+rangos de fechas de filtros se interpretan en la zona del sitio seleccionado
+(o `America/Mexico_City` cuando se consultan varios sitios).
+
+## D-006 · Bitácora de auditoría inmutable
+`audit_logs` tiene un trigger que rechaza `UPDATE` y `DELETE`, y cada fila guarda
+`hash = SHA-256(prevHash + contenido)`, lo que permite verificar la cadena. `TRUNCATE`
+solo lo ejecuta el seed de desarrollo.
+
+## D-007 · Permisos verificados contra BD en cada acción
+El JWT de sesión solo identifica al usuario. Permisos, sitios y casetas se cargan de BD en
+cada petición del servidor (cacheado por petición). Revocar un permiso o desactivar un
+usuario tiene efecto inmediato sin esperar a que expire la sesión.
+
+## D-008 · Inactividad de sesión
+Doble control: (1) el JWT guarda `lastActivity` y se invalida en el servidor al superar el
+límite; (2) un temporizador en el cliente cierra sesión al cumplirse el tiempo sin
+interacción. El límite se toma de `Role.idleTimeoutMinutes` (Guardia = 15 min) o del
+ajuste global `session.idleTimeoutMinutes` (30 min).
+
+## D-009 · Contraseñas y 2FA
+Hash **Argon2id** (`@node-rs/argon2`). Bloqueo de 15 min tras 5 intentos fallidos.
+2FA TOTP (RFC 6238, 30 s, 6 dígitos) opcional para todos y **recomendado** para
+Superadministrador y Responsable de Seguridad; el secreto se cifra con AES-256-GCM
+usando `ENCRYPTION_KEY`.
+
+## D-010 · Tiempo real por Server-Sent Events + Redis pub/sub
+El requerimiento permite Socket.IO o SSE. Se elige **SSE** con Redis pub/sub: funciona
+con route handlers de Next.js sin servidor personalizado, atraviesa proxies HTTP y la
+comunicación es unidireccional (servidor → monitor). Las acciones de caseta siguen siendo
+peticiones HTTP normales. (Se implementa en la Fase 4.)
+
+## D-011 · Idempotencia para la cola offline
+Cada registro de acceso lleva `clientId` (UUID generado en la tablet) con índice único.
+La sincronización reintenta sin crear duplicados: un `clientId` repetido devuelve el
+registro existente.
+
+## D-012 · Remolques con estancia propia (drop & hook)
+`YardStay` representa la estancia de un remolque/contenedor en patio, ligada a la carga
+que lo trajo y a la que se lo llevó, que pueden ser distintas. `CargoAccess` distingue
+`entryTrailer` y `exitTrailer`.
+
+## D-013 · Sellos con fase
+Los sellos se registran con fase `ENTRY`, `LOADING` (colocados al cargar en sitio) y
+`EXIT`. Los sellos esperados a la salida son los de `LOADING` si existen; si no, los de
+`ENTRY`. Los de entrada se comparan con `Shipment.documentedSeals` cuando hay embarque.
+
+## D-014 · Utilitarios: el registro abre con la salida
+Para utilitarios y camionetas de la empresa el ciclo natural es salida → regreso, por lo
+que se modelan en `UtilityTrip` (no en `VehicleAccess`) con kilometraje y combustible de
+salida y regreso.
+
+## D-015 · Catálogos con motor genérico
+Los catálogos administrativos se definen de forma declarativa
+(`src/lib/catalogs/definitions.ts`): campos, validación Zod, columnas, permiso y búsqueda.
+Una sola implementación de listado / alta / edición / baja lógica con auditoría sirve a
+todos, lo que garantiza comportamiento consistente.
+
+## D-016 · Interfaz: componentes estilo shadcn/ui escritos en el repo
+Los componentes base (`src/components/ui`) siguen la API y estilos de shadcn/ui (Tailwind
++ `class-variance-authority`) y se versionan en el repo, como recomienda shadcn. Se usan
+`<select>` nativos en formularios de caseta por ser más rápidos y confiables en tablet.
+
+## D-017 · Datos de demo ficticios
+El seed genera empresas, RFC, personas y placas **ficticios** con un generador
+determinístico (misma semilla → mismos datos). Ningún dato corresponde a personas reales.

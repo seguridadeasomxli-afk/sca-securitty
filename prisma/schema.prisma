@@ -1,0 +1,1405 @@
+// =============================================================================
+// SCA — Sistema de Vigilancia y Control de Accesos
+// Modelo de datos completo (todas las fases). Ver docs/ERD.md y docs/DECISIONES.md
+// Convenciones:
+//   * Tablas en snake_case plural (@@map); columnas en camelCase.
+//   * Todas las fechas son timestamptz (UTC). La zona horaria de presentación
+//     vive en Site.timezone.
+//   * Eliminación lógica con deletedAt. AuditLog es append-only (trigger en BD).
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// Enums
+// -----------------------------------------------------------------------------
+
+enum ZoneType {
+  PATIO
+  DOCKS
+  OFFICES
+  WAREHOUSE
+  WORKSHOP
+  RESTRICTED
+  OTHER
+}
+
+enum CheckpointDirection {
+  ENTRY
+  EXIT
+  MIXED
+}
+
+enum CheckpointModality {
+  PEDESTRIAN
+  LIGHT_VEHICLE
+  HEAVY_CARGO
+  MIXED
+}
+
+enum DeviceType {
+  TABLET
+  CAMERA
+  QR_READER
+  OTHER
+}
+
+enum CompanyType {
+  CLIENT
+  SUPPLIER
+  CONTRACTOR
+  CARRIER
+  CORPORATE_VISITOR
+}
+
+enum CompanyStatus {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum DocumentType {
+  CONTRACT
+  INSURANCE_POLICY
+  REPSE
+  IMSS
+  SUA
+  DC3
+  IMSS_REGISTRATION
+  FEDERAL_LICENSE
+  OTHER
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  TERMINATED
+}
+
+enum PersonType {
+  EMPLOYEE
+  VISITOR
+  CONTRACTOR
+  SUPPLIER
+  DRIVER
+}
+
+enum VehicleCategory {
+  EMPLOYEE
+  VISITOR
+  SUPPLIER
+  CONTRACTOR
+  COMPANY_UTILITY
+  COMPANY_PICKUP
+  TRACTOR
+}
+
+enum TrailerType {
+  DRY_VAN
+  REEFER
+  FLATBED
+  CONTAINER_20
+  CONTAINER_40
+  CONTAINER_53
+}
+
+enum BadgeType {
+  VISITOR
+  CONTRACTOR
+  SUPPLIER
+  TEMPORARY
+}
+
+enum BadgeStatus {
+  AVAILABLE
+  ASSIGNED
+  LOST
+  DAMAGED
+}
+
+enum RestrictedTarget {
+  PERSON
+  VEHICLE
+  COMPANY
+}
+
+enum RestrictionLevel {
+  BLOCK
+  REQUIRES_SUPERVISOR
+}
+
+enum AccessStatus {
+  OPEN
+  CLOSED
+  DENIED
+  EXIT_BLOCKED
+}
+
+enum VisitStatus {
+  SCHEDULED
+  ARRIVED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum SealPhase {
+  ENTRY
+  LOADING
+  EXIT
+}
+
+enum SealType {
+  BOLT
+  CABLE
+  PLASTIC
+  ELECTRONIC
+  OTHER
+}
+
+enum InspectionPhase {
+  ENTRY
+  EXIT
+}
+
+enum InspectionResult {
+  APPROVED
+  REJECTED
+}
+
+enum YardStatus {
+  IN_YARD
+  DEPARTED
+}
+
+enum AlertType {
+  RESTRICTED_MATCH
+  SEAL_MISMATCH
+  EXIT_WITHOUT_ENTRY
+  DUPLICATE_ENTRY
+  OVERSTAY
+  BADGE_NOT_RETURNED
+  EXPIRED_DOCUMENT
+  INSPECTION_REJECTED
+  VISITOR_NO_HOST
+  UTILITY_OVERDUE
+  OFF_HOURS_ENTRY
+}
+
+enum AlertSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum AlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum AuthorizationType {
+  RESTRICTED_OVERRIDE
+  SEAL_RELEASE
+  EXPIRED_DOCUMENT_OVERRIDE
+  OFF_HOURS_OVERRIDE
+  RECORD_AMENDMENT
+  OTHER
+}
+
+enum AmendmentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum EvidenceKind {
+  PERSON_PHOTO
+  ID_PHOTO
+  SIGNATURE
+  VEHICLE_PHOTO
+  SEAL_PHOTO
+  INSPECTION_PHOTO
+  LOG_PHOTO
+  DOCUMENT
+  OTHER
+}
+
+enum ReportFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum MusterCheckStatus {
+  PENDING
+  PRESENT
+  MISSING
+}
+
+// -----------------------------------------------------------------------------
+// Organización, sitios, zonas, casetas
+// -----------------------------------------------------------------------------
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  sites     Site[]
+
+  @@map("organizations")
+}
+
+model Site {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  code           String       @unique
+  name           String
+  timezone       String // IANA, p. ej. America/Tijuana
+  address        String?
+  /// Horario permitido de ingreso por defecto { "start": "05:00", "end": "23:00" } (hora local)
+  operatingHours Json?
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?    @db.Timestamptz(3)
+
+  zones          Zone[]
+  docks          Dock[]
+  checkpoints    Checkpoint[]
+  shifts         Shift[]
+  employees      Employee[]
+  badges         Badge[]
+  userSites      UserSite[]
+  overstayRules  OverstayRule[]
+  restricted     RestrictedEntry[]
+  visits         Visit[]
+  accessRecords  AccessRecord[]
+  vehicleAccess  VehicleAccess[]
+  utilityTrips   UtilityTrip[]
+  cargoAccess    CargoAccess[]
+  shipments      Shipment[]
+  yardStays      YardStay[]
+  trailersInYard Trailer[]
+  alerts         Alert[]
+  authorizations ExceptionAuthorization[]
+  musters        MusterEvent[]
+
+  @@map("sites")
+}
+
+model Zone {
+  id        String    @id @default(cuid())
+  siteId    String
+  site      Site      @relation(fields: [siteId], references: [id])
+  name      String
+  type      ZoneType
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+  docks     Dock[]
+
+  @@index([siteId])
+  @@map("zones")
+}
+
+model Dock {
+  id          String        @id @default(cuid())
+  siteId      String
+  site        Site          @relation(fields: [siteId], references: [id])
+  zoneId      String?
+  zone        Zone?         @relation(fields: [zoneId], references: [id])
+  code        String
+  name        String
+  active      Boolean       @default(true)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?     @db.Timestamptz(3)
+  cargoAccess CargoAccess[]
+
+  @@unique([siteId, code])
+  @@map("docks")
+}
+
+model Checkpoint {
+  id        String              @id @default(cuid())
+  siteId    String
+  site      Site                @relation(fields: [siteId], references: [id])
+  code      String
+  name      String
+  direction CheckpointDirection
+  modality  CheckpointModality
+  active    Boolean             @default(true)
+  createdAt DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime?           @db.Timestamptz(3)
+
+  devices         Device[]
+  userCheckpoints UserCheckpoint[]
+  handovers       ShiftHandover[]
+  logEntries      ShiftLogEntry[]
+  accessEntries   AccessRecord[]   @relation("AccessEntryCheckpoint")
+  accessExits     AccessRecord[]   @relation("AccessExitCheckpoint")
+  vehicleEntries  VehicleAccess[]  @relation("VehicleEntryCheckpoint")
+  vehicleExits    VehicleAccess[]  @relation("VehicleExitCheckpoint")
+  cargoEntries    CargoAccess[]    @relation("CargoEntryCheckpoint")
+  cargoExits      CargoAccess[]    @relation("CargoExitCheckpoint")
+  tripDepartures  UtilityTrip[]    @relation("TripDepartureCheckpoint")
+  tripReturns     UtilityTrip[]    @relation("TripReturnCheckpoint")
+  alerts          Alert[]
+
+  @@unique([siteId, code])
+  @@map("checkpoints")
+}
+
+model Device {
+  id           String     @id @default(cuid())
+  checkpointId String
+  checkpoint   Checkpoint @relation(fields: [checkpointId], references: [id])
+  type         DeviceType
+  name         String
+  identifier   String     @unique
+  active       Boolean    @default(true)
+  lastSeenAt   DateTime?  @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?  @db.Timestamptz(3)
+
+  @@map("devices")
+}
+
+model Shift {
+  id        String          @id @default(cuid())
+  siteId    String
+  site      Site            @relation(fields: [siteId], references: [id])
+  name      String
+  startTime String // "06:00" hora local del sitio
+  endTime   String // "14:00"
+  active    Boolean         @default(true)
+  handovers ShiftHandover[]
+
+  @@unique([siteId, name])
+  @@map("shifts")
+}
+
+// -----------------------------------------------------------------------------
+// Usuarios y RBAC
+// -----------------------------------------------------------------------------
+
+model Role {
+  id                 String           @id @default(cuid())
+  key                String           @unique // SUPERADMIN, SECURITY_MANAGER, ...
+  name               String
+  description        String?
+  system             Boolean          @default(false)
+  /// Minutos de inactividad antes de cerrar sesión (null = valor global)
+  idleTimeoutMinutes Int?
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
+  permissions        RolePermission[]
+  users              User[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique // access.entry.create
+  group       String
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  username          String    @unique
+  name              String
+  passwordHash      String
+  roleId            String
+  role              Role      @relation(fields: [roleId], references: [id])
+  employeeId        String?   @unique
+  employee          Employee? @relation(fields: [employeeId], references: [id])
+  active            Boolean   @default(true)
+  totpSecret        String? // cifrado AES-256-GCM
+  totpEnabled       Boolean   @default(false)
+  failedLoginCount  Int       @default(0)
+  lockedUntil       DateTime? @db.Timestamptz(3)
+  lastLoginAt       DateTime? @db.Timestamptz(3)
+  passwordChangedAt DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime? @db.Timestamptz(3)
+
+  sites           UserSite[]
+  checkpoints     UserCheckpoint[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+  visitsCreated   Visit[]                  @relation("VisitCreatedBy")
+  restrictedAdded RestrictedEntry[]        @relation("RestrictedCreatedBy")
+  accessEntries   AccessRecord[]           @relation("AccessEntryUser")
+  accessExits     AccessRecord[]           @relation("AccessExitUser")
+  vehicleEntries  VehicleAccess[]          @relation("VehicleEntryUser")
+  vehicleExits    VehicleAccess[]          @relation("VehicleExitUser")
+  cargoEntries    CargoAccess[]            @relation("CargoEntryUser")
+  cargoExits      CargoAccess[]            @relation("CargoExitUser")
+  tripDepartures  UtilityTrip[]            @relation("TripDepartureUser")
+  tripReturns     UtilityTrip[]            @relation("TripReturnUser")
+  inspections     Inspection[]
+  sealsRecorded   Seal[]
+  alertsAcked     Alert[]                  @relation("AlertAckBy")
+  alertsResolved  Alert[]                  @relation("AlertResolvedBy")
+  authRequested   ExceptionAuthorization[] @relation("AuthRequestedBy")
+  authGranted     ExceptionAuthorization[] @relation("AuthGrantedBy")
+  amendRequested  RecordAmendment[]        @relation("AmendRequestedBy")
+  amendReviewed   RecordAmendment[]        @relation("AmendReviewedBy")
+  handoversOut    ShiftHandover[]          @relation("HandoverOutgoing")
+  handoversIn     ShiftHandover[]          @relation("HandoverIncoming")
+  logEntries      ShiftLogEntry[]
+  evidences       Evidence[]
+  musterStarted   MusterEvent[]
+  musterChecks    MusterCheck[]
+  reports         ScheduledReport[]
+
+  @@map("users")
+}
+
+model UserSite {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteId String
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, siteId])
+  @@map("user_sites")
+}
+
+model UserCheckpoint {
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkpointId String
+  checkpoint   Checkpoint @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+
+  @@id([userId, checkpointId])
+  @@map("user_checkpoints")
+}
+
+// -----------------------------------------------------------------------------
+// Catálogos
+// -----------------------------------------------------------------------------
+
+model Company {
+  id        String        @id @default(cuid())
+  legalName String
+  tradeName String?
+  rfc       String        @unique
+  type      CompanyType
+  status    CompanyStatus @default(ACTIVE)
+  phone     String?
+  email     String?
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime?     @db.Timestamptz(3)
+
+  documents     Document[]
+  persons       Person[]
+  vehicles      Vehicle[]
+  trailers      Trailer[]
+  restricted    RestrictedEntry[]
+  visits        Visit[]
+  accessRecords AccessRecord[]
+  cargoAccess   CargoAccess[]
+
+  @@index([legalName])
+  @@map("companies")
+}
+
+/// Documento con vigencia de una empresa o persona (contrato, póliza, REPSE, SUA, DC-3, licencia...).
+model Document {
+  id        String       @id @default(cuid())
+  companyId String?
+  company   Company?     @relation(fields: [companyId], references: [id])
+  personId  String?
+  person    Person?      @relation(fields: [personId], references: [id])
+  type      DocumentType
+  number    String?
+  issuedAt  DateTime?    @db.Timestamptz(3)
+  expiresAt DateTime?    @db.Timestamptz(3)
+  notes     String?
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime?    @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("documents")
+}
+
+model IdentificationType {
+  id            String         @id @default(cuid())
+  code          String         @unique
+  name          String
+  active        Boolean        @default(true)
+  persons       Person[]
+  accessRecords AccessRecord[]
+
+  @@map("identification_types")
+}
+
+model AccessLevel {
+  id               String     @id @default(cuid())
+  name             String     @unique
+  badgeColor       String // hex
+  allowedZoneTypes ZoneType[]
+  requiresEscort   Boolean    @default(false)
+  description      String?
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @db.Timestamptz(3)
+
+  employees     Employee[]
+  badges        Badge[]
+  accessRecords AccessRecord[]
+
+  @@map("access_levels")
+}
+
+model Employee {
+  id             String         @id @default(cuid())
+  employeeNumber String         @unique
+  fullName       String
+  position       String?
+  department     String?
+  siteId         String
+  site           Site           @relation(fields: [siteId], references: [id])
+  badgeCode      String         @unique // QR del gafete permanente
+  accessLevelId  String?
+  accessLevel    AccessLevel?   @relation(fields: [accessLevelId], references: [id])
+  email          String?
+  phone          String?
+  status         EmployeeStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?      @db.Timestamptz(3)
+
+  user             User?
+  accessRecords    AccessRecord[] @relation("AccessEmployee")
+  hostedRecords    AccessRecord[] @relation("AccessHost")
+  hostedVisits     Visit[]
+  vehicles         Vehicle[]      @relation("VehicleOwnerEmployee")
+  responsibleFor   Vehicle[]      @relation("VehicleResponsible")
+  tripsResponsible UtilityTrip[]
+
+  @@index([siteId])
+  @@index([fullName])
+  @@map("employees")
+}
+
+/// Persona externa recurrente: visitante, contratista, proveedor o chofer.
+model Person {
+  id               String              @id @default(cuid())
+  type             PersonType
+  fullName         String
+  companyId        String?
+  company          Company?            @relation(fields: [companyId], references: [id])
+  idTypeId         String?
+  idType           IdentificationType? @relation(fields: [idTypeId], references: [id])
+  idNumber         String?
+  phone            String?
+  email            String?
+  accessValidFrom  DateTime?           @db.Timestamptz(3)
+  accessValidUntil DateTime?           @db.Timestamptz(3)
+  notes            String?
+  anonymizedAt     DateTime?           @db.Timestamptz(3)
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?           @db.Timestamptz(3)
+
+  driver        DriverProfile?
+  documents     Document[]
+  vehicles      Vehicle[]         @relation("VehicleOwnerPerson")
+  restricted    RestrictedEntry[]
+  visits        Visit[]
+  accessRecords AccessRecord[]    @relation("AccessPerson")
+  cargoAccess   CargoAccess[]
+
+  @@unique([idTypeId, idNumber])
+  @@index([fullName])
+  @@index([type])
+  @@map("persons")
+}
+
+model DriverProfile {
+  personId         String   @id
+  person           Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  licenseNumber    String   @unique
+  licenseType      String // A, B, C, D, E (SCT)
+  licenseExpiresAt DateTime @db.Timestamptz(3)
+
+  @@map("driver_profiles")
+}
+
+model Vehicle {
+  id                    String          @id @default(cuid())
+  category              VehicleCategory
+  plate                 String
+  plateState            String?
+  economicNumber        String?
+  make                  String?
+  model                 String?
+  year                  Int?
+  color                 String?
+  vehicleType           String? // sedán, pickup, van, tracto...
+  companyId             String?
+  company               Company?        @relation(fields: [companyId], references: [id])
+  ownerPersonId         String?
+  ownerPerson           Person?         @relation("VehicleOwnerPerson", fields: [ownerPersonId], references: [id])
+  ownerEmployeeId       String?
+  ownerEmployee         Employee?       @relation("VehicleOwnerEmployee", fields: [ownerEmployeeId], references: [id])
+  assignedArea          String?
+  responsibleEmployeeId String?
+  responsibleEmployee   Employee?       @relation("VehicleResponsible", fields: [responsibleEmployeeId], references: [id])
+  active                Boolean         @default(true)
+  createdAt             DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime        @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime?       @db.Timestamptz(3)
+
+  restricted    RestrictedEntry[]
+  vehicleAccess VehicleAccess[]
+  utilityTrips  UtilityTrip[]
+  cargoAccess   CargoAccess[]
+
+  @@index([plate])
+  @@index([economicNumber])
+  @@map("vehicles")
+}
+
+model Trailer {
+  id              String      @id @default(cuid())
+  economicNumber  String
+  plate           String?
+  plateState      String?
+  type            TrailerType
+  containerNumber String?
+  companyId       String?
+  company         Company?    @relation(fields: [companyId], references: [id])
+  yardStatus      YardStatus  @default(DEPARTED)
+  currentSiteId   String?
+  currentSite     Site?       @relation(fields: [currentSiteId], references: [id])
+  active          Boolean     @default(true)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime?   @db.Timestamptz(3)
+
+  yardStays  YardStay[]
+  entryCargo CargoAccess[] @relation("CargoEntryTrailer")
+  exitCargo  CargoAccess[] @relation("CargoExitTrailer")
+
+  @@unique([companyId, economicNumber])
+  @@index([plate])
+  @@index([containerNumber])
+  @@map("trailers")
+}
+
+model Badge {
+  id            String         @id @default(cuid())
+  siteId        String
+  site          Site           @relation(fields: [siteId], references: [id])
+  folio         String
+  type          BadgeType
+  accessLevelId String
+  accessLevel   AccessLevel    @relation(fields: [accessLevelId], references: [id])
+  status        BadgeStatus    @default(AVAILABLE)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?      @db.Timestamptz(3)
+  accessRecords AccessRecord[]
+
+  @@unique([siteId, folio])
+  @@map("badges")
+}
+
+model VisitReason {
+  id            String         @id @default(cuid())
+  name          String         @unique
+  active        Boolean        @default(true)
+  visits        Visit[]
+  accessRecords AccessRecord[]
+
+  @@map("visit_reasons")
+}
+
+model MovementType {
+  id          String        @id @default(cuid())
+  code        String        @unique // LOAD, UNLOAD, EMPTY, TRAILER_SWAP, YARD_MOVE
+  name        String
+  active      Boolean       @default(true)
+  cargoAccess CargoAccess[]
+
+  @@map("movement_types")
+}
+
+model OperationType {
+  id          String        @id @default(cuid())
+  code        String        @unique // EXPORT, DOMESTIC, IMPORT, TRANSIT
+  name        String
+  active      Boolean       @default(true)
+  cargoAccess CargoAccess[]
+  shipments   Shipment[]
+  yardStays   YardStay[]
+
+  @@map("operation_types")
+}
+
+/// Lista restringida (lista negra). Puede apuntar a un registro de catálogo o
+/// a datos libres (nombre / identificación / placa) para coincidencias.
+model RestrictedEntry {
+  id          String           @id @default(cuid())
+  targetType  RestrictedTarget
+  siteId      String? // null = aplica a toda la organización
+  site        Site?            @relation(fields: [siteId], references: [id])
+  personId    String?
+  person      Person?          @relation(fields: [personId], references: [id])
+  vehicleId   String?
+  vehicle     Vehicle?         @relation(fields: [vehicleId], references: [id])
+  companyId   String?
+  company     Company?         @relation(fields: [companyId], references: [id])
+  fullName    String?
+  idNumber    String?
+  plate       String?
+  rfc         String?
+  reason      String
+  level       RestrictionLevel
+  validFrom   DateTime         @default(now()) @db.Timestamptz(3)
+  validUntil  DateTime?        @db.Timestamptz(3)
+  createdById String
+  createdBy   User             @relation("RestrictedCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?        @db.Timestamptz(3)
+
+  @@index([idNumber])
+  @@index([plate])
+  @@map("restricted_entries")
+}
+
+model OverstayRule {
+  id              String           @id @default(cuid())
+  siteId          String? // null = global
+  site            Site?            @relation(fields: [siteId], references: [id])
+  personType      PersonType?
+  vehicleCategory VehicleCategory?
+  warnMinutes     Int
+  limitMinutes    Int
+  active          Boolean          @default(true)
+
+  @@map("overstay_rules")
+}
+
+// -----------------------------------------------------------------------------
+// Pre-registro de visitas
+// -----------------------------------------------------------------------------
+
+model Visit {
+  id                 String       @id @default(cuid())
+  siteId             String
+  site               Site         @relation(fields: [siteId], references: [id])
+  hostEmployeeId     String
+  hostEmployee       Employee     @relation(fields: [hostEmployeeId], references: [id])
+  createdById        String
+  createdBy          User         @relation("VisitCreatedBy", fields: [createdById], references: [id])
+  personId           String?
+  person             Person?      @relation(fields: [personId], references: [id])
+  visitorName        String
+  visitorEmail       String?
+  visitorCompanyName String?
+  companyId          String?
+  company            Company?     @relation(fields: [companyId], references: [id])
+  reasonId           String?
+  reason             VisitReason? @relation(fields: [reasonId], references: [id])
+  scheduledStart     DateTime     @db.Timestamptz(3)
+  scheduledEnd       DateTime     @db.Timestamptz(3)
+  qrToken            String       @unique
+  status             VisitStatus  @default(SCHEDULED)
+  notes              String?
+  createdAt          DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @db.Timestamptz(3)
+
+  accessRecords AccessRecord[]
+
+  @@index([siteId, scheduledStart])
+  @@map("visits")
+}
+
+// -----------------------------------------------------------------------------
+// Registros de acceso
+// -----------------------------------------------------------------------------
+
+/// Entrada/salida de una persona. Los campos *Snapshot preservan el dato tal
+/// como se registró aunque el catálogo cambie después.
+model AccessRecord {
+  id                String              @id @default(cuid())
+  clientId          String              @unique // UUID generado en el dispositivo (idempotencia offline)
+  siteId            String
+  site              Site                @relation(fields: [siteId], references: [id])
+  personType        PersonType
+  employeeId        String?
+  employee          Employee?           @relation("AccessEmployee", fields: [employeeId], references: [id])
+  personId          String?
+  person            Person?             @relation("AccessPerson", fields: [personId], references: [id])
+  fullNameSnapshot  String
+  companyId         String?
+  company           Company?            @relation(fields: [companyId], references: [id])
+  companySnapshot   String?
+  idTypeId          String?
+  idType            IdentificationType? @relation(fields: [idTypeId], references: [id])
+  idNumber          String?
+  hostEmployeeId    String?
+  hostEmployee      Employee?           @relation("AccessHost", fields: [hostEmployeeId], references: [id])
+  hostConfirmedAt   DateTime?           @db.Timestamptz(3)
+  reasonId          String?
+  reason            VisitReason?        @relation(fields: [reasonId], references: [id])
+  reasonText        String?
+  authorizedBy      String?
+  badgeId           String?
+  badge             Badge?              @relation(fields: [badgeId], references: [id])
+  badgeReturned     Boolean?
+  accessLevelId     String?
+  accessLevel       AccessLevel?        @relation(fields: [accessLevelId], references: [id])
+  visitId           String?
+  visit             Visit?              @relation(fields: [visitId], references: [id])
+  vehicleAccessId   String?
+  vehicleAccess     VehicleAccess?      @relation("VehicleOccupantRecords", fields: [vehicleAccessId], references: [id])
+  status            AccessStatus        @default(OPEN)
+  entryAt           DateTime            @db.Timestamptz(3)
+  exitAt            DateTime?           @db.Timestamptz(3)
+  entryCheckpointId String
+  entryCheckpoint   Checkpoint          @relation("AccessEntryCheckpoint", fields: [entryCheckpointId], references: [id])
+  exitCheckpointId  String?
+  exitCheckpoint    Checkpoint?         @relation("AccessExitCheckpoint", fields: [exitCheckpointId], references: [id])
+  entryUserId       String
+  entryUser         User                @relation("AccessEntryUser", fields: [entryUserId], references: [id])
+  exitUserId        String?
+  exitUser          User?               @relation("AccessExitUser", fields: [exitUserId], references: [id])
+  privacyAcceptedAt DateTime?           @db.Timestamptz(3)
+  notes             String?
+  exitNotes         String?
+  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?           @db.Timestamptz(3)
+
+  items        DeclaredItem[]
+  alerts       Alert[]
+  musterChecks MusterCheck[]
+
+  @@index([siteId, status])
+  @@index([siteId, entryAt])
+  @@index([employeeId, status])
+  @@index([personId, status])
+  @@map("access_records")
+}
+
+/// Pertenencias / equipo declarado a la entrada y verificado a la salida.
+model DeclaredItem {
+  id             String       @id @default(cuid())
+  accessRecordId String
+  accessRecord   AccessRecord @relation(fields: [accessRecordId], references: [id], onDelete: Cascade)
+  description    String
+  serialNumber   String?
+  verifiedAtExit Boolean?
+
+  @@map("declared_items")
+}
+
+/// Vehículo ligero (empleado, visitante, proveedor, contratista).
+model VehicleAccess {
+  id                String          @id @default(cuid())
+  clientId          String          @unique
+  siteId            String
+  site              Site            @relation(fields: [siteId], references: [id])
+  vehicleId         String?
+  vehicle           Vehicle?        @relation(fields: [vehicleId], references: [id])
+  category          VehicleCategory
+  plate             String
+  plateState        String?
+  make              String?
+  model             String?
+  color             String?
+  vehicleType       String?
+  driverName        String
+  occupantCount     Int             @default(1)
+  occupantNames     String[]
+  checklist         Json? // { lights: true, damage: false, ... }
+  parkingSpot       String?
+  status            AccessStatus    @default(OPEN)
+  entryAt           DateTime        @db.Timestamptz(3)
+  exitAt            DateTime?       @db.Timestamptz(3)
+  entryCheckpointId String
+  entryCheckpoint   Checkpoint      @relation("VehicleEntryCheckpoint", fields: [entryCheckpointId], references: [id])
+  exitCheckpointId  String?
+  exitCheckpoint    Checkpoint?     @relation("VehicleExitCheckpoint", fields: [exitCheckpointId], references: [id])
+  entryUserId       String
+  entryUser         User            @relation("VehicleEntryUser", fields: [entryUserId], references: [id])
+  exitUserId        String?
+  exitUser          User?           @relation("VehicleExitUser", fields: [exitUserId], references: [id])
+  notes             String?
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?       @db.Timestamptz(3)
+
+  occupants AccessRecord[] @relation("VehicleOccupantRecords")
+  alerts    Alert[]
+
+  @@index([siteId, status])
+  @@index([plate, status])
+  @@index([siteId, entryAt])
+  @@map("vehicle_access")
+}
+
+/// Salida y regreso de un utilitario / camioneta de la empresa.
+model UtilityTrip {
+  id                    String       @id @default(cuid())
+  clientId              String       @unique
+  siteId                String
+  site                  Site         @relation(fields: [siteId], references: [id])
+  vehicleId             String
+  vehicle               Vehicle      @relation(fields: [vehicleId], references: [id])
+  responsibleEmployeeId String
+  responsibleEmployee   Employee     @relation(fields: [responsibleEmployeeId], references: [id])
+  destination           String
+  authorizedBy          String
+  expectedReturnAt      DateTime?    @db.Timestamptz(3)
+  departedAt            DateTime     @db.Timestamptz(3)
+  returnedAt            DateTime?    @db.Timestamptz(3)
+  odometerOut           Int
+  odometerIn            Int?
+  fuelOut               Int // % 0-100
+  fuelIn                Int?
+  checklistOut          Json?
+  checklistIn           Json?
+  status                AccessStatus @default(OPEN)
+  departureCheckpointId String
+  departureCheckpoint   Checkpoint   @relation("TripDepartureCheckpoint", fields: [departureCheckpointId], references: [id])
+  returnCheckpointId    String?
+  returnCheckpoint      Checkpoint?  @relation("TripReturnCheckpoint", fields: [returnCheckpointId], references: [id])
+  departureUserId       String
+  departureUser         User         @relation("TripDepartureUser", fields: [departureUserId], references: [id])
+  returnUserId          String?
+  returnUser            User?        @relation("TripReturnUser", fields: [returnUserId], references: [id])
+  notes                 String?
+  createdAt             DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime?    @db.Timestamptz(3)
+
+  @@index([siteId, status])
+  @@map("utility_trips")
+}
+
+/// Embarque documentado (sellos esperados, referencia de cliente).
+model Shipment {
+  id              String         @id @default(cuid())
+  siteId          String
+  site            Site           @relation(fields: [siteId], references: [id])
+  code            String // ID de embarque
+  customerRef     String?
+  bolNumber       String?
+  operationTypeId String?
+  operationType   OperationType? @relation(fields: [operationTypeId], references: [id])
+  documentedSeals String[]
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+  cargoAccess     CargoAccess[]
+
+  @@unique([siteId, code])
+  @@map("shipments")
+}
+
+/// Movimiento de transporte de carga (tracto + remolque/contenedor).
+model CargoAccess {
+  id                   String        @id @default(cuid())
+  clientId             String        @unique
+  siteId               String
+  site                 Site          @relation(fields: [siteId], references: [id])
+  driverPersonId       String?
+  driverPerson         Person?       @relation(fields: [driverPersonId], references: [id])
+  driverName           String
+  licenseNumber        String
+  licenseExpiresAt     DateTime?     @db.Timestamptz(3)
+  carrierCompanyId     String?
+  carrierCompany       Company?      @relation(fields: [carrierCompanyId], references: [id])
+  carrierSnapshot      String
+  tractorVehicleId     String?
+  tractorVehicle       Vehicle?      @relation(fields: [tractorVehicleId], references: [id])
+  tractorPlate         String
+  tractorEconomic      String?
+  entryTrailerId       String?
+  entryTrailer         Trailer?      @relation("CargoEntryTrailer", fields: [entryTrailerId], references: [id])
+  entryTrailerPlate    String?
+  entryTrailerEconomic String?
+  exitTrailerId        String?
+  exitTrailer          Trailer?      @relation("CargoExitTrailer", fields: [exitTrailerId], references: [id])
+  exitTrailerPlate     String?
+  exitTrailerEconomic  String?
+  containerNumber      String?
+  movementTypeId       String
+  movementType         MovementType  @relation(fields: [movementTypeId], references: [id])
+  operationTypeId      String
+  operationType        OperationType @relation(fields: [operationTypeId], references: [id])
+  shipmentId           String?
+  shipment             Shipment?     @relation(fields: [shipmentId], references: [id])
+  shipmentCode         String?
+  customerRef          String?
+  bolNumber            String?
+  loadedOnEntry        Boolean
+  loadedOnExit         Boolean?
+  dockId               String?
+  dock                 Dock?         @relation(fields: [dockId], references: [id])
+  dockArrivalAt        DateTime?     @db.Timestamptz(3)
+  dockReleasedAt       DateTime?     @db.Timestamptz(3)
+  companions           Json          @default("[]") // [{ name, idType, idNumber }]
+  status               AccessStatus  @default(OPEN)
+  entryAt              DateTime      @db.Timestamptz(3)
+  exitAt               DateTime?     @db.Timestamptz(3)
+  entryCheckpointId    String
+  entryCheckpoint      Checkpoint    @relation("CargoEntryCheckpoint", fields: [entryCheckpointId], references: [id])
+  exitCheckpointId     String?
+  exitCheckpoint       Checkpoint?   @relation("CargoExitCheckpoint", fields: [exitCheckpointId], references: [id])
+  entryUserId          String
+  entryUser            User          @relation("CargoEntryUser", fields: [entryUserId], references: [id])
+  exitUserId           String?
+  exitUser             User?         @relation("CargoExitUser", fields: [exitUserId], references: [id])
+  notes                String?
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt            DateTime?     @db.Timestamptz(3)
+
+  seals          Seal[]
+  inspections    Inspection[]
+  alerts         Alert[]
+  yardArrivals   YardStay[]   @relation("YardArrival")
+  yardDepartures YardStay[]   @relation("YardDeparture")
+
+  @@index([siteId, status])
+  @@index([tractorPlate, status])
+  @@index([siteId, entryAt])
+  @@map("cargo_access")
+}
+
+model Seal {
+  id            String      @id @default(cuid())
+  cargoAccessId String
+  cargoAccess   CargoAccess @relation(fields: [cargoAccessId], references: [id], onDelete: Cascade)
+  phase         SealPhase
+  number        String
+  type          SealType
+  position      String? // puerta izquierda, derecha, etc.
+  matches       Boolean? // resultado de la validación contra lo esperado
+  recordedById  String
+  recordedBy    User        @relation(fields: [recordedById], references: [id])
+  recordedAt    DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([cargoAccessId, phase])
+  @@index([number])
+  @@map("seals")
+}
+
+model Inspection {
+  id            String           @id @default(cuid())
+  cargoAccessId String
+  cargoAccess   CargoAccess      @relation(fields: [cargoAccessId], references: [id], onDelete: Cascade)
+  phase         InspectionPhase
+  result        InspectionResult
+  performedById String
+  performedBy   User             @relation(fields: [performedById], references: [id])
+  performedAt   DateTime         @db.Timestamptz(3)
+  notes         String?
+  items         InspectionItem[]
+
+  @@index([cargoAccessId])
+  @@map("inspections")
+}
+
+/// Punto de la inspección de 17 puntos CTPAT/OEA (catálogo de puntos en código).
+model InspectionItem {
+  id           String     @id @default(cuid())
+  inspectionId String
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  point        Int // 1..17
+  ok           Boolean
+  notes        String?
+
+  @@unique([inspectionId, point])
+  @@map("inspection_items")
+}
+
+/// Estancia de un remolque / contenedor en patio (independiente del tracto: drop & hook).
+model YardStay {
+  id                     String         @id @default(cuid())
+  siteId                 String
+  site                   Site           @relation(fields: [siteId], references: [id])
+  trailerId              String
+  trailer                Trailer        @relation(fields: [trailerId], references: [id])
+  loaded                 Boolean
+  operationTypeId        String?
+  operationType          OperationType? @relation(fields: [operationTypeId], references: [id])
+  location               String?
+  status                 YardStatus     @default(IN_YARD)
+  arrivedAt              DateTime       @db.Timestamptz(3)
+  departedAt             DateTime?      @db.Timestamptz(3)
+  arrivalCargoAccessId   String?
+  arrivalCargoAccess     CargoAccess?   @relation("YardArrival", fields: [arrivalCargoAccessId], references: [id])
+  departureCargoAccessId String?
+  departureCargoAccess   CargoAccess?   @relation("YardDeparture", fields: [departureCargoAccessId], references: [id])
+
+  @@index([siteId, status])
+  @@index([trailerId, status])
+  @@map("yard_stays")
+}
+
+// -----------------------------------------------------------------------------
+// Alertas, autorizaciones, enmiendas
+// -----------------------------------------------------------------------------
+
+model Alert {
+  id               String         @id @default(cuid())
+  siteId           String
+  site             Site           @relation(fields: [siteId], references: [id])
+  checkpointId     String?
+  checkpoint       Checkpoint?    @relation(fields: [checkpointId], references: [id])
+  type             AlertType
+  severity         AlertSeverity
+  title            String
+  details          Json           @default("{}")
+  accessRecordId   String?
+  accessRecord     AccessRecord?  @relation(fields: [accessRecordId], references: [id])
+  vehicleAccessId  String?
+  vehicleAccess    VehicleAccess? @relation(fields: [vehicleAccessId], references: [id])
+  cargoAccessId    String?
+  cargoAccess      CargoAccess?   @relation(fields: [cargoAccessId], references: [id])
+  status           AlertStatus    @default(OPEN)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  acknowledgedAt   DateTime?      @db.Timestamptz(3)
+  acknowledgedById String?
+  acknowledgedBy   User?          @relation("AlertAckBy", fields: [acknowledgedById], references: [id])
+  resolvedAt       DateTime?      @db.Timestamptz(3)
+  resolvedById     String?
+  resolvedBy       User?          @relation("AlertResolvedBy", fields: [resolvedById], references: [id])
+  resolution       String?
+
+  @@index([siteId, status])
+  @@index([createdAt])
+  @@map("alerts")
+}
+
+/// Autorización de excepción por supervisor (lista restringida, sello, documento vencido...).
+model ExceptionAuthorization {
+  id            String            @id @default(cuid())
+  siteId        String
+  site          Site              @relation(fields: [siteId], references: [id])
+  type          AuthorizationType
+  entityType    String
+  entityId      String
+  justification String
+  requestedById String
+  requestedBy   User              @relation("AuthRequestedBy", fields: [requestedById], references: [id])
+  grantedById   String
+  grantedBy     User              @relation("AuthGrantedBy", fields: [grantedById], references: [id])
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@map("exception_authorizations")
+}
+
+/// Corrección de un registro cerrado: nunca se edita, se enmienda.
+model RecordAmendment {
+  id            String          @id @default(cuid())
+  entityType    String
+  entityId      String
+  changes       Json // { field: { from, to } }
+  justification String
+  status        AmendmentStatus @default(PENDING)
+  requestedById String
+  requestedBy   User            @relation("AmendRequestedBy", fields: [requestedById], references: [id])
+  reviewedById  String?
+  reviewedBy    User?           @relation("AmendReviewedBy", fields: [reviewedById], references: [id])
+  reviewedAt    DateTime?       @db.Timestamptz(3)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@map("record_amendments")
+}
+
+// -----------------------------------------------------------------------------
+// Turnos, novedades, evacuación
+// -----------------------------------------------------------------------------
+
+model ShiftHandover {
+  id               String     @id @default(cuid())
+  checkpointId     String
+  checkpoint       Checkpoint @relation(fields: [checkpointId], references: [id])
+  shiftId          String?
+  shift            Shift?     @relation(fields: [shiftId], references: [id])
+  outgoingUserId   String
+  outgoingUser     User       @relation("HandoverOutgoing", fields: [outgoingUserId], references: [id])
+  incomingUserId   String?
+  incomingUser     User?      @relation("HandoverIncoming", fields: [incomingUserId], references: [id])
+  summary          Json // conteos, dentro ahora, gafetes pendientes
+  notes            String?
+  outgoingSignedAt DateTime   @db.Timestamptz(3)
+  incomingSignedAt DateTime?  @db.Timestamptz(3)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([checkpointId, createdAt])
+  @@map("shift_handovers")
+}
+
+model ShiftLogEntry {
+  id           String     @id @default(cuid())
+  checkpointId String
+  checkpoint   Checkpoint @relation(fields: [checkpointId], references: [id])
+  userId       String
+  user         User       @relation(fields: [userId], references: [id])
+  text         String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([checkpointId, createdAt])
+  @@map("shift_log_entries")
+}
+
+model MusterEvent {
+  id          String        @id @default(cuid())
+  siteId      String
+  site        Site          @relation(fields: [siteId], references: [id])
+  startedById String
+  startedBy   User          @relation(fields: [startedById], references: [id])
+  startedAt   DateTime      @default(now()) @db.Timestamptz(3)
+  closedAt    DateTime?     @db.Timestamptz(3)
+  notes       String?
+  checks      MusterCheck[]
+
+  @@map("muster_events")
+}
+
+model MusterCheck {
+  id             String            @id @default(cuid())
+  musterId       String
+  muster         MusterEvent       @relation(fields: [musterId], references: [id], onDelete: Cascade)
+  accessRecordId String
+  accessRecord   AccessRecord      @relation(fields: [accessRecordId], references: [id])
+  status         MusterCheckStatus @default(PENDING)
+  checkedAt      DateTime?         @db.Timestamptz(3)
+  checkedById    String?
+  checkedBy      User?             @relation(fields: [checkedById], references: [id])
+
+  @@unique([musterId, accessRecordId])
+  @@map("muster_checks")
+}
+
+// -----------------------------------------------------------------------------
+// Evidencias, notificaciones, auditoría, configuración
+// -----------------------------------------------------------------------------
+
+/// Archivo en S3/MinIO ligado polimórficamente a cualquier entidad.
+model Evidence {
+  id           String       @id @default(cuid())
+  kind         EvidenceKind
+  entityType   String // AccessRecord, CargoAccess, Seal, InspectionItem, Person, Employee...
+  entityId     String
+  objectKey    String       @unique
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+  uploadedById String?
+  uploadedBy   User?        @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  purgedAt     DateTime?    @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([kind, createdAt])
+  @@map("evidences")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+/// Bitácora inmutable. UPDATE/DELETE bloqueados por trigger; cada fila encadena
+/// el hash de la anterior para detectar manipulación.
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String // CREATE, UPDATE, DELETE, LOGIN, LOGIN_FAILED, LOGOUT, EXPORT, AUTHORIZE...
+  entityType String?
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  deviceId   String?
+  prevHash   String?
+  hash       String
+
+  @@index([entityType, entityId])
+  @@index([userId, at])
+  @@index([at])
+  @@map("audit_logs")
+}
+
+model ScheduledReport {
+  id          String          @id @default(cuid())
+  name        String
+  frequency   ReportFrequency
+  format      String // xlsx | pdf
+  filters     Json            @default("{}")
+  recipients  String[]
+  active      Boolean         @default(true)
+  lastRunAt   DateTime?       @db.Timestamptz(3)
+  createdById String
+  createdBy   User            @relation(fields: [createdById], references: [id])
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@map("scheduled_reports")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("system_settings")
+}
