@@ -13,6 +13,7 @@ import { prisma } from "@/lib/db";
 import { resolveSiteFilter } from "@/lib/rbac/scope";
 import { ACCESS_STATUS, PERSON_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime, siteDayRangeUtc } from "@/lib/time";
+import { RecordsTabs } from "./records-tabs";
 
 export const metadata = { title: "Registros de acceso" };
 export const dynamic = "force-dynamic";
@@ -70,6 +71,7 @@ export default async function RegistrosPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Registros de acceso" description="Entradas y salidas de personas. Horas en la zona horaria de cada sitio." />
+      <RecordsTabs current="/registros" sp={sp} />
       <form className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
         <NativeSelect name="sitio" defaultValue={sp.sitio ?? ""} aria-label="Sitio">
           <option value="">Todos los sitios</option>
