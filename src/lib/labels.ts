@@ -153,7 +153,50 @@ export const AUDIT_ACTION: LabelMap = {
   VISIT_CREATE: "Cita pre-registrada",
   VISIT_CANCEL: "Cita cancelada",
   EVIDENCE_VIEW: "Consulta de evidencia",
+  EXIT_BLOCKED: "Salida bloqueada",
+  EXIT_RELEASED: "Salida liberada por supervisor",
+  DOCK_UPDATE: "Movimiento de andén",
+  YARD_UPDATE: "Movimiento en patio",
+  UTILITY_DEPARTURE: "Salida de utilitario",
+  UTILITY_RETURN: "Regreso de utilitario",
 };
+
+export const SEAL_TYPE: LabelMap = {
+  BOLT: "Botella (bolt)",
+  CABLE: "Cable",
+  PLASTIC: "Plástico",
+  ELECTRONIC: "Electrónico",
+  OTHER: "Otro",
+};
+
+export const SEAL_PHASE: LabelMap = { ENTRY: "Entrada", LOADING: "Carga (andén)", EXIT: "Salida" };
+
+export const INSPECTION_RESULT: LabelMap = { APPROVED: "Aprobada", REJECTED: "Rechazada" };
+
+export const INSPECTION_PHASE: LabelMap = { ENTRY: "Entrada", EXIT: "Salida" };
+
+/** Revisión visual de vehículo ligero o utilitario (checklist simple). */
+export const VEHICLE_CHECK: LabelMap = {
+  body: "Carrocería sin daños nuevos",
+  lights: "Luces funcionando",
+  tires: "Llantas en buen estado",
+  glass: "Cristales sin daños",
+  cargo: "Cajuela / caja revisada",
+};
+
+/** Nivel de combustible en cuartos de tanque (se guarda como %). */
+export const FUEL_LEVELS: { value: number; label: string }[] = [
+  { value: 0, label: "Reserva" },
+  { value: 25, label: "1/4" },
+  { value: 50, label: "1/2" },
+  { value: 75, label: "3/4" },
+  { value: 100, label: "Lleno" },
+];
+
+export function fuelLabel(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return FUEL_LEVELS.find((f) => f.value === value)?.label ?? `${value}%`;
+}
 
 export function label(map: LabelMap, value: string | null | undefined): string {
   if (!value) return "—";
