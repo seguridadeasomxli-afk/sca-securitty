@@ -224,3 +224,46 @@ export async function shipmentLookup(siteId: string, code: string) {
   if (!s) return null;
   return { code: s.code, customerRef: s.customerRef, bolNumber: s.bolNumber, operationTypeId: s.operationTypeId, documentedSeals: s.documentedSeals };
 }
+
+/** Detalle completo de una unidad de carga con evidencias firmadas. */
+export async function cargoDetail(id: string) {
+  const ca = await prisma.cargoAccess.findFirst({
+    where: { id, deletedAt: null },
+    include: {
+      site: true,
+      movementType: true,
+      operationType: true,
+      dock: true,
+      entryCheckpoint: true,
+      exitCheckpoint: true,
+      entryUser: true,
+      exitUser: true,
+      entryTrailer: true,
+      exitTrailer: true,
+      shipment: true,
+      seals: { include: { recordedBy: true }, orderBy: [{ recordedAt: "asc" }] },
+      inspections: { include: { performedBy: true, items: { orderBy: { point: "asc" } } }, orderBy: { performedAt: "asc" } },
+      occupants: { orderBy: { entryAt: "asc" } },
+      alerts: { orderBy: { createdAt: "asc" } },
+      yardArrivals: true,
+    },
+  });
+  if (!ca) return null;
+  const itemIds = ca.inspections.flatMap((i) => i.items.map((it) => it.id));
+  const [sealPhotos, itemPhotos, personPhotos, cargoPhotos, auths] = await Promise.all([
+    latestEvidenceUrls("Seal", ca.seals.map((s) => s.id)),
+    latestEvidenceUrls("InspectionItem", itemIds),
+    latestEvidenceUrls("AccessRecord", ca.occupants.map((o) => o.id)),
+    latestEvidenceUrls("CargoAccess", [ca.id]),
+    prisma.exceptionAuthorization.findMany({ where: { entityType: "CargoAccess", entityId: ca.id }, include: { grantedBy: true, requestedBy: true }, orderBy: { createdAt: "asc" } }),
+  ]);
+  const driverRec = ca.occupants.find((o) => o.personId === ca.driverPersonId) ?? ca.occupants[0];
+  return {
+    ca,
+    driverPhotoUrl: (driverRec && personPhotos.get(driverRec.id)?.PERSON_PHOTO) ?? cargoPhotos.get(ca.id)?.PERSON_PHOTO ?? null,
+    sealPhoto: (sealId: string) => sealPhotos.get(sealId)?.SEAL_PHOTO ?? null,
+    itemPhoto: (itemId: string) => itemPhotos.get(itemId)?.INSPECTION_PHOTO ?? null,
+    authorizations: auths,
+  };
+}
+export type CargoDetail = NonNullable<Awaited<ReturnType<typeof cargoDetail>>>;

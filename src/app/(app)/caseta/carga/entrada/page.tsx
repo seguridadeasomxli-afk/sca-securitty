@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { requirePagePermission } from "@/lib/auth/session";
+import { cargoFormOptions } from "@/lib/cargo/queries";
+import { currentCheckpoint } from "../../checkpoint";
+import { CargoEntryForm } from "./cargo-entry-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function CargoEntryPage() {
+  const user = await requirePagePermission("cargo.entry.create");
+  const { checkpoint } = await currentCheckpoint(user);
+  if (!checkpoint) redirect("/caseta");
+  const options = await cargoFormOptions(checkpoint.siteId);
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div className="flex items-center gap-3">
+        <Link href="/caseta/carga" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <ArrowLeft /> Carga
+        </Link>
+        <div>
+          <h1 className="text-2xl font-bold">Entrada de transporte de carga</h1>
+          <p className="text-sm text-muted-foreground">{checkpoint.name} · {checkpoint.site.name}</p>
+        </div>
+      </div>
+      <CargoEntryForm checkpointId={checkpoint.id} options={options} />
+    </div>
+  );
+}

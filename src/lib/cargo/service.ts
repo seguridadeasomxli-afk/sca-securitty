@@ -619,7 +619,8 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
   const cmp = expected ? compareSeals(expected, actual) : null;
   if (cmp && !cmp.matches) {
     blockReasons.push(
-      `Sellos de salida no coinciden${cmp.missing.length ? ` · esperados no presentes: ${cmp.missing.join(", ")}` : ""}${cmp.unexpected.length ? ` · no registrados: ${cmp.unexpected.join(", ")}` : ""}`,
+      // Al guardia no se le muestran los números esperados (solo cuántos faltan): el detalle queda en la alerta
+      `Sellos de salida no coinciden${cmp.missing.length ? ` · ${cmp.missing.length} sello(s) registrado(s) no presente(s)` : ""}${cmp.unexpected.length ? ` · capturados que no corresponden: ${cmp.unexpected.join(", ")}` : ""}`,
     );
   }
   if (input.trailerMode === "same" && ca.movementType.code === "LOAD" && input.loadedOnExit && loadingSeals.length === 0) {

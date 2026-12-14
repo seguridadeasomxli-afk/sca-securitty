@@ -79,7 +79,7 @@ describe("vehículos ligeros", () => {
     make: "Nissan",
     model: "Versa",
     color: "Gris",
-    driver: null,
+    driver: { kind: "employee", value: "SIN-ASIGNAR" },
     occupants: [],
     checklist: {},
     photos: [],

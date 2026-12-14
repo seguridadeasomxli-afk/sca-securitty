@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { ArrowLeftRight, Car, Clock, LogIn, LogOut, Truck, Users } from "lucide-react";
+import { ArrowLeftRight, Car, Clock, Container, Lock, LogIn, LogOut, Truck, Users } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { can, requirePagePermission } from "@/lib/auth/session";
 import { insideCounts, recentMovements } from "@/lib/access/queries";
-import { PERSON_TYPE } from "@/lib/labels";
+import { cargoCounts } from "@/lib/cargo/queries";
+import { PERSON_TYPE, VEHICLE_CATEGORY } from "@/lib/labels";
+import { vehicleCounts } from "@/lib/vehicles/queries";
 import { formatSiteTime, timeZoneAbbreviation } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { currentCheckpoint } from "./checkpoint";
@@ -30,18 +32,25 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
   }
 
   const site = checkpoint.site;
-  const [counts, recent] = await Promise.all([insideCounts(site.id), recentMovements(checkpoint.id)]);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const now = new Date();
   const canEnter = can(user, "access.entry.create");
   const canExit = can(user, "access.exit.create");
   const canVehicle = can(user, "vehicle.entry.create");
+  const canCargo = can(user, "cargo.entry.create");
+  const [counts, recent, vCounts, cCounts] = await Promise.all([
+    insideCounts(site.id),
+    recentMovements(checkpoint.id),
+    vehicleCounts(site.id),
+    cargoCounts(site.id),
+  ]);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const vTotal = Object.values(vCounts).reduce((a, b) => a + b, 0);
+  const now = new Date();
 
   const actions = [
     { href: "/caseta/entrada", label: "Entrada persona", icon: LogIn, enabled: canEnter, tone: "bg-success text-success-foreground" },
     { href: "/caseta/vehiculo", label: "Entrada vehículo", icon: Car, enabled: canVehicle, tone: "bg-primary text-primary-foreground" },
-    { href: "#", label: "Entrada carga", icon: Truck, enabled: false, tone: "bg-secondary text-secondary-foreground", soon: true },
-    { href: "/caseta/salida", label: "Registrar salida", icon: LogOut, enabled: canExit || canVehicle, tone: "bg-destructive text-destructive-foreground" },
+    { href: "/caseta/carga", label: "Entrada carga", icon: Truck, enabled: canCargo, tone: "bg-warning text-warning-foreground" },
+    { href: "/caseta/salida", label: "Registrar salida", icon: LogOut, enabled: canExit || canVehicle || canCargo, tone: "bg-destructive text-destructive-foreground" },
   ];
 
   return (
@@ -71,7 +80,6 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
             <div key={a.label} aria-disabled className={cn("flex h-32 flex-col items-center justify-center gap-2 rounded-xl text-xl font-bold opacity-50", a.tone)}>
               <a.icon className="size-10" />
               {a.label}
-              {a.soon && <span className="text-xs font-medium">Disponible en la Fase 3</span>}
             </div>
           ),
         )}
@@ -98,6 +106,59 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
             ))}
           </CardContent>
         </Card>
+        {(canVehicle || canCargo) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Car className="size-5" /> Vehículos y carga
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-2">
+              {canVehicle && (
+                <Link href="/caseta/salida?tipo=vehiculos" className="col-span-2 flex items-center justify-between rounded-md border px-3 py-2 hover:bg-accent">
+                  <span className="text-sm">
+                    Vehículos ligeros
+                    {vTotal > 0 && (
+                      <span className="block text-xs text-muted-foreground">
+                        {Object.entries(vCounts)
+                          .map(([k, n]) => `${VEHICLE_CATEGORY[k] ?? k}: ${n}`)
+                          .join(" · ")}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-lg font-bold">{vTotal}</span>
+                </Link>
+              )}
+              {canCargo && (
+                <>
+                  <Link href="/caseta/carga" className="flex items-center justify-between rounded-md border px-3 py-2 hover:bg-accent">
+                    <span className="flex items-center gap-1 text-sm">
+                      <Truck className="size-4" /> Unidades de carga
+                    </span>
+                    <span className="text-lg font-bold">{cCounts.units}</span>
+                  </Link>
+                  <Link href="/caseta/patio" className="flex items-center justify-between rounded-md border px-3 py-2 hover:bg-accent">
+                    <span className="flex items-center gap-1 text-sm">
+                      <Container className="size-4" /> Remolques en patio
+                    </span>
+                    <span className="text-lg font-bold">{cCounts.yard}</span>
+                  </Link>
+                  {cCounts.blocked > 0 && (
+                    <Link
+                      href="/caseta/salida?tipo=carga"
+                      className="col-span-2 flex items-center justify-between rounded-md border-2 border-destructive bg-destructive/10 px-3 py-2 font-semibold text-destructive"
+                    >
+                      <span className="flex items-center gap-1 text-sm">
+                        <Lock className="size-4" /> Salidas bloqueadas por sellos/inspección
+                      </span>
+                      <span className="text-lg">{cCounts.blocked}</span>
+                    </Link>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
