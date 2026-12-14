@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { newRecordLabel } from "@/lib/catalogs/types";
 import { notFound } from "next/navigation";
 import { FileSpreadsheet, Plus, Search } from "lucide-react";
 import { CatalogCell } from "@/components/app/catalog-cell";
@@ -46,7 +47,7 @@ export default async function CatalogListPage({ params, searchParams }: { params
             )}
             {canManage && (
               <Link href={`/catalogos/${catalog}/nuevo`} className={buttonVariants()}>
-                <Plus /> Nuevo {def.singular}
+                <Plus /> {newRecordLabel(def)}
               </Link>
             )}
           </>

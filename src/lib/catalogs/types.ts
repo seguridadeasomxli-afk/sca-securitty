@@ -74,6 +74,8 @@ export interface CatalogDef {
   key: string; // slug de URL
   title: string; // plural
   singular: string;
+  /** Género gramatical del sustantivo singular (para "Nuevo/Nueva"). */
+  feminine?: boolean;
   description?: string;
   group: "Organización" | "Personas" | "Vehículos" | "Accesos" | "Configuración";
   model: string;
@@ -101,4 +103,9 @@ export interface CatalogDef {
   toData?: (values: CatalogValues, ctx: CatalogContext) => Record<string, unknown>;
   /** Transforma un registro de BD a valores del formulario */
   fromRecord?: (record: Record<string, unknown>) => Record<string, unknown>;
+}
+
+/** Etiqueta "Nuevo X" / "Nueva X" con concordancia de género. */
+export function newRecordLabel(def: Pick<CatalogDef, "singular" | "feminine">): string {
+  return `${def.feminine ? "Nueva" : "Nuevo"} ${def.singular}`;
 }

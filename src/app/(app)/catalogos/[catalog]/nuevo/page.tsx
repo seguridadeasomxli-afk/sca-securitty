@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { newRecordLabel } from "@/lib/catalogs/types";
 import { CatalogForm } from "@/components/app/catalog-form";
 import { PageHeader } from "@/components/app/page-header";
 import { Card } from "@/components/ui/card";
@@ -16,7 +17,7 @@ export default async function NewCatalogRecordPage({ params }: { params: Promise
   const relationOptions = await loadRelationOptions(def, user);
   return (
     <>
-      <PageHeader title={`Nuevo ${def.singular}`} description={def.title} />
+      <PageHeader title={newRecordLabel(def)} description={def.title} />
       <Card className="max-w-4xl p-6">
         <CatalogForm
           fields={toClientFields(def)}
