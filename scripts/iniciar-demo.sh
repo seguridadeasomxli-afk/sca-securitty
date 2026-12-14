@@ -35,7 +35,7 @@ fi
 
 if [ "${SKIP_DOCKER:-0}" != "1" ]; then
   paso "3/6 Levantando base de datos y Redis (la primera vez descarga imágenes, puede tardar)"
-  docker compose up -d postgres redis
+  docker compose up -d postgres redis || falla "Docker no pudo levantar la base de datos. Revisa que Docker Desktop diga Engine running."
   printf "Esperando a la base de datos"
   for _ in $(seq 1 60); do
     if docker compose exec -T postgres pg_isready -U sca -d sca >/dev/null 2>&1; then echo " lista."; break; fi
@@ -46,6 +46,8 @@ fi
 
 paso "4/6 Instalando dependencias (puede tardar unos minutos)"
 npm install --no-audit --no-fund
+# npm 11+ puede omitir los scripts de instalación de dependencias; generamos el cliente de Prisma explícitamente.
+npx prisma generate
 
 paso "5/6 Creando tablas y cargando 90 días de datos de demo"
 npx prisma migrate deploy

@@ -18,7 +18,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 ## Comandos
 | Acción | Comando |
 |---|---|
-| Infra local (postgres, redis, minio) | `docker compose up -d postgres redis` |
+| Infra local (postgres, redis) | `docker compose up -d postgres redis` |
 | Stack completo en Docker | `docker compose up --build` |
 | Desarrollo | `npm run dev` (http://localhost:3000) |
 | Migrar (dev) | `npm run db:migrate` |
