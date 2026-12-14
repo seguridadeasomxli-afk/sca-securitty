@@ -76,7 +76,7 @@ export async function verifySupervisor(
   sup: SupervisorInput,
   siteId: string,
   requestedById: string,
-  permission: "exception.authorize" | "seal.release" = "exception.authorize",
+  permission: "exception.authorize" | "seal.release" | "shift.handover" = "exception.authorize",
 ): Promise<string> {
   const username = sup.username.trim().toLowerCase();
   const rl = await rateLimit(`supauth:${siteId}:${username}`, 5, 15 * 60);

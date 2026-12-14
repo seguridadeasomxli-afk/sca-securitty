@@ -102,6 +102,12 @@ export function siteHourAndWeekday(date: Date, timeZone: string): { hour: number
   return { hour: tz.getHours(), weekday: tz.getDay() };
 }
 
+/** Minuto del día (0-1439) en la zona del sitio. */
+export function siteMinuteOfDay(date: Date, timeZone: string): number {
+  const tz = new TZDate(date.getTime(), timeZone);
+  return tz.getHours() * 60 + tz.getMinutes();
+}
+
 /** "2 h 15 min" */
 export function formatDuration(ms: number): string {
   if (ms < 0) ms = 0;
