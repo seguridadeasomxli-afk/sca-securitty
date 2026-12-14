@@ -113,3 +113,10 @@ Las restricciones "un solo registro abierto por empleado / gafete / placa / trac
 remolque en patio" son índices únicos parciales (`WHERE ... IS NULL`) creados con SQL en
 la migración `audit_immutable`. Prisma no los representa ni los elimina. Al crear nuevas
 migraciones, usar `prisma migrate dev --create-only` y revisar el SQL antes de aplicar.
+
+## D-022 · Almacenamiento S3 opcional hasta la Fase 2
+MinIO dejó de publicar imágenes gratuitas en Docker Hub (`minio/minio`, `minio/mc`), por lo
+que `docker compose` fallaba al descargarlas. Como la Fase 1 no guarda archivos, el servicio
+pasa al perfil `storage` y no se levanta por defecto. En la Fase 2 (fotos) se elegirá un
+reemplazo S3-compatible mantenido (p. ej. SeaweedFS o RustFS); `src/lib/storage.ts` usa la
+API S3 estándar, así que solo cambia la configuración.

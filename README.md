@@ -10,21 +10,21 @@ inspección CTPAT de 17 puntos, patio), alertas, analítica y bitácora de audit
 
 ## Requisitos
 - Node.js 20+ y npm
-- Docker y Docker Compose (PostgreSQL 16, Redis 7, MinIO)
+- Docker y Docker Compose (PostgreSQL 16, Redis 7)
 
 ## Inicio más fácil (script)
 Con Docker Desktop abierto y Node.js 20+ instalados, desde la carpeta del proyecto:
 ```bash
 bash scripts/iniciar-demo.sh
 ```
-Crea `.env` con secretos nuevos, levanta PostgreSQL/Redis/MinIO, instala dependencias,
+Crea `.env` con secretos nuevos, levanta PostgreSQL y Redis, instala dependencias,
 migra, carga el seed y arranca en http://localhost:3000. Funciona en Git Bash (Windows),
 macOS y Linux.
 
 ## Inicio rápido (desarrollo)
 ```bash
 cp .env.example .env   # luego generar AUTH_SECRET y ENCRYPTION_KEY (ver abajo)
-docker compose up -d postgres redis minio minio-init
+docker compose up -d postgres redis
 npm install
 npm run db:deploy      # aplica migraciones
 npm run db:seed        # 90 días de datos de demo (~30 s)
@@ -43,7 +43,7 @@ docker compose up --build -d
 docker compose --profile tools run --rm tools npm run db:seed   # seed de demo
 ```
 El contenedor `app` aplica las migraciones al arrancar (`prisma migrate deploy`).
-MinIO: consola en http://localhost:9001, bucket privado `sca-evidencias`.
+El almacenamiento de evidencias (perfil `storage`) es opcional hasta la Fase 2 (D-022).
 
 ## Variables de entorno
 Ver [`.env.example`](.env.example). Las principales:

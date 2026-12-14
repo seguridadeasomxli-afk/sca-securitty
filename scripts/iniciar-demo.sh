@@ -34,8 +34,8 @@ else
 fi
 
 if [ "${SKIP_DOCKER:-0}" != "1" ]; then
-  paso "3/6 Levantando base de datos, Redis y MinIO (la primera vez descarga imágenes, puede tardar)"
-  docker compose up -d postgres redis minio minio-init
+  paso "3/6 Levantando base de datos y Redis (la primera vez descarga imágenes, puede tardar)"
+  docker compose up -d postgres redis
   printf "Esperando a la base de datos"
   for _ in $(seq 1 60); do
     if docker compose exec -T postgres pg_isready -U sca -d sca >/dev/null 2>&1; then echo " lista."; break; fi
