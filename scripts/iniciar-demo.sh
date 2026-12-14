@@ -45,7 +45,9 @@ if [ "${SKIP_DOCKER:-0}" != "1" ]; then
 fi
 
 paso "4/6 Instalando dependencias (puede tardar unos minutos)"
-npm install --no-audit --no-fund
+# npm ci instala exactamente lo de package-lock.json y nunca lo modifica (así `git pull`
+# no choca con cambios locales). Si el lock no coincide, se usa npm install sin guardar.
+npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
 # npm 11+ puede omitir los scripts de instalación de dependencias; generamos el cliente de Prisma explícitamente.
 npx prisma generate
 
