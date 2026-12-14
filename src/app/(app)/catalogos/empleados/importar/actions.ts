@@ -80,7 +80,8 @@ export async function importEmployeesAction(_prev: ImportState, formData: FormDa
   let updated = 0;
   await prisma.$transaction(
     async (tx) => {
-      for (const { row: _row, ...data } of valid) {
+      for (const v of valid) {
+        const data = { ...v, row: undefined };
         if (byNumber.has(data.employeeNumber)) {
           await tx.employee.update({ where: { employeeNumber: data.employeeNumber }, data: { ...data, deletedAt: null } });
           updated++;

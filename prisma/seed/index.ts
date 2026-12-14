@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * Seed de desarrollo / demo: 4 sitios, 2–3 casetas por sitio, catálogos completos y
  * 90 días de operación realista (personas, vehículos, carga, sellos, inspecciones,
