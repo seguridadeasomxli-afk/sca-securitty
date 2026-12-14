@@ -12,6 +12,15 @@ inspección CTPAT de 17 puntos, patio), alertas, analítica y bitácora de audit
 - Node.js 20+ y npm
 - Docker y Docker Compose (PostgreSQL 16, Redis 7, MinIO)
 
+## Inicio más fácil (script)
+Con Docker Desktop abierto y Node.js 20+ instalados, desde la carpeta del proyecto:
+```bash
+bash scripts/iniciar-demo.sh
+```
+Crea `.env` con secretos nuevos, levanta PostgreSQL/Redis/MinIO, instala dependencias,
+migra, carga el seed y arranca en http://localhost:3000. Funciona en Git Bash (Windows),
+macOS y Linux.
+
 ## Inicio rápido (desarrollo)
 ```bash
 cp .env.example .env   # luego generar AUTH_SECRET y ENCRYPTION_KEY (ver abajo)
