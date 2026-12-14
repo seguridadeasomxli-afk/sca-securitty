@@ -24,6 +24,7 @@ export async function acknowledgeAlert(user: CurrentUser, id: string) {
 
 /** Resolución con texto obligatorio. */
 export async function resolveAlert(user: CurrentUser, id: string, resolution: string) {
+  if (resolution.trim().length < 5) throw new AccessError("Describe cómo se resolvió (mínimo 5 caracteres).");
   const alert = await loadAlert(user, id);
   if (alert.status === "RESOLVED") return { message: "La alerta ya estaba resuelta." };
   // Una salida bloqueada se resuelve al liberarla, no cerrando la alerta
@@ -53,6 +54,7 @@ export async function resolveAlert(user: CurrentUser, id: string, resolution: st
  * autoriza; la caseta registra la salida sin pedir credenciales en el siguiente intento.
  */
 export async function releaseCargoRemotely(user: CurrentUser, alertId: string, justification: string) {
+  if (!user.permissions.has("seal.release")) throw new AccessError("No tienes permiso para liberar salidas bloqueadas.");
   const alert = await loadAlert(user, alertId);
   if (!alert.cargoAccessId) throw new AccessError("Esta alerta no corresponde a una unidad de carga.");
   const ca = await prisma.cargoAccess.findUnique({ where: { id: alert.cargoAccessId } });

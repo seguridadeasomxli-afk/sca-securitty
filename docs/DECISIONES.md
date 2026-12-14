@@ -56,7 +56,8 @@ usando `ENCRYPTION_KEY`.
 El requerimiento permite Socket.IO o SSE. Se elige **SSE** con Redis pub/sub: funciona
 con route handlers de Next.js sin servidor personalizado, atraviesa proxies HTTP y la
 comunicación es unidireccional (servidor → monitor). Las acciones de caseta siguen siendo
-peticiones HTTP normales. (Se implementa en la Fase 4.)
+peticiones HTTP normales. En la Fase 4 el bus se implementó con PostgreSQL `LISTEN/NOTIFY`
+en lugar de Redis pub/sub (ver D-035).
 
 ## D-011 · Idempotencia para la cola offline
 Cada registro de acceso lleva `clientId` (UUID generado en la tablet) con índice único.
@@ -134,7 +135,7 @@ cliente comprime a JPEG antes de enviar. Cada consulta individual de evidencia s
 Un usuario con `checkpointIds` solo registra en esas casetas (elige una si tiene varias;
 se recuerda en la cookie `sca_cp` del dispositivo). Usuarios sin casetas asignadas
 (supervisor, seguridad) eligen cualquier caseta de su alcance. El turno (horario) del
-oficial no se valida al registrar; el control de turnos y cierre llega en la Fase 4.
+oficial no se valida al registrar (ver D-041); el cierre y entrega de turno es D-040.
 
 ## D-025 · Lista restringida: bloqueo vs. autorización de supervisor
 La coincidencia se busca por persona, identificación normalizada, nombre normalizado y
@@ -192,7 +193,7 @@ Solo un usuario con permiso `seal.release` (supervisor), **presente en caseta** 
 contraseña (y 2FA si lo tiene) y justificación de al menos 10 caracteres. Se crea una
 `ExceptionAuthorization` tipo `SEAL_RELEASE`, las alertas abiertas de la unidad pasan a
 `RESOLVED` y la auditoría registra `EXIT_BLOCKED` y `EXIT_RELEASED`. Reintentar la salida
-bloqueada no duplica sellos ni alertas. La liberación remota desde el monitor es Fase 4.
+bloqueada no duplica sellos ni alertas. La liberación remota desde *Alertas* se describe en D-037.
 
 ## D-032 · Inspección de 17 puntos
 Obligatoria a la entrada de toda unidad y a la salida cuando sale cargada. Cada punto con
@@ -217,3 +218,79 @@ se ven en «Unidades dentro», no en el patio. El tiempo en patio se cuenta desd
   fuera del horario del sitio genera alerta `UTILITY_OVERDUE` (en `details.reason`).
 - La transportista puede capturarse como texto libre si no está en el catálogo (se guarda
   en `carrierSnapshot`, sin crear empresa).
+
+## D-035 · Tiempo real con PostgreSQL LISTEN/NOTIFY + SSE
+Cada `writeAudit()` emite `pg_notify('sca_events', {acción, entidad, id})` **dentro de la
+misma transacción**: el aviso sale solo si el cambio se confirma, y toda acción auditada
+(entradas, salidas, sellos, alertas, evacuación, turno) llega al monitor sin código extra.
+`src/lib/realtime/bus.ts` mantiene una conexión `pg` dedicada que escucha, resuelve el sitio
+de cada entidad (con caché) y reparte a los suscriptores; se reconecta sola y emite `RESYNC`.
+El navegador abre `GET /api/live?sitios=…` (SSE, filtrado por el alcance del usuario) y, al
+recibir un cambio, pide `GET /api/monitor` completo con 200 ms de agrupamiento (y cada 30 s
+como respaldo). Se prefirió a Redis pub/sub porque no agrega una pieza más en la ruta crítica
+y garantiza que no se publique nada que luego se revierta. Medido: clic en caseta → monitor
+del supervisor actualizado en ~0.45 s en el build de producción (criterio: < 2 s).
+Con varias instancias, cada una escucha a PostgreSQL, así que no requiere cambios.
+
+## D-036 · Programador interno en lugar de BullMQ (por ahora)
+`src/instrumentation.ts` arranca, solo en el runtime Node, dos temporizadores que llaman por
+HTTP a `/api/tareas/avisos` (cada 10 s) y `/api/tareas/alertas` (cada 60 s). Las rutas exigen
+el encabezado `x-sca-task` (derivado de `AUTH_SECRET`) y toman un candado Redis `SET NX PX`,
+así que con varias instancias solo una ejecuta cada ciclo. Se llama por HTTP para no empaquetar
+código de servidor (Prisma, Argon2) en `instrumentation`. `SCA_SCHEDULER=off` lo desactiva y
+`SCA_INTERNAL_URL` cambia la URL base. BullMQ se reserva para reportes programados (Fase 5).
+
+## D-037 · Liberación remota de salida bloqueada
+Desde el detalle de la alerta (`/alertas/[id]`), un usuario con `seal.release` captura una
+justificación (≥ 10 caracteres). Se crea la `ExceptionAuthorization` `SEAL_RELEASE`, se guarda
+en `CargoAccess.releaseAuthorizationId`, las alertas de la unidad pasan a «En atención» y se
+audita `EXIT_RELEASE_REMOTE`. La caseta ve «Salida liberada a distancia» y registra la salida
+sin credenciales; al registrarla se resuelven las alertas, el supervisor que liberó queda como
+autorizante y se limpia `releaseAuthorizationId`. La liberación presencial (D-031) sigue igual.
+Una alerta de sello o inspección **no se puede resolver** mientras la unidad siga bloqueada.
+El límite de intentos de autorización (5 en 15 min) cuenta solo fallos seguidos: una
+autorización correcta reinicia el contador.
+
+## D-038 · Alertas: generación, aviso y atención
+- En caseta (transaccional): lista restringida, sellos, entrada duplicada / salida sin entrada,
+  inspección rechazada, gafete no devuelto, fuera de horario, utilitario fuera de horario.
+- Revisión periódica (`runAlertSweeps`, cada minuto, idempotente): sobreestancia (personas por
+  regla de su tipo, vehículos y tractos; «cerca del límite» = MEDIA, «excedida» = ALTA, una
+  alerta por nivel), visitante sin anfitrión confirmado tras `alerts.visitorHostMinutes` (MEDIA),
+  utilitario sin regresar a la hora estimada (MEDIA) y documento que venció con la persona
+  dentro (ALTA).
+- Aviso (`dispatchAlerts`, cada 10 s): cada alerta con `notifiedAt` nulo se reclama una vez y
+  genera notificación en la app a quienes tienen `alerts.manage` en el sitio, y correo si su
+  severidad ≥ `alerts.emailMinSeverity` (ALTA por defecto) a esos usuarios más
+  `alerts.emailRecipients`. Los correos `*.example.mx` del seed nunca se envían.
+- Atención: «Atender» registra quién y cuándo; «Resolver» exige descripción (≥ 5 caracteres).
+  Todo queda en auditoría. El monitor suena (Web Audio) con alertas nuevas si el usuario
+  activó el sonido (se recuerda por dispositivo).
+
+## D-039 · Evacuación y pase de lista
+La lista es una **foto** de los registros abiertos del sitio al iniciar (personas, choferes y
+ocupantes), una evacuación activa por sitio (candado consultivo); iniciarla de nuevo abre la
+misma. Se puede iniciar desde el monitor o desde la caseta (`muster.run`, que tiene el
+guardia). En tableta: Presente / No localizado / deshacer, búsqueda y filtros, sincronizado en
+vivo entre dispositivos. Quien salió por caseta después de iniciar aparece como «Salió». Quien
+entró después se ofrece para agregarse. Imprimible (CSS de impresión) y en PDF (pdfkit,
+Helvetica, carta). Al cerrar se guardan notas y la lista queda como reporte histórico.
+
+## D-040 · Novedades y entrega de turno
+Las novedades (`ShiftLogEntry`) llevan texto y hasta 3 fotos (`LOG_PHOTO`). La entrega cubre
+desde la última entrega de **la caseta** (máximo 12 h atrás): movimientos de esa caseta,
+personas/vehículos/carga/patio dentro del sitio, gafetes asignados y no devueltos, alertas sin
+resolver y novedades. Firma quien entrega y quien recibe; quien recibe se identifica con su
+usuario y contraseña (y 2FA si lo tiene) en la misma tableta, debe tener `shift.handover` en
+el sitio y no puede ser la misma persona. El resumen se congela en `ShiftHandover.summary`;
+el turno (`Shift`) se asigna con el horario vigente 30 min antes (se entrega al terminar).
+
+## D-041 · Sin bloqueo por horario de turno del oficial
+No se impide registrar fuera del horario de turno: en operación real hay dobles turnos y
+coberturas, y bloquear la caseta es peor que registrar. El control queda en la entrega de turno
+firmada y en la auditoría. Si se requiere, se puede agregar como alerta en una fase posterior.
+
+## D-042 · Monitor de pared
+El monitor respeta la inactividad del rol (se cierra la sesión). Para una pantalla de pared
+se recomienda un rol dedicado con `monitor.view` y tiempo de inactividad amplio; la conexión
+SSE y el sondeo cada 30 s mantienen los datos aunque nadie interactúe.

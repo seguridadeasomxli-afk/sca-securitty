@@ -50,3 +50,10 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
     retryAfterSeconds: Math.ceil((entry.resetAt - now) / 1000),
   };
 }
+
+/** Reinicia el contador (p. ej., tras una autenticación correcta: solo cuentan los intentos fallidos seguidos). */
+export async function rateLimitReset(key: string): Promise<void> {
+  memory.delete(key);
+  const r = client();
+  if (r && r.status === "ready") await r.del(`rl:${key}`).catch(() => undefined);
+}

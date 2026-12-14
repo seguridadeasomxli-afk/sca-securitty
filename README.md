@@ -136,6 +136,29 @@ Mexicali; contraseña `Demo2026!`.
 La búsqueda universal de la caseta reconoce placas, económicos, remolques, contenedores e ID
 de embarque.
 
+## Probar tiempo real, alertas, evacuación y turno (Fase 4)
+Usa dos ventanas (o dos dispositivos); contraseña `Demo2026!`.
+
+1. **Monitor en vivo:** `supervisor.mxl` → *Monitor en vivo*. Debe decir «En vivo». Activa el
+   sonido si quieres oír las alertas nuevas. `seguridad` ve todos los sitios («Todos»).
+2. **Criterio de la fase:** en la otra ventana `guardia.mxl7` → *Entrada carga* con remolque,
+   «Cargada», 2 sellos con foto e inspección de 17 puntos. Al registrar, el monitor del
+   supervisor sube el contador de *Tractos* y muestra la unidad en *Carga* en menos de 2 s.
+3. **Alertas y liberación remota:** provoca una salida bloqueada (Fase 3, paso 5). La alerta
+   crítica aparece en el monitor; en *Alertas* abre la alerta → *Liberar salida* con
+   justificación. La caseta ve «Salida liberada a distancia» y registra la salida sin pedir
+   credenciales; la alerta queda resuelta. *Atender* y *Resolver* registran quién y cuándo.
+4. **Evacuación:** *Evacuación* (monitor o caseta) → *Iniciar evacuación* → pase de lista con
+   *Presente* / *No localizado* (se sincroniza entre tabletas). *Imprimir*, *PDF* y *Cerrar
+   evacuación* con notas.
+5. **Turno:** en la caseta, *Novedades del turno* (texto y fotos) y *Entrega de turno*: revisa
+   el resumen, firma, y quien recibe (p. ej. `guardia.mxl2`) captura su usuario, contraseña y
+   firma. La entrega queda imprimible con ambas firmas.
+
+Las alertas por tiempo (sobreestancia, visitante sin anfitrión, utilitario atrasado, documento
+vencido) las genera el programador interno cada minuto; los avisos por correo solo salen si
+configuras `SMTP_HOST`.
+
 ## Pruebas
 ```bash
 npm run typecheck && npm run lint

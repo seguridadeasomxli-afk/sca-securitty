@@ -254,6 +254,7 @@ erDiagram
         enum severity "CRITICAL|HIGH|MEDIUM|LOW"
         enum status "OPEN|ACKNOWLEDGED|RESOLVED"
         string resolution
+        datetime notifiedAt "aviso enviado (D-038)"
     }
     ExceptionAuthorization {
         enum type "RESTRICTED_OVERRIDE|SEAL_RELEASE|..."
@@ -290,4 +291,9 @@ firma, sellos, puntos de inspección, novedades y documentos.
 Registros abiertos únicos (índices parciales hechos a mano, ver D-021, D-028 y D-029): un
 registro abierto por empleado y por persona; un viaje abierto por utilitario; un remolque y
 un tracto (transportista + económico) por unidad de carga abierta. `CargoAccess.blockedReason`
-guarda el motivo visible de una salida bloqueada (los sellos esperados quedan en la alerta).
+guarda el motivo visible de una salida bloqueada (los sellos esperados quedan en la alerta). `CargoAccess.releaseAuthorizationId` apunta a la
+`ExceptionAuthorization` de una liberación remota pendiente de registrarse en caseta (D-037).
+
+Fase 4: `MusterEvent`/`MusterCheck` (evacuación con pase de lista, D-039), `ShiftLogEntry`
+(novedades con fotos `LOG_PHOTO`) y `ShiftHandover` (resumen congelado en `summary`, firmas
+`SIGNATURE` de quien entrega y quien recibe, D-040).

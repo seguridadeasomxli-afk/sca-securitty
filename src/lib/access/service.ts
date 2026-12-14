@@ -9,7 +9,7 @@ import { verifyTotp } from "@/lib/auth/totp";
 import type { CurrentUser } from "@/lib/auth/session";
 import { canAccessSite } from "@/lib/rbac/scope";
 import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit, rateLimitReset } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 import { DOCUMENT_TYPE, PERSON_TYPE } from "@/lib/labels";
 import { formatSiteTime } from "@/lib/time";
@@ -79,7 +79,8 @@ export async function verifySupervisor(
   permission: "exception.authorize" | "seal.release" | "shift.handover" = "exception.authorize",
 ): Promise<string> {
   const username = sup.username.trim().toLowerCase();
-  const rl = await rateLimit(`supauth:${siteId}:${username}`, 5, 15 * 60);
+  const rlKey = `supauth:${siteId}:${username}`;
+  const rl = await rateLimit(rlKey, 5, 15 * 60);
   if (!rl.allowed) throw new AccessError("Demasiados intentos de autorización. Espera unos minutos.");
   const fail = async (reason: string, userId?: string) => {
     await writeAudit({
@@ -104,6 +105,7 @@ export async function verifySupervisor(
   const hasPerm = u.role.permissions.some((rp) => rp.permission.key === permission);
   const inSite = ORG_WIDE_ROLES.has(u.role.key) || u.sites.some((s) => s.siteId === siteId);
   if (!hasPerm || !inSite) return fail("no_permission", u.id);
+  await rateLimitReset(rlKey);
   return u.id;
 }
 

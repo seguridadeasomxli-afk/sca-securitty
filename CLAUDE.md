@@ -12,7 +12,8 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 - PostgreSQL 16 + Prisma 6 (`prisma/schema.prisma`)
 - Auth.js v5 (credenciales + TOTP), Argon2id, sesiones JWT con inactividad
 - Zod (cliente y servidor), date-fns + @date-fns/tz
-- Redis (rate limit; BullMQ y pub/sub en fases 4–5)
+- Redis (rate limit, candados del programador; BullMQ en fase 5)
+- Tiempo real: PostgreSQL LISTEN/NOTIFY (`pg`) + SSE; PDF con pdfkit
 - Evidencias en disco local o S3 (`src/lib/storage.ts`, URLs firmadas, D-023)
 - nodemailer (SMTP opcional), qrcode, @zxing/browser (lector QR/código de barras con cámara)
 - Vitest (unitarias), Playwright (E2E, fase 6)
@@ -47,9 +48,14 @@ src/app/           rutas App Router
     visitas/       citas pre-registradas con QR (anfitriones, recepción)
     registros/     consulta de registros (personas, vehículos, carga, utilitarios) con evidencias
     notificaciones/ avisos al anfitrión (llegada de visitante)
+    monitor/       monitor en vivo y evacuacion/ (pase de lista, PDF)
+    alertas/       lista, detalle, atender/resolver, liberación remota
+    caseta/novedades, caseta/turno  bitácora del turno y entrega firmada
     catalogos/     motor genérico de catálogos ([catalog]/...)
     perfil/        contraseña y 2FA
   api/             route handlers (auth, evidencias firmadas, exportaciones)
+    live/          SSE (cambios por sitio) · monitor/ snapshot · tareas/[job] programador
+    evacuacion/[id]/pdf  reporte PDF
 src/lib/           dominio y utilidades de servidor
   auth/            config Auth.js (edge-safe y node), sesión, inactividad
   rbac/            permisos, roles por defecto, guardas (requirePermission)
@@ -58,6 +64,11 @@ src/lib/           dominio y utilidades de servidor
   vehicles/        reglas de vehículos/sellos/inspección (rules.ts), vehículos ligeros y utilitarios
   cargo/           esquemas, servicio de carga (entrada, andén, salida, patio) y consultas
   visits/          pre-registro, QR, envío al visitante
+  realtime/        notify (pg_notify en la transacción) y bus (LISTEN + reparto)
+  alerts/          atención/resolución/liberación remota, sweeps (alertas por tiempo) y despacho
+  monitor/         alcance de sitios y snapshot del monitor
+  muster/          evacuación (servicio, consulta, PDF)
+  shift/           reglas de turno (puras), resumen y entrega, novedades
   storage.ts       evidencias (local|s3), validación por bytes, URL firmada
   mail.ts          correo en segundo plano (sin SMTP_HOST solo registra en log)
   audit.ts         bitácora encadenada (hash)
@@ -95,15 +106,19 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa.
    proveedores; gafetes; fotos; pre-registro con QR; lista restringida.
 3. **Fase 3 – Vehículos y carga** ✅ vehículos ligeros, utilitarios, tractos y remolques,
    sellos, inspección de 17 puntos, inventario de patio.
-4. **Fase 4 – Tiempo real:** monitor en vivo (SSE), alertas, reporte de evacuación,
-   cierre de turno.
+4. **Fase 4 – Tiempo real** ✅ monitor en vivo (SSE), alertas (atención, aviso, liberación
+   remota), reporte de evacuación con pase de lista y PDF, novedades y entrega de turno.
 5. **Fase 5 – Analítica:** dashboard, drill-down, exportaciones, reportes programados.
 6. **Fase 6 – Endurecimiento:** PWA offline, auditoría completa, retención de datos,
    E2E, OpenAPI, documentación de despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Fases 1–3 completas (81 unitarias + 23 de integración + recorridos E2E con Playwright
-  en tableta 1280×800). Siguiente: Fase 4 (tiempo real: monitor, alertas, evacuación).
+- Fases 1–4 completas (86 unitarias + 30 de integración + recorridos E2E con Playwright).
+  Siguiente: Fase 5 (analítica, exportaciones, reportes programados con BullMQ).
+- Tiempo real: no publicar a mano; `writeAudit()` ya emite `pg_notify` (D-035). Para cambios
+  sin auditoría usar `notifyLive(tx, …)`. El bus debe conocer el tipo de entidad para
+  resolver su sitio (`src/lib/realtime/bus.ts`).
+- Programador interno en `src/instrumentation.ts` (D-036); `SCA_SCHEDULER=off` lo apaga.
 - Sellos y bloqueo de salida: ver D-030 a D-033. Al guardia nunca se le muestran los números
   de sello esperados.
 - Migraciones: usar `--create-only` y revisar el SQL; hay índices parciales y triggers
@@ -115,5 +130,5 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa.
   cada petición y eso ya re-renderiza la ruta; los formularios conservan su estado de
   éxito (ver `salida/[id]/exit-form.tsx`).
 - Las pruebas de integración escriben en la BD de demo; correr `npm run db:seed` después.
-- Pendiente para Fase 4: autorización remota de supervisor (incluida la liberación de
-  sellos), alertas en tiempo real, validación de turno del oficial (D-024, D-025, D-031).
+- La autorización de excepciones de personas sigue siendo presencial (D-025); la liberación
+  de sellos/inspección ya puede ser remota (D-037). El horario del oficial no se valida (D-041).
