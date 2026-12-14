@@ -142,7 +142,7 @@ export default async function RegistroPage({ params }: { params: Promise<{ id: s
               <CardTitle className="text-base">Historial (auditoría)</CardTitle>
             </CardHeader>
             <CardContent>
-              <RecordHistory entityType="AccessRecord" entityId={r.id} />
+              <RecordHistory entityType="AccessRecord" entityId={r.id} timezone={tz} />
             </CardContent>
           </Card>
         </div>
