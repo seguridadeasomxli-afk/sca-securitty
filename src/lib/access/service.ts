@@ -32,8 +32,8 @@ export type EntryResult =
   | { status: "denied"; recordId: string; reasons: string[] }
   | { status: "needs_supervisor"; reasons: string[]; alertId: string };
 
-const OPEN_STATUSES = ["OPEN", "EXIT_BLOCKED"] as const;
-const TX_OPTIONS = { timeout: 20_000, maxWait: 10_000 } as const;
+export const OPEN_STATUSES = ["OPEN", "EXIT_BLOCKED"] as const;
+export const TX_OPTIONS = { timeout: 20_000, maxWait: 10_000 } as const;
 
 // --- Casetas ---------------------------------------------------------------------
 
@@ -67,8 +67,16 @@ export async function resolveCheckpoint(user: CurrentUser, checkpointId: string)
 
 // --- Autorización de supervisor ----------------------------------------------------
 
-/** Verifica en caseta las credenciales del supervisor que autoriza una excepción. */
-export async function verifySupervisor(sup: SupervisorInput, siteId: string, requestedById: string): Promise<string> {
+/**
+ * Verifica en caseta las credenciales del supervisor que autoriza una excepción.
+ * `permission` es el permiso que debe tener (por defecto, autorizar excepciones).
+ */
+export async function verifySupervisor(
+  sup: SupervisorInput,
+  siteId: string,
+  requestedById: string,
+  permission: "exception.authorize" | "seal.release" = "exception.authorize",
+): Promise<string> {
   const username = sup.username.trim().toLowerCase();
   const rl = await rateLimit(`supauth:${siteId}:${username}`, 5, 15 * 60);
   if (!rl.allowed) throw new AccessError("Demasiados intentos de autorización. Espera unos minutos.");
@@ -92,7 +100,7 @@ export async function verifySupervisor(sup: SupervisorInput, siteId: string, req
   if (u.totpEnabled && u.totpSecret) {
     if (!sup.totp || !verifyTotp(decrypt(u.totpSecret), sup.totp)) return fail("bad_totp", u.id);
   }
-  const hasPerm = u.role.permissions.some((rp) => rp.permission.key === "exception.authorize");
+  const hasPerm = u.role.permissions.some((rp) => rp.permission.key === permission);
   const inSite = ORG_WIDE_ROLES.has(u.role.key) || u.sites.some((s) => s.siteId === siteId);
   if (!hasPerm || !inSite) return fail("no_permission", u.id);
   return u.id;
@@ -100,14 +108,15 @@ export async function verifySupervisor(sup: SupervisorInput, siteId: string, req
 
 // --- Revisión previa (lista restringida, documentos) ------------------------------------
 
-async function restrictedRows(siteId: string): Promise<RestrictedRow[]> {
+/** Entradas de la lista restringida que pueden aplicar al sitio (personas, empresas y vehículos). */
+export async function restrictedRows(siteId: string): Promise<RestrictedRow[]> {
   return prisma.restrictedEntry.findMany({
-    where: { deletedAt: null, targetType: { in: ["PERSON", "COMPANY"] }, OR: [{ siteId: null }, { siteId }] },
+    where: { deletedAt: null, OR: [{ siteId: null }, { siteId }] },
   });
 }
 
 /** Documentos cuyo último vigente ya venció (si se renovó, el anterior no cuenta). */
-function expiredFromDocs(docs: { type: string; expiresAt: Date | null }[], owner: string, now: Date): ExpiredItem[] {
+export function expiredFromDocs(docs: { type: string; expiresAt: Date | null }[], owner: string, now: Date): ExpiredItem[] {
   const latest = new Map<string, Date>();
   for (const d of docs) {
     if (!d.expiresAt) continue;
@@ -161,7 +170,7 @@ export async function screenPerson(args: {
 
 // --- Utilidades internas ------------------------------------------------------------
 
-async function createAlert(
+export async function createAlert(
   tx: Tx,
   a: {
     siteId: string;
@@ -171,6 +180,8 @@ async function createAlert(
     title: string;
     details?: Record<string, unknown>;
     accessRecordId?: string;
+    vehicleAccessId?: string;
+    cargoAccessId?: string;
   },
 ) {
   return tx.alert.create({
@@ -182,15 +193,17 @@ async function createAlert(
       title: a.title,
       details: (a.details ?? {}) as Prisma.InputJsonValue,
       accessRecordId: a.accessRecordId,
+      vehicleAccessId: a.vehicleAccessId,
+      cargoAccessId: a.cargoAccessId,
     },
   });
 }
 
-function localHHMM(date: Date, tz: string): string {
+export function localHHMM(date: Date, tz: string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
 }
 
-function uniqueViolation(e: unknown): string | null {
+export function uniqueViolation(e: unknown): string | null {
   if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
     const target = String((e.meta as { target?: unknown })?.target ?? "");
     return target || "unique";

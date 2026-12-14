@@ -28,8 +28,10 @@ export interface RestrictedRow {
   siteId: string | null;
   personId: string | null;
   companyId: string | null;
+  vehicleId?: string | null;
   fullName: string | null;
   idNumber: string | null;
+  plate?: string | null;
   rfc: string | null;
   reason: string;
   level: RestrictionLevel;
@@ -45,13 +47,15 @@ export interface Candidate {
   idNumber?: string | null;
   companyId?: string | null;
   companyRfc?: string | null;
+  vehicleId?: string | null;
+  plate?: string | null;
 }
 
 export interface RestrictedMatch {
   entryId: string;
   level: RestrictionLevel;
   reason: string;
-  matchedBy: "persona" | "identificación" | "nombre" | "empresa";
+  matchedBy: "persona" | "identificación" | "nombre" | "empresa" | "vehículo" | "placa";
 }
 
 export function isRestrictionActive(row: RestrictedRow, siteId: string, now: Date): boolean {
@@ -62,11 +66,12 @@ export function isRestrictionActive(row: RestrictedRow, siteId: string, now: Dat
   return true;
 }
 
-/** Coincidencias de una persona (y su empresa) con la lista restringida vigente. */
+/** Coincidencias de una persona, su empresa o un vehículo con la lista restringida vigente. */
 export function matchRestricted(rows: RestrictedRow[], c: Candidate, now = new Date()): RestrictedMatch[] {
   const name = normalizeName(c.fullName);
   const idNumber = normalizeCode(c.idNumber);
   const rfc = normalizeCode(c.companyRfc);
+  const plate = normalizeCode(c.plate);
   const out: RestrictedMatch[] = [];
   for (const r of rows) {
     if (!isRestrictionActive(r, c.siteId, now)) continue;
@@ -77,6 +82,9 @@ export function matchRestricted(rows: RestrictedRow[], c: Candidate, now = new D
       else if (name && normalizeName(r.fullName) === name) by = "nombre";
     } else if (r.targetType === "COMPANY") {
       if ((c.companyId && r.companyId === c.companyId) || (rfc && normalizeCode(r.rfc) === rfc)) by = "empresa";
+    } else if (r.targetType === "VEHICLE") {
+      if (c.vehicleId && r.vehicleId === c.vehicleId) by = "vehículo";
+      else if (plate && normalizeCode(r.plate) === plate) by = "placa";
     }
     if (by) out.push({ entryId: r.id, level: r.level, reason: r.reason, matchedBy: by });
   }

@@ -1090,6 +1090,8 @@ model CargoAccess {
   dockReleasedAt       DateTime?     @db.Timestamptz(3)
   companions           Json          @default("[]") // [{ name, idType, idNumber }]
   status               AccessStatus  @default(OPEN)
+  /// Motivo por el que la salida quedó bloqueada (sellos, inspección); se limpia al liberar
+  blockedReason        String?
   entryAt              DateTime      @db.Timestamptz(3)
   exitAt               DateTime?     @db.Timestamptz(3)
   entryCheckpointId    String
