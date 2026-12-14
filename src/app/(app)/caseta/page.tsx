@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftRight, Car, Clock, Container, Lock, LogIn, LogOut, Truck, Users } from "lucide-react";
+import { ArrowLeftRight, Car, ClipboardList, Clock, Container, Handshake, Lock, LogIn, LogOut, Siren, Truck, Users } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -84,6 +84,26 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
           ),
         )}
       </div>
+
+      {(can(user, "muster.run") || can(user, "shift.log") || can(user, "shift.handover")) && (
+        <div className="flex flex-wrap gap-3">
+          {can(user, "muster.run") && (
+            <Link href={`/monitor/evacuacion?sitio=${site.id}`} className={cn(buttonVariants({ variant: "destructive", size: "lg" }), "flex-1")} data-testid="caseta-muster">
+              <Siren /> Evacuación
+            </Link>
+          )}
+          {can(user, "shift.log") && (
+            <Link href="/caseta/novedades" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}>
+              <ClipboardList /> Novedades del turno
+            </Link>
+          )}
+          {can(user, "shift.handover") && (
+            <Link href="/caseta/turno" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}>
+              <Handshake /> Entrega de turno
+            </Link>
+          )}
+        </div>
+      )}
 
       <ScanBar checkpointId={checkpoint.id} canEnter={canEnter} canExit={canExit} />
 

@@ -100,7 +100,7 @@ export function AppShell({ items, userName, roleName, logout, children }: Props)
   return (
     <div className="flex min-h-screen">
       {/* Barra lateral (escritorio) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex print:!hidden">
         <Brand />
         {nav}
       </aside>
@@ -122,7 +122,7 @@ export function AppShell({ items, userName, roleName, logout, children }: Props)
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
+        <header className="print:hidden sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Abrir menú">
             <Menu />
           </Button>
@@ -138,7 +138,7 @@ export function AppShell({ items, userName, roleName, logout, children }: Props)
             </Button>
           </form>
         </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6 print:p-0">{children}</main>
       </div>
     </div>
   );
