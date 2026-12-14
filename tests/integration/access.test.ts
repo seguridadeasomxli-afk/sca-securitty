@@ -1,12 +1,7 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import type { CurrentUser } from "@/lib/auth/session";
-import type { PermissionKey } from "@/lib/rbac/permissions";
-import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
 import {
   AccessError,
   registerEmployeeEntry,
@@ -17,33 +12,7 @@ import {
 } from "@/lib/access/service";
 import { resolveScan } from "@/lib/access/queries";
 import type { ExternalEntryInput } from "@/lib/access/schemas";
-
-// Evidencias de prueba en un directorio temporal
-process.env.STORAGE_DRIVER = "local";
-process.env.STORAGE_LOCAL_DIR = mkdtempSync(path.join(tmpdir(), "sca-evid-"));
-process.env.AUTH_SECRET ??= "test-secret";
-
-const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-
-async function loadUser(username: string): Promise<CurrentUser> {
-  const u = await prisma.user.findUniqueOrThrow({
-    where: { username },
-    include: { role: { include: { permissions: { include: { permission: true } } } }, sites: true, checkpoints: true },
-  });
-  return {
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    username: u.username,
-    roleKey: u.role.key,
-    roleName: u.role.name,
-    idleMinutes: 15,
-    totpEnabled: u.totpEnabled,
-    permissions: new Set(u.role.permissions.map((rp) => rp.permission.key as PermissionKey)),
-    siteIds: ORG_WIDE_ROLES.has(u.role.key) ? null : u.sites.map((s) => s.siteId),
-    checkpointIds: u.checkpoints.map((c) => c.checkpointId),
-  };
-}
+import { PNG, loadUser } from "./helpers";
 
 let guard: CurrentUser;
 let cpId: string;
