@@ -82,10 +82,6 @@ async function saveInspection(tx: Tx, args: { cargoAccessId: string; phase: "ENT
   return ins;
 }
 
-function restrictedReason(m: RestrictedMatch, subject: string): string {
-  return `${subject}: lista restringida (${m.level === "BLOCK" ? "bloqueo total" : "requiere supervisor"}) por ${m.matchedBy}: ${m.reason}`;
-}
-
 /** Busca el remolque en el catálogo por económico (y transportista) o por placas. */
 async function findTrailer(economic: string, plate: string | null | undefined, carrierId: string | null) {
   const byEconomic = await prisma.trailer.findMany({

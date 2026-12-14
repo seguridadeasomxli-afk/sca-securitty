@@ -176,7 +176,11 @@ describe("transporte de carga", () => {
     const alert = await prisma.alert.findUniqueOrThrow({ where: { id: b1.alertId } });
     expect(alert.type).toBe("SEAL_MISMATCH");
     expect(alert.severity).toBe("CRITICAL");
-    expect((await prisma.cargoAccess.findUniqueOrThrow({ where: { id } })).status).toBe("EXIT_BLOCKED");
+    const blockedUnit = await prisma.cargoAccess.findUniqueOrThrow({ where: { id } });
+    expect(blockedUnit.status).toBe("EXIT_BLOCKED");
+    // Al guardia no se le revela el número esperado que falta (s2); la alerta sí lo conserva
+    expect([...b1.reasons, blockedUnit.blockedReason].join(" ")).not.toContain(s2);
+    expect(JSON.stringify(alert.details)).toContain(s2);
     // Reintento: misma alerta, sin duplicar sellos
     const b2 = await registerCargoExit(cGuard, exit);
     expect(b2.status === "blocked" && b2.alertId).toBe(b1.alertId);
