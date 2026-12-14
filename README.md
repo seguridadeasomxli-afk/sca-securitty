@@ -111,11 +111,36 @@ La cámara y el lector de QR del navegador requieren **HTTPS**, salvo en `localh
 probar en una tableta real, publique el sistema con certificado (ver despliegue) o use un
 lector de códigos USB/Bluetooth (funciona como teclado).
 
+## Probar vehículos y carga (Fase 3)
+Mexicali; contraseña `Demo2026!`.
+
+1. **Vehículo ligero:** `guardia.mxl4` (caseta vehicular) → *Entrada vehículo* → categoría,
+   placas (si ya visitó, se autocompleta), conductor (empleado por gafete/número o persona ya
+   registrada en la entrada peatonal) y foto. La salida se registra desde *Registrar salida* o
+   escribiendo las placas en la búsqueda universal.
+2. **Utilitario:** *Entrada vehículo* → *Salida de utilitario* (km, combustible, destino,
+   responsable, autorización y hora de regreso). El regreso pide km y combustible; si llega
+   tarde se genera alerta.
+3. **Carga:** `guardia.mxl7` (caseta de carga) → *Entrada carga*: licencia federal, chofer con
+   foto, transportista, tracto, remolque, movimiento (*Carga*), operación, ID de embarque,
+   sellos si viene cargada e inspección de 17 puntos (*Marcar pendientes como «Bien»*).
+4. **Andén:** en la unidad, asigna andén → *Registrar llegada* → *Liberar de andén* capturando
+   2 sellos con foto.
+5. **Sello distinto:** *Registrar salida* con un número de sello diferente ⇒ **SALIDA
+   BLOQUEADA** y alerta crítica. Las credenciales del guardia no liberan; `supervisor.mxl` con
+   su contraseña y justificación sí. Queda en *Registros de acceso → Carga* con sellos,
+   fotos, inspecciones, la liberación y el historial de auditoría.
+6. **Drop & hook:** al salir elige «Deja remolque y sale solo»; el remolque aparece en *Patio*
+   con su tiempo de permanencia. Otro tracto puede engancharlo con «Engancha remolque del patio».
+
+La búsqueda universal de la caseta reconoce placas, económicos, remolques, contenedores e ID
+de embarque.
+
 ## Pruebas
 ```bash
 npm run typecheck && npm run lint
 npm test                    # unitarias (Vitest)
-npm run test:integration    # contra la BD con seed: auditoría, índices únicos, entradas/salidas, lista restringida
+npm run test:integration    # contra la BD con seed: auditoría, índices únicos, entradas/salidas, lista restringida, vehículos y carga
 npm run db:seed             # las pruebas de integración crean registros; vuelva a sembrar si quiere la demo limpia
 ```
 

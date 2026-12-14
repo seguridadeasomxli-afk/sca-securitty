@@ -286,3 +286,8 @@ erDiagram
 
 `Evidence` es polimórfica (`entityType` + `entityId`): fotos de persona, identificación,
 firma, sellos, puntos de inspección, novedades y documentos.
+
+Registros abiertos únicos (índices parciales hechos a mano, ver D-021, D-028 y D-029): un
+registro abierto por empleado y por persona; un viaje abierto por utilitario; un remolque y
+un tracto (transportista + económico) por unidad de carga abierta. `CargoAccess.blockedReason`
+guarda el motivo visible de una salida bloqueada (los sellos esperados quedan en la alerta).

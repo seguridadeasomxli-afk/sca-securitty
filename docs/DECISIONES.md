@@ -164,3 +164,56 @@ Se añade el índice parcial `access_records_open_person_key` (persona con regis
 o `EXIT_BLOCKED`), análogo al de empleados (D-021), para impedir entradas dobles aun con
 dos tabletas simultáneas. La versión del aviso de privacidad aceptada se guarda en
 `AccessRecord.privacyNoticeVersion`.
+
+## D-029 · Un registro abierto por unidad (vehículos, utilitarios y carga)
+Índices parciales creados a mano (migración `20261214055215_cargo_block_reason_open_indexes`):
+`utility_trips_open_vehicle_key` (un viaje abierto por utilitario),
+`cargo_access_open_entry_trailer_key` (un remolque no puede estar en dos unidades abiertas) y
+`cargo_access_open_tractor_economic_key` (transportista + económico del tracto). Las placas se
+validan además en el servicio contra vehículos ligeros y tractos abiertos; el intento de
+segunda entrada genera alerta `DUPLICATE_ENTRY` (alta). Placas, sellos y licencias se guardan
+normalizados (solo `A-Z0-9`).
+
+## D-030 · Semántica de sellos (entrada, carga y salida)
+- **Entrada:** si la unidad llega cargada con un embarque que tiene sellos documentados y no
+  coinciden, la unidad **sí ingresa** (no se puede dejar el remolque en la calle) pero queda
+  `EXIT_BLOCKED` con alerta `SEAL_MISMATCH` crítica desde la entrada.
+- **Carga (andén):** en un movimiento *Carga* el guardia registra los sellos colocados al
+  liberar el andén; pasan a ser los sellos documentados del embarque.
+- **Salida:** se esperan los de carga; si no hubo, los de entrada (unidad que entró cargada y
+  no se descargó); si engancha un remolque del patio, los que ese remolque dejó. Una carga que
+  sale cargada sin sellos de andén se bloquea.
+- Al guardia **no se le muestran los números esperados**, solo cuántos son: debe leerlos del
+  sello físico. El motivo del bloqueo dice cuántos faltan y cuáles capturó de más; los números
+  esperados quedan en la alerta y en la auditoría.
+
+## D-031 · Liberación de salida bloqueada
+Solo un usuario con permiso `seal.release` (supervisor), **presente en caseta** con usuario,
+contraseña (y 2FA si lo tiene) y justificación de al menos 10 caracteres. Se crea una
+`ExceptionAuthorization` tipo `SEAL_RELEASE`, las alertas abiertas de la unidad pasan a
+`RESOLVED` y la auditoría registra `EXIT_BLOCKED` y `EXIT_RELEASED`. Reintentar la salida
+bloqueada no duplica sellos ni alertas. La liberación remota desde el monitor es Fase 4.
+
+## D-032 · Inspección de 17 puntos
+Obligatoria a la entrada de toda unidad y a la salida cuando sale cargada. Cada punto con
+hallazgo exige descripción y foto. Inspección de entrada rechazada ⇒ la unidad **no ingresa**
+(`DENIED`, alerta `INSPECTION_REJECTED`). Inspección de salida rechazada ⇒ salida bloqueada
+(liberable por supervisor como en D-031).
+
+## D-033 · Drop & hook y patio
+El patio contiene solo remolques que **quedaron** en el sitio (`YardStay` `IN_YARD`, y
+`Trailer.yardStatus`). Al salir, el tracto elige: mismo remolque, dejarlo y salir solo, o
+dejarlo y enganchar otro del patio. Los remolques enganchados a un tracto que sigue dentro
+se ven en «Unidades dentro», no en el patio. El tiempo en patio se cuenta desde que se dejó.
+
+## D-034 · Vehículos ligeros, ocupantes y utilitarios
+- Conductor y acompañantes se eligen: los **empleados** se registran automáticamente (con
+  revisión de lista restringida) al entrar con el vehículo; los **externos** deben estar ya
+  registrados como personas (gafete, foto y firma) y solo se ligan al vehículo. A la salida se
+  cierran junto con el vehículo los ocupantes sin gafete ni pertenencias por verificar.
+- Foto obligatoria salvo vehículos de empleado. La lista restringida aplica por placas.
+- Los utilitarios de la empresa no generan registro de persona: el viaje guarda responsable,
+  destino, autorización, km y combustible de salida y regreso. Un regreso tardío o una salida
+  fuera del horario del sitio genera alerta `UTILITY_OVERDUE` (en `details.reason`).
+- La transportista puede capturarse como texto libre si no está en el catálogo (se guarda
+  en `carrierSnapshot`, sin crear empresa).
