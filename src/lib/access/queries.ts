@@ -278,6 +278,27 @@ export async function resolveScan(siteId: string, raw: string): Promise<ScanResu
     });
     return { kind: "person", personId: person.id, name: person.fullName, insideRecordId: open?.id ?? null };
   }
+
+  // Cita de hoy por nombre del visitante (si olvidó el QR)
+  if (value.length >= 4) {
+    const now = new Date();
+    const candidates = await prisma.visit.findMany({
+      where: {
+        siteId,
+        status: "SCHEDULED",
+        visitorName: { contains: value, mode: "insensitive" },
+        scheduledStart: { lte: new Date(now.getTime() + 2 * 3600_000) },
+        scheduledEnd: { gte: now },
+      },
+      select: { qrToken: true },
+      take: 2,
+    });
+    if (candidates.length === 1) {
+      const v = await findVisitByToken(siteId, candidates[0]!.qrToken);
+      if (!("error" in v)) return { kind: "visit", visit: v };
+    }
+    if (candidates.length > 1) return { kind: "none", message: "Hay varias citas con ese nombre; escribe el nombre completo o escanea el QR." };
+  }
   return { kind: "none", message: "No se encontró ningún empleado, gafete, cita o identificación con ese código." };
 }
 

@@ -1413,6 +1413,35 @@ async function main() {
   }
   }
 
+  // ---------- Citas programadas (para probar el QR en caseta) ----------
+  for (const s of sites) {
+    const host = employees.find((e) => e.siteId === s.id && e.dept.office && e.dept.name !== "Seguridad Patrimonial");
+    if (!host) continue;
+    const tomorrow = ymdOffset(s.tz, 1);
+    const slots: [Date, Date][] = [
+      [new Date(NOW_MS - 30 * MIN), new Date(NOW_MS + 4 * 60 * MIN)],
+      [new Date(NOW_MS + 60 * MIN), new Date(NOW_MS + 5 * 60 * MIN)],
+      [at(tomorrow, 9 * 60, s.tz), at(tomorrow, 11 * 60, s.tz)],
+      [at(tomorrow, 15 * 60, s.tz), at(tomorrow, 17 * 60, s.tz)],
+    ];
+    for (const [start, end] of slots) {
+      const co = rng.pick(companies);
+      visits.push({
+        id: rng.id("vis"),
+        siteId: s.id,
+        hostEmployeeId: host.id,
+        createdById: `usr_anfitrion_${s.code.toLowerCase()}`,
+        visitorName: fullName().name,
+        companyId: co.id,
+        reasonId: `vr_${rng.int(0, 4)}`,
+        scheduledStart: start,
+        scheduledEnd: end,
+        qrToken: rng.hex(32),
+        status: "SCHEDULED",
+      });
+    }
+  }
+
   // ---------------- Escritura masiva ----------------
   console.log("Guardando operación…");
   await insertMany("pre-registros", visits, (c) => prisma.visit.createMany({ data: c }));
