@@ -1,0 +1,44 @@
+import Redis from "ioredis";
+import { NextResponse, type NextRequest } from "next/server";
+import { dispatchAlerts, runAlertSweeps } from "@/lib/alerts/sweeps";
+import { isValidTaskToken } from "@/lib/tasks";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const JOBS: Record<string, { ttlMs: number; run: () => Promise<unknown> }> = {
+  avisos: { ttlMs: 9_000, run: () => dispatchAlerts() },
+  alertas: { ttlMs: 55_000, run: () => runAlertSweeps() },
+};
+
+let redis: Redis | null | undefined;
+function lockClient(): Redis | null {
+  if (redis !== undefined) return redis;
+  if (!process.env.REDIS_URL) return (redis = null);
+  redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
+  redis.on("error", () => undefined);
+  return redis;
+}
+
+/** Tareas internas: solo con el token del servidor. Con varias instancias corre una a la vez. */
+export async function POST(req: NextRequest, { params }: { params: Promise<{ job: string }> }) {
+  if (!(await isValidTaskToken(req.headers.get("x-sca-task")))) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  const { job } = await params;
+  const task = JOBS[job];
+  if (!task) return NextResponse.json({ error: "Tarea desconocida" }, { status: 404 });
+  const r = lockClient();
+  if (r && r.status === "ready") {
+    const ok = await r.set(`sca:lock:${job}`, String(process.pid), "PX", task.ttlMs, "NX").catch(() => "OK");
+    if (ok !== "OK") return NextResponse.json({ skipped: true });
+  }
+  try {
+    const result = await task.run();
+    if (job === "alertas" && result && Object.values(result as Record<string, number>).some((n) => n > 0)) {
+      console.info("[tareas] alertas automáticas:", JSON.stringify(result));
+    }
+    return NextResponse.json({ ok: true, result });
+  } catch (err) {
+    console.error(`[tareas] ${job} falló:`, err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Falló la tarea" }, { status: 500 });
+  }
+}

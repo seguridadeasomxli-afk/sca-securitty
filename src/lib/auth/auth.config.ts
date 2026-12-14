@@ -5,7 +5,7 @@ import type { NextAuthConfig } from "next-auth";
  * El control de inactividad vive aquí para aplicarse en cada petición (D-008).
  */
 export const DEFAULT_IDLE_MINUTES = 30;
-const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health"];
+const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health", "/api/tareas"]; // /api/tareas se autentica con su propio token
 
 export const authConfig = {
   pages: { signIn: "/login" },

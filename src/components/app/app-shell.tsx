@@ -3,6 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  Activity,
+  AlertTriangle,
   Ban,
   Bell,
   BookOpen,
@@ -38,6 +40,8 @@ const ICONS = {
   visits: CalendarCheck,
   records: ClipboardList,
   bell: Bell,
+  monitor: Activity,
+  alerts: AlertTriangle,
 } as const;
 
 interface Props {

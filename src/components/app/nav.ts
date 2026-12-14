@@ -3,7 +3,7 @@ import type { PermissionKey } from "@/lib/rbac/permissions";
 export interface NavItem {
   href: string;
   label: string;
-  icon: "home" | "catalogs" | "users" | "roles" | "audit" | "settings" | "profile" | "blacklist" | "caseta" | "visits" | "records" | "bell";
+  icon: "home" | "catalogs" | "users" | "roles" | "audit" | "settings" | "profile" | "blacklist" | "caseta" | "visits" | "records" | "bell" | "monitor" | "alerts";
   /** Visible si el usuario tiene al menos uno */
   anyOf?: PermissionKey[];
   section: "Operación" | "Administración" | "Cuenta";
@@ -11,7 +11,9 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Inicio", icon: "home", section: "Operación" },
-  { href: "/caseta", label: "Caseta", icon: "caseta", anyOf: ["access.entry.create", "access.exit.create"], section: "Operación" },
+  { href: "/caseta", label: "Caseta", icon: "caseta", anyOf: ["access.entry.create", "access.exit.create", "vehicle.entry.create", "cargo.entry.create"], section: "Operación" },
+  { href: "/monitor", label: "Monitor en vivo", icon: "monitor", anyOf: ["monitor.view"], section: "Operación" },
+  { href: "/alertas", label: "Alertas", icon: "alerts", anyOf: ["alerts.view"], section: "Operación" },
   { href: "/visitas", label: "Visitas y citas", icon: "visits", anyOf: ["visit.preregister", "visit.preregister.any"], section: "Operación" },
   { href: "/registros", label: "Registros de acceso", icon: "records", anyOf: ["records.view"], section: "Operación" },
   { href: "/catalogos", label: "Catálogos", icon: "catalogs", anyOf: ["catalogs.view"], section: "Operación" },
