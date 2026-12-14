@@ -102,6 +102,14 @@ export const ACCESS_STATUS: LabelMap = {
   EXIT_BLOCKED: "Salida bloqueada",
 };
 
+export const VISIT_STATUS: LabelMap = {
+  SCHEDULED: "Programada",
+  ARRIVED: "En sitio",
+  COMPLETED: "Concluida",
+  CANCELLED: "Cancelada",
+  EXPIRED: "Vencida",
+};
+
 export const ALERT_SEVERITY: LabelMap = { CRITICAL: "Crítica", HIGH: "Alta", MEDIUM: "Media", LOW: "Baja" };
 
 export const ALERT_TYPE: LabelMap = {
@@ -135,6 +143,16 @@ export const AUDIT_ACTION: LabelMap = {
   TOTP_ENABLE: "Activación 2FA",
   TOTP_DISABLE: "Desactivación 2FA",
   PERMISSIONS_UPDATE: "Cambio de permisos",
+  ACCESS_ENTRY: "Entrada registrada",
+  ACCESS_EXIT: "Salida registrada",
+  ACCESS_DENIED: "Acceso negado",
+  ALERT_CREATED: "Alerta generada",
+  EXCEPTION_AUTHORIZED: "Excepción autorizada",
+  SUPERVISOR_AUTH_FAILED: "Autorización de supervisor fallida",
+  HOST_CONFIRMED: "Anfitrión confirmó visita",
+  VISIT_CREATE: "Cita pre-registrada",
+  VISIT_CANCEL: "Cita cancelada",
+  EVIDENCE_VIEW: "Consulta de evidencia",
 };
 
 export function label(map: LabelMap, value: string | null | undefined): string {
