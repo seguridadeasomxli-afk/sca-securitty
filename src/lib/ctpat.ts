@@ -1,0 +1,20 @@
+/** Inspección de 17 puntos CTPAT / OEA para tracto y remolque. */
+export const CTPAT_POINTS = [
+  { point: 1, name: "Defensa (bumper)" },
+  { point: 2, name: "Motor" },
+  { point: 3, name: "Llantas (tracto y remolque)" },
+  { point: 4, name: "Piso de la cabina" },
+  { point: 5, name: "Tanques de combustible" },
+  { point: 6, name: "Cabina y compartimentos" },
+  { point: 7, name: "Tanques de aire" },
+  { point: 8, name: "Flechas de transmisión" },
+  { point: 9, name: "Quinta rueda" },
+  { point: 10, name: "Exterior y chasis" },
+  { point: 11, name: "Puertas exteriores e interiores" },
+  { point: 12, name: "Piso del remolque" },
+  { point: 13, name: "Paredes laterales" },
+  { point: 14, name: "Pared frontal" },
+  { point: 15, name: "Techo" },
+  { point: 16, name: "Unidad de refrigeración" },
+  { point: 17, name: "Escape" },
+] as const;
