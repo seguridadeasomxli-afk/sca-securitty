@@ -1,0 +1,296 @@
+import "server-only";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { latestEvidenceUrls } from "@/lib/storage";
+import { classifyScan, normalizeCode, pickOverstayRule, stayLevel, type StayLevel } from "./rules";
+
+export interface InsideRow {
+  id: string;
+  personType: string;
+  fullName: string;
+  company: string | null;
+  host: string | null;
+  badgeFolio: string | null;
+  accessLevel: string | null;
+  accessLevelColor: string | null;
+  zones: string[];
+  entryAt: Date;
+  entryCheckpoint: string;
+  minutes: number;
+  level: StayLevel;
+  photoUrl: string | null;
+  employeeNumber: string | null;
+  hostConfirmed: boolean;
+  items: { id: string; description: string; serialNumber: string | null }[];
+}
+
+const insideInclude = {
+  badge: true,
+  accessLevel: true,
+  hostEmployee: true,
+  entryCheckpoint: true,
+  employee: { select: { employeeNumber: true } },
+  items: true,
+} satisfies Prisma.AccessRecordInclude;
+
+/** Personas con entrada abierta en el sitio, con semáforo de permanencia. */
+export async function insideNow(siteId: string, opts: { q?: string; take?: number; personType?: string } = {}): Promise<InsideRow[]> {
+  const q = opts.q?.trim();
+  const where: Prisma.AccessRecordWhereInput = {
+    siteId,
+    status: { in: ["OPEN", "EXIT_BLOCKED"] },
+    deletedAt: null,
+    ...(opts.personType ? { personType: opts.personType as Prisma.EnumPersonTypeFilter["equals"] } : {}),
+    ...(q
+      ? {
+          OR: [
+            { fullNameSnapshot: { contains: q, mode: "insensitive" } },
+            { companySnapshot: { contains: q, mode: "insensitive" } },
+            { badge: { folio: { equals: q, mode: "insensitive" } } },
+            { employee: { employeeNumber: { equals: q, mode: "insensitive" } } },
+            { employee: { badgeCode: { equals: q, mode: "insensitive" } } },
+            { idNumber: { equals: normalizeCode(q) } },
+          ],
+        }
+      : {}),
+  };
+  const [rows, rules] = await Promise.all([
+    prisma.accessRecord.findMany({ where, include: insideInclude, orderBy: { entryAt: "asc" }, take: opts.take ?? 300 }),
+    prisma.overstayRule.findMany({ where: { active: true, vehicleCategory: null } }),
+  ]);
+  const photos = await latestEvidenceUrls("AccessRecord", rows.map((r) => r.id));
+  const now = Date.now();
+  return rows.map((r) => {
+    const minutes = Math.floor((now - r.entryAt.getTime()) / 60_000);
+    return {
+      id: r.id,
+      personType: r.personType,
+      fullName: r.fullNameSnapshot,
+      company: r.companySnapshot,
+      host: r.hostEmployee?.fullName ?? null,
+      badgeFolio: r.badge?.folio ?? null,
+      accessLevel: r.accessLevel?.name ?? null,
+      accessLevelColor: r.accessLevel?.badgeColor ?? null,
+      zones: r.accessLevel?.allowedZoneTypes ?? [],
+      entryAt: r.entryAt,
+      entryCheckpoint: r.entryCheckpoint.name,
+      minutes,
+      level: stayLevel(minutes, pickOverstayRule(rules, siteId, r.personType)),
+      photoUrl: photos.get(r.id)?.PERSON_PHOTO ?? null,
+      employeeNumber: r.employee?.employeeNumber ?? null,
+      hostConfirmed: !!r.hostConfirmedAt,
+      items: r.items.map((i) => ({ id: i.id, description: i.description, serialNumber: i.serialNumber })),
+    };
+  });
+}
+
+export async function insideCounts(siteId: string): Promise<Record<string, number>> {
+  const g = await prisma.accessRecord.groupBy({
+    by: ["personType"],
+    where: { siteId, status: { in: ["OPEN", "EXIT_BLOCKED"] }, deletedAt: null },
+    _count: { _all: true },
+  });
+  return Object.fromEntries(g.map((x) => [x.personType, x._count._all]));
+}
+
+/** Datos para el formulario de entrada de externos. */
+export async function entryFormOptions(siteId: string) {
+  const [idTypes, reasons, badges, companies, hosts] = await Promise.all([
+    prisma.identificationType.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    prisma.visitReason.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    prisma.badge.findMany({
+      where: { siteId, status: "AVAILABLE", deletedAt: null },
+      include: { accessLevel: true },
+      orderBy: { folio: "asc" },
+    }),
+    prisma.company.findMany({
+      where: { deletedAt: null, status: { not: "INACTIVE" } },
+      select: { id: true, legalName: true, rfc: true, type: true },
+      orderBy: { legalName: "asc" },
+    }),
+    prisma.employee.findMany({
+      where: { siteId, status: "ACTIVE", deletedAt: null },
+      select: { id: true, fullName: true, department: true, position: true },
+      orderBy: { fullName: "asc" },
+    }),
+  ]);
+  return {
+    idTypes: idTypes.map((t) => ({ id: t.id, name: t.name })),
+    reasons: reasons.map((r) => ({ id: r.id, name: r.name })),
+    badges: badges.map((b) => ({
+      id: b.id,
+      folio: b.folio,
+      type: b.type,
+      level: b.accessLevel.name,
+      color: b.accessLevel.badgeColor,
+      zones: b.accessLevel.allowedZoneTypes,
+      requiresEscort: b.accessLevel.requiresEscort,
+    })),
+    companies,
+    hosts: hosts.map((h) => ({ id: h.id, name: h.fullName, detail: [h.position, h.department].filter(Boolean).join(" · ") })),
+  };
+}
+export type EntryFormOptions = Awaited<ReturnType<typeof entryFormOptions>>;
+
+export interface KnownPerson {
+  personId: string;
+  type: string;
+  fullName: string;
+  companyId: string | null;
+  companyName: string | null;
+  photoUrl: string | null;
+  lastVisitAt: Date | null;
+  lastHostId: string | null;
+  lastReasonId: string | null;
+}
+
+/** Autocompletado de visitante recurrente por identificación, con su foto previa. */
+export async function findKnownPerson(idTypeId: string, idNumber: string): Promise<KnownPerson | null> {
+  const num = normalizeCode(idNumber);
+  if (num.length < 3) return null;
+  const p = await prisma.person.findFirst({
+    where: { idTypeId, idNumber: { equals: num, mode: "insensitive" }, deletedAt: null, anonymizedAt: null },
+    include: { company: true },
+  });
+  if (!p) return null;
+  const last = await prisma.accessRecord.findFirst({
+    where: { personId: p.id, deletedAt: null },
+    orderBy: { entryAt: "desc" },
+  });
+  const photoRecord = await prisma.evidence.findFirst({
+    where: {
+      kind: "PERSON_PHOTO",
+      entityType: "AccessRecord",
+      purgedAt: null,
+      entityId: { in: (await prisma.accessRecord.findMany({ where: { personId: p.id }, select: { id: true }, orderBy: { entryAt: "desc" }, take: 20 })).map((r) => r.id) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  const urls = photoRecord ? await latestEvidenceUrls("AccessRecord", [photoRecord.entityId]) : null;
+  return {
+    personId: p.id,
+    type: p.type,
+    fullName: p.fullName,
+    companyId: p.companyId,
+    companyName: p.company?.legalName ?? null,
+    photoUrl: photoRecord ? (urls?.get(photoRecord.entityId)?.PERSON_PHOTO ?? null) : null,
+    lastVisitAt: last?.entryAt ?? null,
+    lastHostId: last?.hostEmployeeId ?? null,
+    lastReasonId: last?.reasonId ?? null,
+  };
+}
+
+export interface VisitPrefill {
+  visitId: string;
+  visitorName: string;
+  companyId: string | null;
+  companyName: string | null;
+  hostEmployeeId: string;
+  hostName: string;
+  reasonId: string | null;
+  scheduledStart: Date;
+  scheduledEnd: Date;
+  personId: string | null;
+  idTypeId: string | null;
+  idNumber: string | null;
+}
+
+/** Cita pre-registrada por token de QR. Ventana: 2 h antes del inicio hasta el fin. */
+export async function findVisitByToken(siteId: string, token: string): Promise<VisitPrefill | { error: string }> {
+  const v = await prisma.visit.findUnique({ where: { qrToken: token }, include: { hostEmployee: true, company: true, person: true } });
+  if (!v) return { error: "El código QR no corresponde a ninguna cita." };
+  if (v.siteId !== siteId) return { error: "La cita es para otro sitio." };
+  if (v.status === "CANCELLED") return { error: "La cita fue cancelada." };
+  if (v.status !== "SCHEDULED") return { error: "La cita ya fue utilizada." };
+  const now = Date.now();
+  if (now < v.scheduledStart.getTime() - 2 * 3600_000) return { error: "Aún no es el horario de la cita." };
+  if (now > v.scheduledEnd.getTime()) return { error: "La cita ya venció." };
+  return {
+    visitId: v.id,
+    visitorName: v.visitorName,
+    companyId: v.companyId,
+    companyName: v.company?.legalName ?? v.visitorCompanyName,
+    hostEmployeeId: v.hostEmployeeId,
+    hostName: v.hostEmployee.fullName,
+    reasonId: v.reasonId,
+    scheduledStart: v.scheduledStart,
+    scheduledEnd: v.scheduledEnd,
+    personId: v.personId,
+    idTypeId: v.person?.idTypeId ?? null,
+    idNumber: v.person?.idNumber ?? null,
+  };
+}
+
+export type ScanResult =
+  | { kind: "visit"; visit: VisitPrefill }
+  | { kind: "employee"; employeeId: string; name: string; employeeNumber: string; insideRecordId: string | null; terminated: boolean }
+  | { kind: "record"; recordId: string }
+  | { kind: "person"; personId: string; name: string; insideRecordId: string | null }
+  | { kind: "none"; message: string };
+
+/** Interpreta lo que el guardia escaneó o tecleó: QR de cita, gafete de empleado, folio de gafete o identificación. */
+export async function resolveScan(siteId: string, raw: string): Promise<ScanResult> {
+  const scan = classifyScan(raw);
+  const value = scan.kind === "visit" ? scan.token : scan.value;
+  if (!value) return { kind: "none", message: "Escribe o escanea un código." };
+
+  const visitToken = scan.kind === "visit" ? scan.token : /^[a-f0-9]{32}$/i.test(value) ? value.toLowerCase() : null;
+  if (visitToken) {
+    const v = await findVisitByToken(siteId, visitToken);
+    if ("error" in v) return { kind: "none", message: v.error };
+    return { kind: "visit", visit: v };
+  }
+
+  const emp = await prisma.employee.findFirst({
+    where: {
+      deletedAt: null,
+      OR: [{ badgeCode: { equals: value, mode: "insensitive" } }, { employeeNumber: { equals: value, mode: "insensitive" } }],
+    },
+  });
+  if (emp) {
+    const open = await prisma.accessRecord.findFirst({
+      where: { employeeId: emp.id, siteId, status: { in: ["OPEN", "EXIT_BLOCKED"] }, deletedAt: null },
+      select: { id: true },
+    });
+    return {
+      kind: "employee",
+      employeeId: emp.id,
+      name: emp.fullName,
+      employeeNumber: emp.employeeNumber,
+      insideRecordId: open?.id ?? null,
+      terminated: emp.status === "TERMINATED",
+    };
+  }
+
+  const byBadge = await prisma.accessRecord.findFirst({
+    where: { siteId, status: { in: ["OPEN", "EXIT_BLOCKED"] }, deletedAt: null, badge: { folio: { equals: value, mode: "insensitive" } } },
+    select: { id: true },
+  });
+  if (byBadge) return { kind: "record", recordId: byBadge.id };
+
+  const person = await prisma.person.findFirst({
+    where: { idNumber: { equals: normalizeCode(value), mode: "insensitive" }, deletedAt: null },
+  });
+  if (person) {
+    const open = await prisma.accessRecord.findFirst({
+      where: { personId: person.id, siteId, status: { in: ["OPEN", "EXIT_BLOCKED"] }, deletedAt: null },
+      select: { id: true },
+    });
+    return { kind: "person", personId: person.id, name: person.fullName, insideRecordId: open?.id ?? null };
+  }
+  return { kind: "none", message: "No se encontró ningún empleado, gafete, cita o identificación con ese código." };
+}
+
+/** Movimientos recientes de la caseta (para la pantalla principal). */
+export async function recentMovements(checkpointId: string, take = 8) {
+  const rows = await prisma.accessRecord.findMany({
+    where: { OR: [{ entryCheckpointId: checkpointId }, { exitCheckpointId: checkpointId }], deletedAt: null },
+    orderBy: { updatedAt: "desc" },
+    take,
+    select: { id: true, fullNameSnapshot: true, personType: true, status: true, entryAt: true, exitAt: true, exitCheckpointId: true },
+  });
+  return rows.map((r) => {
+    const isExit = r.status === "CLOSED" && r.exitCheckpointId === checkpointId;
+    return { id: r.id, name: r.fullNameSnapshot, personType: r.personType, status: r.status, kind: isExit ? ("exit" as const) : ("entry" as const), at: isExit ? r.exitAt! : r.entryAt };
+  });
+}

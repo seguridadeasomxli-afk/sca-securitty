@@ -862,58 +862,60 @@ model Visit {
 /// Entrada/salida de una persona. Los campos *Snapshot preservan el dato tal
 /// como se registró aunque el catálogo cambie después.
 model AccessRecord {
-  id                String              @id @default(cuid())
-  clientId          String              @unique // UUID generado en el dispositivo (idempotencia offline)
-  siteId            String
-  site              Site                @relation(fields: [siteId], references: [id])
-  personType        PersonType
-  employeeId        String?
-  employee          Employee?           @relation("AccessEmployee", fields: [employeeId], references: [id])
-  personId          String?
-  person            Person?             @relation("AccessPerson", fields: [personId], references: [id])
-  fullNameSnapshot  String
-  companyId         String?
-  company           Company?            @relation(fields: [companyId], references: [id])
-  companySnapshot   String?
-  idTypeId          String?
-  idType            IdentificationType? @relation(fields: [idTypeId], references: [id])
-  idNumber          String?
-  hostEmployeeId    String?
-  hostEmployee      Employee?           @relation("AccessHost", fields: [hostEmployeeId], references: [id])
-  hostConfirmedAt   DateTime?           @db.Timestamptz(3)
-  reasonId          String?
-  reason            VisitReason?        @relation(fields: [reasonId], references: [id])
-  reasonText        String?
-  authorizedBy      String?
-  badgeId           String?
-  badge             Badge?              @relation(fields: [badgeId], references: [id])
-  badgeReturned     Boolean?
-  accessLevelId     String?
-  accessLevel       AccessLevel?        @relation(fields: [accessLevelId], references: [id])
-  visitId           String?
-  visit             Visit?              @relation(fields: [visitId], references: [id])
-  vehicleAccessId   String?
-  vehicleAccess     VehicleAccess?      @relation("VehicleOccupantRecords", fields: [vehicleAccessId], references: [id])
+  id                   String              @id @default(cuid())
+  clientId             String              @unique // UUID generado en el dispositivo (idempotencia offline)
+  siteId               String
+  site                 Site                @relation(fields: [siteId], references: [id])
+  personType           PersonType
+  employeeId           String?
+  employee             Employee?           @relation("AccessEmployee", fields: [employeeId], references: [id])
+  personId             String?
+  person               Person?             @relation("AccessPerson", fields: [personId], references: [id])
+  fullNameSnapshot     String
+  companyId            String?
+  company              Company?            @relation(fields: [companyId], references: [id])
+  companySnapshot      String?
+  idTypeId             String?
+  idType               IdentificationType? @relation(fields: [idTypeId], references: [id])
+  idNumber             String?
+  hostEmployeeId       String?
+  hostEmployee         Employee?           @relation("AccessHost", fields: [hostEmployeeId], references: [id])
+  hostConfirmedAt      DateTime?           @db.Timestamptz(3)
+  reasonId             String?
+  reason               VisitReason?        @relation(fields: [reasonId], references: [id])
+  reasonText           String?
+  authorizedBy         String?
+  badgeId              String?
+  badge                Badge?              @relation(fields: [badgeId], references: [id])
+  badgeReturned        Boolean?
+  accessLevelId        String?
+  accessLevel          AccessLevel?        @relation(fields: [accessLevelId], references: [id])
+  visitId              String?
+  visit                Visit?              @relation(fields: [visitId], references: [id])
+  vehicleAccessId      String?
+  vehicleAccess        VehicleAccess?      @relation("VehicleOccupantRecords", fields: [vehicleAccessId], references: [id])
   /// Chofer o acompañante de una unidad de carga (cuenta como persona dentro / evacuación)
-  cargoAccessId     String?
-  cargoAccess       CargoAccess?        @relation("CargoOccupantRecords", fields: [cargoAccessId], references: [id])
-  status            AccessStatus        @default(OPEN)
-  entryAt           DateTime            @db.Timestamptz(3)
-  exitAt            DateTime?           @db.Timestamptz(3)
-  entryCheckpointId String
-  entryCheckpoint   Checkpoint          @relation("AccessEntryCheckpoint", fields: [entryCheckpointId], references: [id])
-  exitCheckpointId  String?
-  exitCheckpoint    Checkpoint?         @relation("AccessExitCheckpoint", fields: [exitCheckpointId], references: [id])
-  entryUserId       String
-  entryUser         User                @relation("AccessEntryUser", fields: [entryUserId], references: [id])
-  exitUserId        String?
-  exitUser          User?               @relation("AccessExitUser", fields: [exitUserId], references: [id])
-  privacyAcceptedAt DateTime?           @db.Timestamptz(3)
-  notes             String?
-  exitNotes         String?
-  createdAt         DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime            @updatedAt @db.Timestamptz(3)
-  deletedAt         DateTime?           @db.Timestamptz(3)
+  cargoAccessId        String?
+  cargoAccess          CargoAccess?        @relation("CargoOccupantRecords", fields: [cargoAccessId], references: [id])
+  status               AccessStatus        @default(OPEN)
+  entryAt              DateTime            @db.Timestamptz(3)
+  exitAt               DateTime?           @db.Timestamptz(3)
+  entryCheckpointId    String
+  entryCheckpoint      Checkpoint          @relation("AccessEntryCheckpoint", fields: [entryCheckpointId], references: [id])
+  exitCheckpointId     String?
+  exitCheckpoint       Checkpoint?         @relation("AccessExitCheckpoint", fields: [exitCheckpointId], references: [id])
+  entryUserId          String
+  entryUser            User                @relation("AccessEntryUser", fields: [entryUserId], references: [id])
+  exitUserId           String?
+  exitUser             User?               @relation("AccessExitUser", fields: [exitUserId], references: [id])
+  privacyAcceptedAt    DateTime?           @db.Timestamptz(3)
+  /// Versión del aviso de privacidad aceptado (LFPDPPP)
+  privacyNoticeVersion String?
+  notes                String?
+  exitNotes            String?
+  createdAt            DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(3)
+  deletedAt            DateTime?           @db.Timestamptz(3)
 
   items        DeclaredItem[]
   alerts       Alert[]
