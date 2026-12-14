@@ -8,6 +8,11 @@ paso() { printf '\n\033[1;34m==> %s\033[0m\n' "$1"; }
 falla() { printf '\n\033[1;31mERROR: %s\033[0m\n' "$1"; exit 1; }
 
 paso "1/6 Revisando programas necesarios"
+# En Windows, si Git Bash se abrió antes de instalar Node.js o Docker, aún no los ve:
+for d in "/c/Program Files/nodejs" "/c/Program Files/Docker/Docker/resources/bin"; do
+  [ -d "$d" ] && case ":$PATH:" in *":$d:"*) ;; *) PATH="$PATH:$d" ;; esac
+done
+export PATH
 command -v node >/dev/null 2>&1 || falla "No encuentro Node.js. Instálalo desde https://nodejs.org (versión LTS) y vuelve a abrir Git Bash."
 NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
 [ "$NODE_MAJOR" -ge 20 ] || falla "Tu Node.js es versión $NODE_MAJOR; se necesita 20 o superior. Instala la LTS desde https://nodejs.org"
