@@ -176,7 +176,10 @@ erDiagram
     CargoAccess |o--o{ YardStay : "llegada / salida"
 
     AccessRecord {
-        string clientId UK "idempotencia offline"
+        string clientId UK "idempotencia offline (entrada)"
+        string exitClientId UK "idempotencia offline (salida)"
+        datetime entrySyncedAt "capturada sin conexión"
+        datetime exitSyncedAt
         enum personType
         string fullNameSnapshot
         enum status "OPEN|CLOSED|DENIED|EXIT_BLOCKED"
@@ -274,8 +277,12 @@ erDiagram
         string justification
     }
     RecordAmendment {
-        json changes
+        string entityType "AccessRecord"
+        string entityId
+        json changes "campo → from/to"
+        string justification
         enum status "PENDING|APPROVED|REJECTED"
+        datetime reviewedAt
     }
     AuditLog {
         bigint id PK
@@ -308,3 +315,12 @@ guarda el motivo visible de una salida bloqueada (los sellos esperados quedan en
 Fase 4: `MusterEvent`/`MusterCheck` (evacuación con pase de lista, D-039), `ShiftLogEntry`
 (novedades con fotos `LOG_PHOTO`) y `ShiftHandover` (resumen congelado en `summary`, firmas
 `SIGNATURE` de quien entrega y quien recibe, D-040).
+
+Fase 6:
+- `AccessRecord.exitClientId` (único) hace idempotente la salida sincronizada desde la cola sin
+  conexión; `entrySyncedAt`/`exitSyncedAt` marcan que el movimiento se capturó sin conexión
+  (`entryAt`/`exitAt` guardan la hora real de captura) — D-048.
+- `RecordAmendment` se usa para enmiendas de registros cerrados (`entityType = "AccessRecord"`,
+  `changes` = `{campo: {from, to}}`), con solicitante y revisor distintos — D-051.
+- `Evidence.purgedAt`: archivo borrado por la retención (D-049); la fila se conserva.
+  `Person.anonymizedAt` y los `*Snapshot` de `AccessRecord` se reemplazan al anonimizar (D-050).

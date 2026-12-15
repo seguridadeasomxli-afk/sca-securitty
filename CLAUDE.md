@@ -30,23 +30,28 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Reiniciar BD + seed | `npm run db:reset` |
 | Pruebas unitarias | `npm test` |
 | Pruebas de integración (requiere BD con seed) | `npm run test:integration` |
+| Pruebas E2E (Playwright, build de prod + BD con seed) | `npm run build && npm run test:e2e` |
+| Arranque de producción (roles, catálogos base, 1er admin) | `npm run db:bootstrap` |
+| Respaldo / restauración (Docker) | `bash scripts/respaldo.sh` · `bash scripts/restaurar.sh <archivo>` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
 
 ## Estructura
 ```
-prisma/            schema.prisma, migrations/, seed/ (generador determinístico)
+prisma/            schema.prisma, migrations/, seed/ (generador determinístico), bootstrap.ts (producción)
 src/app/           rutas App Router
   (auth)/login     inicio de sesión
   (app)/           área autenticada (layout con navegación por permisos)
-    admin/         sitios, casetas, usuarios, roles y permisos, auditoría
+    admin/         usuarios, roles y permisos, auditoría, configuración, privacidad/ (ARCO, retención)
     caseta/        pantalla de caseta (tableta): entrada, salida, dentro ahora, búsqueda/escaneo
       vehiculo/    entrada y salida de vehículos ligeros
       utilitario/  salida y regreso de utilitarios (km, combustible)
       carga/       entrada de carga, unidad (andén), salida con validación de sellos
       patio/       inventario de remolques en patio (drop & hook)
+      pendientes/  cola sin conexión del dispositivo (reintentar / descartar)
     visitas/       citas pre-registradas con QR (anfitriones, recepción)
-    registros/     consulta de registros (personas, vehículos, carga, utilitarios) con evidencias
+    registros/     consulta de registros (personas, vehículos, carga, utilitarios) con evidencias;
+                   [id]/ enmiendas de registros cerrados (amendments.tsx)
     notificaciones/ avisos al anfitrión (llegada de visitante)
     monitor/       monitor en vivo y evacuacion/ (pase de lista, PDF)
     alertas/       lista, detalle, atender/resolver, liberación remota
@@ -58,6 +63,7 @@ src/app/           rutas App Router
     live/          SSE (cambios por sitio) · monitor/ snapshot · tareas/[job] programador
     evacuacion/[id]/pdf  reporte PDF
     analitica/exportar · analitica/detalle  Excel/PDF del dashboard y del listado
+    caseta/sync    sincronización idempotente de la cola sin conexión · privacidad/[id] exportación ARCO
 src/lib/           dominio y utilidades de servidor
   auth/            config Auth.js (edge-safe y node), sesión, inactividad
   rbac/            permisos, roles por defecto, guardas (requirePermission)
@@ -73,15 +79,22 @@ src/lib/           dominio y utilidades de servidor
   shift/           reglas de turno (puras), resumen y entrega, novedades
   analytics/       filtros (puros), SQL por zona del sitio, dashboard, detalle, exportación,
                    reportes programados (BullMQ: report-queue.ts)
-  storage.ts       evidencias (local|s3), validación por bytes, URL firmada
+  offline/         reglas puras (rules.ts) y cola IndexedDB del cliente (queue.ts)
+  privacy/         retención automática (retention.ts) y ARCO (arco.ts)
+  csrf.ts          verificación de origen para route handlers POST
+  storage.ts       evidencias (local|s3), validación por bytes, URL firmada, purga
   mail.ts          correo en segundo plano (sin SMTP_HOST solo registra en log)
   audit.ts         bitácora encadenada (hash)
   time.ts          conversión UTC ↔ zona del sitio
 src/components/    ui/ (shadcn-style), app/ y caseta/ (cámara, firma, lector QR, buscador,
                    sellos, inspección de 17 puntos, autorización de supervisor)
 tests/unit/        Vitest (unitarias)
-tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/salida, vehículos y carga, analítica)
-docs/              ERD, DECISIONES, manuales
+tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/salida, vehículos y carga, analítica,
+                   sin conexión, privacidad, enmiendas)
+tests/e2e/         Playwright (caseta, carga/monitor, evacuación, sin conexión, analítica)
+public/            sw.js (service worker), offline.html, icons/ (PWA); manifest en src/app/manifest.ts
+scripts/           iniciar-demo.sh, respaldo*.sh, restaurar.sh
+docs/              ERD, DECISIONES, MANUAL_CASETA, MANUAL_ADMIN, openapi.yaml
 ```
 
 ## Convenciones
@@ -113,12 +126,18 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa.
 4. **Fase 4 – Tiempo real** ✅ monitor en vivo (SSE), alertas (atención, aviso, liberación
    remota), reporte de evacuación con pase de lista y PDF, novedades y entrega de turno.
 5. **Fase 5 – Analítica** ✅ dashboard, drill-down, exportaciones, reportes programados.
-6. **Fase 6 – Endurecimiento:** PWA offline, auditoría completa, retención de datos,
-   E2E, OpenAPI, documentación de despliegue y manuales.
+6. **Fase 6 – Endurecimiento** ✅ PWA offline con sincronización idempotente, retención y ARCO,
+   enmiendas con doble control, CSRF en sync, E2E en repo, OpenAPI, respaldos, despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Fases 1–5 completas (104 unitarias + 39 de integración + recorridos E2E con Playwright).
-  Siguiente: Fase 6 (PWA offline, retención, E2E en repo, OpenAPI, manuales).
+- Las 6 fases están completas: 110 unitarias, 47 de integración y 7 recorridos E2E (Playwright).
+- Sin conexión (D-048): solo personas se encolan. Si agregas un campo a una entrada/salida de
+  personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
+  caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.
+- Retención/ARCO (D-049, D-050): nunca modificar `audit_logs`; nuevas evidencias de personas
+  externas deben entrar en `runRetention()` si tienen plazo.
+- Enmiendas (D-051): campos permitidos en `src/lib/access/amendment-rules.ts`.
+- Producción: `db:bootstrap` (no `db:seed`); respaldos con el servicio `backup` (D-053).
 - Analítica: todo SQL agregado pasa por `where()` de `src/lib/analytics/sql.ts` (alcance, zona
   del sitio, filtros que no aplican se ignoran: D-043 a D-045). El drill-down usa las mismas
   condiciones; si agregas un indicador, agrega su parámetro de drill-down.

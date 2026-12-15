@@ -338,3 +338,67 @@ anterior (zona del reporte). Se genera con los permisos **vigentes** de quien lo
 tiene `analytics.view` + `reports.export` o está inactivo, queda en error sin reintentos. Los
 dominios reservados (`example.*`, `.test`) nunca se envían (datos demo). Cada envío se audita.
 Solo el creador administra sus reportes, salvo roles de alcance organizacional.
+
+## D-048 · Caseta sin conexión (PWA)
+La caseta es una PWA instalable (`src/app/manifest.ts`, `public/sw.js`). El service worker solo se
+registra en producción (o con `NEXT_PUBLIC_SW_DEV=1`): páginas de caseta *network-first* con copia
+en caché (`sca-pages-v2`, precargada al iniciar sesión junto con sus `/_next/static`), estáticos
+*cache-first* y `offline.html` como respaldo. Al cerrar sesión se borra la caché de páginas.
+Sin conexión se encolan en IndexedDB (`sca-offline`) solo **entradas y salidas de personas**
+(empleado por gafete, externo con fotos/firma como data URL, salida de registro conocido); los
+vehículos, la carga y la evacuación requieren conexión porque dependen de validaciones vivas
+(sellos, patio) que no se pueden resolver después. La cola se envía en orden a
+`/api/caseta/sync` al reconectar y cada 30 s; es **idempotente** por `clientId` (entrada) y
+`exitClientId` (salida). Se conserva la hora real de captura (`capturedAt`, máx. 72 h de
+antigüedad y 5 min en el futuro); la salida nunca queda antes de la entrada. Solo quien capturó
+puede sincronizar (401 deja pendiente hasta iniciar sesión; otro usuario → 409). Las reglas se
+aplican al sincronizar con los datos vigentes: si la persona estaba en lista restringida o con
+documento vencido, el registro **se guarda igual** (la persona ya entró) con alerta CRÍTICA/ALTA
+para localizarla; si el gafete ya estaba asignado, entra sin gafete y alerta MEDIA. Los rechazos
+definitivos quedan como *conflicto* en *Pendientes* para que el guardia reintente o descarte.
+
+## D-049 · Retención automática de datos personales
+Tarea `retencion` cada hora (D-036) con plazos en *Configuración*: fotos de identificación de
+visitantes 90 días, fotografías de visitantes 365 días, registros de acceso 5 años. Las evidencias
+vencidas se borran del almacenamiento y se marcan `purgedAt` (la fila queda como constancia); los
+registros vencidos se anonimizan (no se borran, conservan la estadística). Las fotos de
+identificación aplican a toda persona externa y las fotografías solo a visitantes sin acceso
+vigente; ningún registro abierto se toca. Lotes de 500. Se audita `PURGE` solo cuando hubo
+cambios.
+
+## D-050 · Derechos ARCO y bitácora inmutable
+*Privacidad (ARCO)* (`privacy.manage`): **acceso** = exportación JSON de los datos del titular
+(auditada como `EXPORT`); **cancelación/oposición** = anonimización (nombre «Persona
+anonimizada», identificación, contacto, fotos y snapshots de sus registros), con folio y motivo,
+auditada como `ANONYMIZE`. Se rechaza si la persona está dentro del sitio o en la lista
+restringida vigente (interés legítimo de seguridad). La bitácora de auditoría **no** se altera:
+es evidencia legal y está encadenada por hash (D-006); por eso `redact()` evita guardar
+imágenes y secretos en ella desde el origen.
+
+## D-051 · Enmiendas de registros cerrados con doble control
+Los registros cerrados no se editan. Se solicita una enmienda de campos acotados (`entryAt`,
+`exitAt`, `badgeReturned`, `companySnapshot`, `notes`) con justificación; la revisa **otro**
+usuario con `record.edit.closed`. Al aprobar se verifica que los valores `from` sigan vigentes
+(si el registro cambió, se rechaza), se aplica en transacción, se ajusta el estado del gafete y se
+audita (`AMEND_REQUEST`, `AMEND`, `AMEND_REJECT`) con antes/después.
+
+## D-052 · CSRF y pruebas E2E
+Las Server Actions ya validan el origen (Next.js). El único `POST` propio con cookie de sesión,
+`/api/caseta/sync`, verifica `Origin`/`Sec-Fetch-Site` (`isSameOrigin`). `/api/tareas/*` usa
+token interno. Las pruebas E2E (Playwright, `tests/e2e`) corren contra el build de producción
+con la BD de demo, cámara simulada de Chromium y un solo *worker* (comparten datos); el recorrido
+sin conexión usa `context.setOffline()` y se omite si no hay service worker.
+
+## D-053 · Respaldos automáticos
+Servicio `backup` en docker compose (imagen `postgres:16-alpine`): `pg_dump --format=custom` cada
+24 h al volumen `respaldos`, retención de 14 días, escritura atómica (`.tmp` → `mv`). Scripts
+`respaldo.sh` (BD + evidencias a `./respaldos/`) y `restaurar.sh` (`pg_restore --clean
+--single-transaction`, con confirmación). La copia fuera del servidor es responsabilidad de TI
+(documentado en el README); se probó la restauración (mismos conteos y triggers).
+
+## D-054 · Arranque de producción sin datos de demo
+`npm run db:bootstrap` (`prisma/bootstrap.ts`) crea, si faltan, la organización, permisos, roles
+del sistema, catálogos que el código necesita (tipos de movimiento y operación) y catálogos base, y
+el primer superadministrador con `ADMIN_USERNAME`/`ADMIN_EMAIL`/`ADMIN_PASSWORD` (valida la
+política de contraseñas; queda en auditoría). Es idempotente: en actualizaciones agrega los
+permisos nuevos al Superadministrador sin tocar roles personalizados.

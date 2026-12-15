@@ -47,6 +47,7 @@ beforeAll(async () => {
 
 describe("cola sin conexión (D-048)", () => {
   it("entrada y salida de empleado con la hora de captura, idempotentes al reenviar", async () => {
+    const t0 = new Date();
     const emp = await prisma.employee.findFirstOrThrow({
       where: { siteId, status: "ACTIVE", deletedAt: null, accessRecords: { none: { status: "OPEN" } } },
     });
@@ -71,7 +72,7 @@ describe("cola sin conexión (D-048)", () => {
     expect(closed.exitAt!.getTime()).toBe(capturedOut.getTime());
     expect(closed.exitClientId).toBe(exitId);
     // Sin alerta de «salida sin entrada» por el reenvío
-    expect(await prisma.alert.count({ where: { type: "EXIT_WITHOUT_ENTRY", createdAt: { gte: minutesAgo(1) }, details: { path: ["employeeNumber"], equals: emp.employeeNumber } } })).toBe(0);
+    expect(await prisma.alert.count({ where: { type: "EXIT_WITHOUT_ENTRY", createdAt: { gte: t0 }, details: { path: ["employeeNumber"], equals: emp.employeeNumber } } })).toBe(0);
   });
 
   it("la salida nunca queda antes de la entrada (reloj del dispositivo)", async () => {
