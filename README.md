@@ -4,9 +4,16 @@ Sistema web para el control de accesos en instalaciones logísticas e industrial
 varios sitios y casetas: personas, vehículos ligeros, transporte de carga (sellos,
 inspección CTPAT de 17 puntos, patio), alertas, analítica y bitácora de auditoría inmutable.
 
-> Estado: **Fase 1 (base)** terminada. Ver el plan por fases en [`CLAUDE.md`](CLAUDE.md),
-> el modelo de datos en [`docs/ERD.md`](docs/ERD.md) y las decisiones en
+> Estado: **las 6 fases están terminadas.** Plan y estructura en [`CLAUDE.md`](CLAUDE.md),
+> modelo de datos en [`docs/ERD.md`](docs/ERD.md), decisiones en
 > [`docs/DECISIONES.md`](docs/DECISIONES.md).
+
+| Documento | Para quién |
+|---|---|
+| [`docs/MANUAL_CASETA.md`](docs/MANUAL_CASETA.md) | Oficiales de caseta (guía rápida) |
+| [`docs/MANUAL_ADMIN.md`](docs/MANUAL_ADMIN.md) | Administradores y supervisores |
+| [`docs/openapi.yaml`](docs/openapi.yaml) | Integradores: endpoints HTTP (OpenAPI 3.1) |
+| [Despliegue en producción](#despliegue-en-producción) · [Respaldos](#respaldos) | Sistemas / TI |
 
 ## Requisitos
 - Node.js 20+ y npm
@@ -37,13 +44,16 @@ openssl rand -base64 32   # AUTH_SECRET
 openssl rand -base64 32   # ENCRYPTION_KEY (32 bytes, cifra los secretos TOTP)
 ```
 
-## Stack completo en Docker
+## Stack completo en Docker (demo)
 ```bash
+cp .env.example .env      # y genera AUTH_SECRET / ENCRYPTION_KEY
 docker compose up --build -d
 docker compose --profile tools run --rm tools npm run db:seed   # seed de demo
 ```
-El contenedor `app` aplica las migraciones al arrancar (`prisma migrate deploy`).
-Las fotos y firmas se guardan en el volumen `evidencias` (D-023).
+Abre http://localhost:3000. El contenedor `app` aplica las migraciones al arrancar
+(`prisma migrate deploy`) y sirve el build de producción (con service worker y modo sin
+conexión). Las fotos y firmas se guardan en el volumen `evidencias` (D-023) y el servicio
+`backup` respalda la BD cada 24 h (ver [Respaldos](#respaldos)).
 
 ## Variables de entorno
 Ver [`.env.example`](.env.example). Las principales:
@@ -57,6 +67,9 @@ Ver [`.env.example`](.env.example). Las principales:
 | `STORAGE_DRIVER`, `STORAGE_LOCAL_DIR` | Evidencias en disco (`local`, por defecto) o S3 (`s3`) |
 | `S3_*` | Solo con `STORAGE_DRIVER=s3` (cualquier servicio compatible con S3) |
 | `SMTP_*` | Correo (QR de citas, avisos). Vacío: los correos solo se escriben en el log |
+| `APP_URL` | URL pública (enlaces en correos y QR) |
+| `SCA_SCHEDULER` | Programador interno de tareas (`on` por defecto, `off` lo apaga) |
+| `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP_DAYS` | Respaldo automático (24 h, 14 días) |
 | `SEED_RANDOM` | Semilla del generador de demo (determinístico) |
 
 El seed se niega a correr con `NODE_ENV=production` salvo que se defina `SEED_FORCE=1`:
@@ -174,13 +187,121 @@ Entra como `seguridad` (o `auditor`, solo lectura) → *Analítica*.
    genera el periodo anterior y lo manda por correo. Sin `SMTP_HOST` solo se registra en la
    consola; los destinatarios `@…example.mx` de la demo nunca se envían.
 
+Comandos de prueba: ver [Pruebas](#pruebas).
+
+## Probar el endurecimiento (Fase 6)
+El service worker solo se activa con el **build de producción** (`npm run build && npm start`,
+o Docker) y en **HTTPS o `localhost`**. Con `npm run dev` no hay modo sin conexión.
+
+1. **Instalar en tableta:** abre el sistema en Chrome/Edge → *Instalar aplicación* (o en
+   Safari → *Agregar a pantalla de inicio*). Abre directo en *Caseta*.
+2. **Sin conexión (criterio de la fase):** entra como `guardia.mxl1`, abre *Caseta* y
+   *Entrada* con conexión una vez; luego desconecta la red (modo avión, o DevTools → *Network
+   → Offline*). El indicador cambia a «Sin conexión». Registra la entrada de `MXL-0001` y de un
+   visitante: quedan «guardados en la tableta». En *Pendientes* (clic en el indicador) aparecen.
+   Reconecta: en segundos se sincronizan y el contador vuelve a cero. En *Registros de acceso*
+   el registro dice «capturado sin conexión, sincronizado …» con la hora real de captura y
+   **sin duplicados**, aunque se reenvíe.
+3. **Retención y ARCO:** `superadmin` → *Privacidad (ARCO)*: busca un visitante → *Exportar
+   datos* (JSON) o *Anonimizar* con folio. *Aplicar retención ahora* purga fotos vencidas según
+   *Configuración*.
+4. **Enmiendas:** `supervisor.mxl` → *Registros de acceso* → un registro cerrado → *Solicitar
+   enmienda* (p. ej. hora de salida). `seguridad` la aprueba; queda en el historial y en la
+   auditoría con antes/después.
+5. **Auditoría:** `superadmin` → *Auditoría* → *Verificar integridad* (cadena de hashes).
+
+## Pruebas
 ```bash
 npm run typecheck && npm run lint
 npm test                    # unitarias (Vitest)
-npm run test:integration    # contra la BD con seed: auditoría, índices únicos, entradas/salidas, lista restringida, vehículos y carga, tiempo real, analítica y reportes
-npm run db:seed             # las pruebas de integración crean registros; vuelva a sembrar si quiere la demo limpia
+npm run test:integration    # contra la BD con seed (escriben datos; vuelve a sembrar después)
+npm run build && npm run test:e2e   # E2E con Playwright (levanta `npm start`; BD con seed)
+npm run db:seed             # deja la demo limpia otra vez
 ```
+Para correr los E2E contra otro servidor: `E2E_BASE_URL=https://sca.ejemplo.mx npm run test:e2e`.
+Si Playwright no tiene navegador: `npx playwright install chromium`.
+
+## Despliegue en producción
+
+### 1. Servidor
+Linux con Docker y Docker Compose, 2 vCPU / 4 GB RAM mínimo por sitio grande (PostgreSQL y
+la app pueden ir en el mismo servidor). Un nombre de dominio (p. ej. `sca.su-empresa.mx`).
+
+### 2. Configuración (`.env`)
+```bash
+cp .env.example .env
+```
+- `AUTH_SECRET` y `ENCRYPTION_KEY`: **nuevos** con `openssl rand -base64 32`. Guarde
+  `ENCRYPTION_KEY` en lugar seguro: sin ella no se pueden leer los secretos 2FA.
+- `AUTH_URL` y `APP_URL`: la URL pública con `https://`.
+- Cambie la contraseña de PostgreSQL (`POSTGRES_PASSWORD` y las `DATABASE_URL`/`PGPASSWORD`
+  de `docker-compose.yml`) y **no publique** los puertos 5432/6379 a internet (quite `ports:` de
+  `postgres` y `redis`).
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (y `SMTP_USER` / `SMTP_PASSWORD` si su servidor lo requiere).
+- Evidencias en S3 (opcional, recomendado con varios servidores): `STORAGE_DRIVER=s3` y
+  `S3_*`.
+
+### 3. HTTPS (obligatorio)
+La cámara, el lector QR, la instalación como app y el modo sin conexión **solo funcionan con
+HTTPS**. Ponga un proxy inverso delante del puerto 3000, por ejemplo Caddy (certificado
+automático):
+```
+sca.su-empresa.mx {
+    reverse_proxy localhost:3000 {
+        flush_interval -1        # no almacenar en búfer el monitor en vivo (SSE)
+    }
+}
+```
+Con Nginx: `proxy_buffering off;` y `proxy_read_timeout 1h;` en `location /api/live`, y
+reenvíe `Host` y `X-Forwarded-Proto`.
+
+### 4. Primer arranque
+```bash
+docker compose up --build -d
+docker compose --profile tools run --rm \
+  -e ADMIN_USERNAME=admin -e ADMIN_EMAIL=admin@su-empresa.mx -e ADMIN_PASSWORD='Contraseña-Segura-1' \
+  tools npm run db:bootstrap
+```
+`db:bootstrap` (D-054) crea roles, permisos, catálogos base y el primer superadministrador; es
+idempotente. **No ejecute `db:seed` en producción** (borra todo y carga datos ficticios; se
+niega con `NODE_ENV=production`). Después siga el
+[manual de administración](docs/MANUAL_ADMIN.md#1-primeros-pasos-en-una-instalación-nueva).
+
+### 5. Actualizar
+```bash
+git pull
+docker compose up --build -d          # migra al arrancar
+docker compose --profile tools run --rm tools npm run db:bootstrap   # agrega permisos nuevos al superadmin
+```
+Haga un respaldo antes (`bash scripts/respaldo.sh`).
+
+### 6. Varias instancias
+La app es sin estado: puede correr varias réplicas detrás del proxy si usan la misma BD, el
+mismo Redis y evidencias en S3. Las tareas programadas usan un candado en Redis para correr una
+sola vez; con `SCA_SCHEDULER=off` en todas menos una se evita trabajo duplicado. El monitor en
+vivo usa `LISTEN/NOTIFY` de PostgreSQL, así que funciona entre réplicas.
+
+### 7. Salud y bitácoras
+`GET /api/health` (200 = BD disponible) para el monitoreo. Bitácoras: `docker compose logs app`.
+
+## Respaldos
+- **Automático:** el servicio `backup` (D-053) ejecuta `pg_dump` cada
+  `BACKUP_INTERVAL_HOURS` (24) y conserva `BACKUP_KEEP_DAYS` (14) días en el volumen
+  `respaldos`. Ver: `docker compose logs backup`.
+- **Manual inmediato** (BD + evidencias a `./respaldos/`): `bash scripts/respaldo.sh`
+- **Restaurar:** `docker compose stop app` → `bash scripts/restaurar.sh respaldos/sca-….dump`
+  → `docker compose start app`.
+- Copiar los respaldos fuera del servidor:
+  `docker run --rm -v sca_respaldos:/r -v "$PWD":/out alpine cp -r /r /out/respaldos-servidor`
+  y llevar esa carpeta (y la de evidencias) a otro equipo o a almacenamiento externo.
+- **Evidencias:** con `STORAGE_DRIVER=local` están en el volumen `evidencias` (incluidas en
+  `scripts/respaldo.sh`); con S3, active el versionado del bucket.
+- Pruebe una restauración en un equipo aparte al menos cada trimestre.
+
+## API
+Los endpoints HTTP están en [`docs/openapi.yaml`](docs/openapi.yaml) (ábralo en
+https://editor.swagger.io o en cualquier visor OpenAPI). Las pantallas usan Server Actions,
+que no son una API pública.
 
 ## Estructura
-Ver [`CLAUDE.md`](CLAUDE.md#estructura). Los manuales de caseta y de administración,
-la especificación OpenAPI y la guía de despliegue se entregan en la Fase 6.
+Ver [`CLAUDE.md`](CLAUDE.md#estructura).
