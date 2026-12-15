@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { Secret, TOTP } from "otpauth";
 import { DEMO_TOTP_SECRET } from "../../prisma/seed/demo-credentials";
+import { decryptField, isEncrypted } from "../../src/lib/security/field-crypto";
 
 export const PASSWORD = "Demo2026!";
 export const rnd = (n: number) => Math.random().toString(36).slice(2, 2 + n).toUpperCase().padEnd(n, "X");
@@ -134,4 +135,9 @@ export async function visitorEntry(page: Page, opts: { fullName?: string; idNumb
 /** Código vigente del secreto TOTP de demo. */
 export function demoTotp(): string {
   return new TOTP({ issuer: "SCA Control de Accesos", secret: Secret.fromBase32(DEMO_TOTP_SECRET) }).generate();
+}
+
+/** Campo cifrado leído por SQL (SEC-013) → texto plano, para escribirlo en un formulario. */
+export function plain(field: string, value: string): string {
+  return isEncrypted(value) ? decryptField(field, value) : value;
 }

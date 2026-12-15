@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, logout, photo, pickHost, sign, sql, visitorEntry } from "./helpers";
+import { login, logout, photo, pickHost, plain, sign, sql, visitorEntry } from "./helpers";
 
 test.describe("caseta de personas", () => {
   test("visitante completo con cámara, firma y gafete; salida con devolución", async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe("caseta de personas", () => {
     );
     await login(page, "guardia.mxl1");
     await page.goto("/caseta/entrada/externo?tipo=VISITOR");
-    await page.fill("#idNumber", blocked!.idNumber);
+    await page.fill("#idNumber", plain("idNumber", blocked!.idNumber));
     await page.fill("#fullName", blocked!.fullName);
     await page.locator("#fullName").blur();
     await expect(page.locator("text=Lista restringida").first()).toBeVisible();
