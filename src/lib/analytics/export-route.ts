@@ -1,0 +1,38 @@
+import "server-only";
+import { NextResponse, type NextRequest } from "next/server";
+import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
+import { writeAudit } from "@/lib/audit";
+import { formatSiteDateTime } from "@/lib/time";
+import { describeFilter } from "./describe";
+import type { AnalyticsFilter } from "./filters";
+import { analyticsScope } from "./scope";
+
+export const PDF_MAX_ROWS = 5_000;
+
+/** Autenticación, permisos y alcance comunes a las exportaciones. */
+export async function exportContext(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) return { error: NextResponse.json({ error: "No autenticado" }, { status: 401 }) };
+  if (!user.permissions.has("analytics.view") || !user.permissions.has("reports.export")) return { error: NextResponse.json({ error: "Sin permiso" }, { status: 403 }) };
+  const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
+  const format = sp.formato === "pdf" ? "pdf" : "xlsx";
+  const scope = await analyticsScope(user, sp);
+  return { user, sp, format, ...scope } as const;
+}
+
+export async function exportMeta(title: string, user: CurrentUser, filter: AnalyticsFilter, siteIds: string[], sites: { id: string; timezone: string }[]) {
+  const tz = sites.find((s) => s.id === siteIds[0])?.timezone ?? "America/Mexico_City";
+  return { title, filters: await describeFilter(filter, siteIds), generatedAt: formatSiteDateTime(new Date(), tz), generatedBy: user.name };
+}
+
+export async function fileResponse(user: CurrentUser, buf: Buffer, format: "pdf" | "xlsx", base: string, audit: Record<string, unknown>) {
+  await writeAudit({ userId: user.id, action: "EXPORT", entityType: "Analytics", entityId: null, after: { format, ...audit } });
+  const name = `${base}.${format}`;
+  return new NextResponse(new Uint8Array(buf), {
+    headers: {
+      "Content-Type": format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="${name}"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
