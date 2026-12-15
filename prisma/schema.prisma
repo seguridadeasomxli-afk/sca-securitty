@@ -1405,12 +1405,21 @@ model ScheduledReport {
   filters     Json            @default("{}")
   recipients  String[]
   active      Boolean         @default(true)
+  /// Hora local (0–23) de envío, en la zona `timezone`
+  hour        Int             @default(7)
+  timezone    String          @default("America/Mexico_City")
+  nextRunAt   DateTime?       @db.Timestamptz(3)
   lastRunAt   DateTime?       @db.Timestamptz(3)
+  /// OK | ERROR
+  lastStatus  String?
+  lastError   String?
+  deletedAt   DateTime?       @db.Timestamptz(3)
   createdById String
   createdBy   User            @relation(fields: [createdById], references: [id])
   createdAt   DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
 
+  @@index([nextRunAt])
   @@map("scheduled_reports")
 }
 

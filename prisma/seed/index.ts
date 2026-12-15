@@ -11,6 +11,7 @@ import { hashPassword } from "../../src/lib/auth/password";
 import { PERMISSIONS } from "../../src/lib/rbac/permissions";
 import { DEFAULT_ROLES } from "../../src/lib/rbac/roles";
 import { localToUtc, siteHourAndWeekday, siteYmd } from "../../src/lib/time";
+import { computeNextRun } from "../../src/lib/analytics/schedule";
 import { containerCheckDigit } from "../../src/lib/validation/identifiers";
 import {
   CAR_MAKES,
@@ -1465,6 +1466,36 @@ async function main() {
   if (badgeRows.length) await prisma.badge.update({ where: { id: badgeRows[badgeRows.length - 1]!.id }, data: { status: "DAMAGED" } });
   const inYard = yard.filter((y) => y.status === "IN_YARD");
   for (const y of inYard) await prisma.trailer.update({ where: { id: y.trailerId }, data: { yardStatus: "IN_YARD", currentSiteId: y.siteId } });
+
+  // Reportes programados de ejemplo (destinatarios ficticios: los dominios example.* nunca se envían)
+  const mxl = sites.find((s) => s.code === "MXL") ?? sites[0]!;
+  await prisma.scheduledReport.createMany({
+    data: [
+      {
+        name: `Resumen diario ${mxl.name}`,
+        frequency: "DAILY",
+        format: "pdf",
+        hour: 7,
+        timezone: mxl.tz,
+        filters: { sitio: mxl.id },
+        recipients: ["gerencia.seguridad@demo-logistica.example.mx"],
+        nextRunAt: computeNextRun("DAILY", 7, mxl.tz, NOW),
+        createdById: securityManager,
+      },
+      {
+        name: "Semanal corporativo",
+        frequency: "WEEKLY",
+        format: "xlsx",
+        hour: 8,
+        timezone: sites[0]!.tz,
+        filters: {},
+        recipients: ["direccion.operaciones@demo-logistica.example.mx", "auditoria@demo-logistica.example.mx"],
+        nextRunAt: computeNextRun("WEEKLY", 8, sites[0]!.tz, NOW),
+        createdById: securityManager,
+      },
+    ],
+  });
+  console.log("  · reportes programados: 2");
 
   // Bitácora: una entrada que documenta la carga de datos demo
   const auditRow = {

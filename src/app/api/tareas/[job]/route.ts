@@ -1,6 +1,8 @@
 import Redis from "ioredis";
 import { NextResponse, type NextRequest } from "next/server";
 import { dispatchAlerts, runAlertSweeps } from "@/lib/alerts/sweeps";
+import { ensureReportWorker, enqueueReport } from "@/lib/analytics/report-queue";
+import { claimDueReports } from "@/lib/analytics/reports";
 import { isValidTaskToken } from "@/lib/tasks";
 
 export const runtime = "nodejs";
@@ -9,7 +11,17 @@ export const dynamic = "force-dynamic";
 const JOBS: Record<string, { ttlMs: number; run: () => Promise<unknown> }> = {
   avisos: { ttlMs: 9_000, run: () => dispatchAlerts() },
   alertas: { ttlMs: 55_000, run: () => runAlertSweeps() },
+  reportes: { ttlMs: 55_000, run: () => runDueReports() },
 };
+
+/** Reportes programados vencidos → cola de BullMQ (o en línea sin Redis). */
+async function runDueReports() {
+  ensureReportWorker();
+  const claimed = await claimDueReports();
+  for (const c of claimed) await enqueueReport(c.id, c.runAt);
+  if (claimed.length) console.info(`[tareas] reportes programados encolados: ${claimed.length}`);
+  return { reports: claimed.length };
+}
 
 let redis: Redis | null | undefined;
 function lockClient(): Redis | null {

@@ -40,3 +40,23 @@ export function sendMailInBackground(input: MailInput): void {
     console.error("[correo] no se pudo enviar:", err instanceof Error ? err.message : err);
   });
 }
+
+/** Dominios reservados (RFC 2606) de los datos de demostración: nunca se envían. */
+export function isReservedAddress(address: string): boolean {
+  return /@([a-z0-9-]+\.)*example(\.[a-z]+)?$/i.test(address.trim()) || /\.(test|invalid|example)$/i.test(address.trim());
+}
+
+/**
+ * Envío esperado (para trabajos en segundo plano con reintentos): lanza si el servidor SMTP
+ * rechaza el mensaje. Sin SMTP_HOST, o con destinatarios reservados, solo registra en log.
+ */
+export async function sendMail(input: MailInput): Promise<{ sent: boolean }> {
+  const t = getTransporter();
+  const to = input.to.split(",").map((s) => s.trim()).filter((s) => s && !isReservedAddress(s));
+  if (!t || to.length === 0) {
+    console.info(`[correo] (sin envío real) para=${input.to} asunto="${input.subject}" adjuntos=${input.attachments?.length ?? 0}`);
+    return { sent: false };
+  }
+  await t.sendMail({ from: process.env.SMTP_FROM ?? "SCA <no-responder@example.com>", ...input, to: to.join(", ") });
+  return { sent: true };
+}

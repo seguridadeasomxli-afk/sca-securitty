@@ -35,8 +35,13 @@ export class ForbiddenError extends Error {
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth();
   if (!session?.user?.id) return null;
+  return loadUser(session.user.id, session.user.idleMinutes);
+});
+
+/** Usuario activo por id con permisos y alcance vigentes (también para tareas en segundo plano). */
+export async function loadUser(id: string, idleMinutes = 0): Promise<CurrentUser | null> {
   const user = await prisma.user.findFirst({
-    where: { id: session.user.id, active: true, deletedAt: null },
+    where: { id, active: true, deletedAt: null },
     include: {
       role: { include: { permissions: { include: { permission: true } } } },
       sites: true,
@@ -51,13 +56,13 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     username: user.username,
     roleKey: user.role.key,
     roleName: user.role.name,
-    idleMinutes: session.user.idleMinutes,
+    idleMinutes,
     totpEnabled: user.totpEnabled,
     permissions: new Set(user.role.permissions.map((rp) => rp.permission.key as PermissionKey)),
     siteIds: ORG_WIDE_ROLES.has(user.role.key) ? null : user.sites.map((s) => s.siteId),
     checkpointIds: user.checkpoints.map((c) => c.checkpointId),
   };
-});
+}
 
 export function can(user: CurrentUser | null, permission: PermissionKey): boolean {
   return !!user && user.permissions.has(permission);

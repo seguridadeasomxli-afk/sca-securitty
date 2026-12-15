@@ -18,7 +18,9 @@ export async function register() {
   setTimeout(() => {
     setInterval(() => run("avisos"), 10_000).unref();
     setInterval(() => run("alertas"), 60_000).unref();
+    setInterval(() => run("reportes"), 60_000).unref();
     run("alertas");
+    run("reportes");
   }, 15_000).unref();
   console.info("[tareas] programador iniciado");
 }
