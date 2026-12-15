@@ -1,0 +1,148 @@
+# Manual de administración · SCA
+
+Para Superadministrador, Responsable de Seguridad y Supervisores. Cada opción del menú
+aparece solo si el rol tiene el permiso indicado entre paréntesis.
+
+---
+
+## 1. Primeros pasos en una instalación nueva
+
+1. Despliegue el sistema (README › *Despliegue en producción*). **No** cargue el seed de demo
+   en producción.
+2. Cree la estructura base y el primer superadministrador (README › *Primer arranque*):
+   ```bash
+   docker compose run --rm -e ADMIN_USERNAME=admin -e ADMIN_EMAIL=admin@su-empresa.mx \
+     -e ADMIN_PASSWORD='Contraseña-Segura-1' tools npm run db:bootstrap
+   ```
+   Inicie sesión y **active 2FA** en *Mi perfil y seguridad*. (En la demo use `superadmin`.)
+3. Configure, en este orden: **Sitios → Zonas → Andenes → Casetas → Dispositivos → Turnos**
+   (en *Catálogos*), luego **Usuarios**, **Empleados**, **Empresas**, **Gafetes** y
+   **Configuración** (§6).
+
+## 2. Usuarios, roles y permisos
+
+- **Usuarios** (`users.manage`): alta, baja lógica, restablecer contraseña, desbloquear,
+  asignar rol, sitios y casetas. Un oficial solo ve las casetas asignadas.
+- **Roles y permisos** (`roles.manage`): roles por defecto — Superadministrador,
+  Responsable de Seguridad, Supervisor de turno, Oficial de caseta, Anfitrión, Auditor. Puede
+  crear roles nuevos combinando permisos; los cambios aplican en la siguiente petición del
+  usuario.
+- Tras **5 intentos fallidos** la cuenta se bloquea 15 minutos. El cierre por inactividad se
+  define por rol (Oficial de caseta: 15 min; por defecto 30 min).
+- Recomendación: 2FA obligatorio para roles administrativos; un usuario por persona.
+
+## 3. Catálogos (`catalogs.view` / `catalogs.manage`)
+
+Sitios (con zona horaria), zonas internas, andenes, casetas, dispositivos, turnos, empresas,
+documentos con vigencia (SUA, REPSE, seguros…), empleados (importación por Excel con
+plantilla), visitantes/contratistas/proveedores, choferes, vehículos, remolques y contenedores,
+niveles de acceso, inventario de gafetes, tipos de identificación, motivos de visita, tipos de
+movimiento y de operación, y **límites de sobreestancia** por tipo de persona/vehículo.
+
+Las bajas son lógicas: el histórico conserva la referencia.
+
+## 4. Lista restringida (`blacklist.view` / `blacklist.manage`)
+
+Cada entrada tiene persona/identificación/placas, motivo, vigencia y **acción**:
+- **Bloquear**: la caseta niega el acceso y se genera alerta crítica.
+- **Requiere supervisor**: solo pasa con credenciales del supervisor en caseta y justificación.
+
+Toda coincidencia queda en *Alertas* y en la auditoría.
+
+## 5. Operación diaria del supervisor
+
+- **Monitor en vivo** (`monitor.view`): ocupación por tipo, carga en sitio, patio, alertas
+  abiertas, actualizado en tiempo real (SSE). Active el sonido para alertas nuevas.
+- **Alertas** (`alerts.view` / `alerts.manage`): *Atender* (quién y cuándo) → *Resolver* con
+  nota. Las salidas de carga bloqueadas por sellos/inspección se pueden **liberar a distancia**
+  con justificación. Los avisos por correo dependen de *Configuración* y de `SMTP_HOST`.
+- **Evacuación** (`muster.run`): pase de lista simultáneo y PDF.
+- **Registros de acceso** (`records.view`): búsqueda, fotos, firmas, historial de auditoría
+  de cada registro. Los registros capturados sin conexión indican «capturado sin conexión,
+  sincronizado …».
+
+### Alertas de sincronización sin conexión (D-048)
+Si una caseta registró sin internet a alguien que resultó estar en la lista restringida o con
+documento vencido, al sincronizar se crea una alerta **crítica/alta** con la indicación de
+**localizar a la persona**. Si dos tabletas asignaron el mismo gafete sin conexión, el segundo
+registro queda sin gafete y con alerta media: asigne uno nuevo.
+
+## 6. Configuración (`settings.manage`)
+
+| Ajuste | Por defecto | Efecto |
+|---|---|---|
+| Purgar fotos de identificación de visitantes después de (días) | 90 | Retención (§8) |
+| Purgar fotografías de visitantes después de (días) | 365 | Retención (§8) |
+| Conservar registros de acceso (años) | 5 | Después se anonimizan (§8) |
+| Correos para alertas críticas | — | Destinatarios de avisos |
+| Severidad mínima para avisar por correo | Alta | Filtra avisos |
+| Minutos para alertar visitante sin anfitrión confirmado | 30 | Alerta por tiempo |
+| Versión vigente del aviso de privacidad / texto | — | Lo que firma el visitante en caseta |
+
+Cada entrada guarda la versión del aviso que aceptó la persona.
+
+## 7. Enmiendas de registros cerrados (`record.edit.closed`, D-051)
+
+Un registro cerrado **no se edita**: se enmienda con doble control.
+
+1. En *Registros de acceso* abra el registro → tarjeta **Enmiendas** → **Solicitar enmienda**.
+2. Cambie solo lo necesario (hora de entrada/salida, gafete devuelto, empresa, notas) y
+   escriba la justificación.
+3. **Otro usuario** con el mismo permiso la **aprueba** o **rechaza**. Quien la solicita no
+   puede aprobarla.
+4. Al aprobar se verifica que el registro no haya cambiado desde la solicitud, se aplica y
+   queda en auditoría (`AMEND_REQUEST`, `AMEND`, `AMEND_REJECT`) con valores antes/después.
+
+## 8. Privacidad y datos personales (`privacy.manage`, D-049/D-050)
+
+**Retención automática.** Cada hora el sistema:
+- borra las **fotos de identificación** de visitantes con más de *N* días (90);
+- borra las **fotografías** de visitantes con más de *N* días (365);
+- **anonimiza** los registros de acceso con más de *N* años (5).
+
+Las evidencias purgadas siguen listadas como «purgada» (sin archivo). *Privacidad (ARCO)*
+muestra la última purga y permite **Aplicar retención ahora**. Cada purga con cambios queda en
+auditoría (`PURGE`).
+
+**Solicitudes ARCO** (visitantes, contratistas, proveedores, choferes):
+- **Acceso**: busque al titular → **Exportar datos (acceso)** descarga un JSON con sus datos,
+  accesos y evidencias. Queda auditado (`EXPORT`).
+- **Cancelación / oposición**: **Anonimizar** con folio y motivo. Reemplaza nombre,
+  identificación, contacto y fotos; los registros quedan para estadística como «Persona
+  anonimizada». **No se permite** si la persona está dentro del sitio o en la lista restringida
+  vigente.
+- **Rectificación**: desde el catálogo de visitantes (datos actuales) o con una enmienda
+  (registros cerrados).
+- La **bitácora de auditoría no se modifica** nunca (obligación legal de trazabilidad).
+
+## 9. Auditoría (`audit.view`)
+
+Toda creación, cambio, baja, exportación, inicio/cierre de sesión e intento fallido queda con
+usuario, fecha, IP, navegador y dispositivo. Cada entrada está **encadenada con hash** a la
+anterior: **Verificar integridad** recorre la cadena y señala la primera entrada alterada.
+Filtre por usuario, entidad, acción y fechas.
+
+## 10. Analítica y reportes
+
+- **Analítica** (`analytics.view`): filtros por sitio, caseta, fechas, turno, tipo; drill-down
+  hasta el registro; exportación a Excel/PDF (`reports.export`).
+- **Reportes programados** (`reports.schedule`): diario/semanal/mensual por correo en Excel o
+  PDF. Corren con los permisos **actuales** de quien los creó; si lo pierde o se desactiva, el
+  reporte queda en error hasta que otro usuario lo vuelva a crear.
+
+## 11. Tabletas de caseta (PWA)
+
+- Publique el sistema con **HTTPS** (obligatorio para cámara, lector QR y modo sin conexión).
+- En la tableta abra el sistema en Chrome/Edge (Android) o Safari (iPad) → **Instalar
+  aplicación** / **Agregar a pantalla de inicio**. Se abre directo en *Caseta*.
+- Inicie sesión **con conexión** al menos una vez por turno para que la tableta guarde las
+  pantallas de caseta.
+- Cada oficial debe sincronizar sus pendientes **antes** de entregar la tableta (indicador sin
+  pendientes). Los registros de otro usuario se ven en *Pendientes* pero solo él puede
+  enviarlos.
+
+## 12. Respaldos
+
+El servicio `backup` de docker compose respalda la BD cada 24 h y guarda 14 días (volumen
+`respaldos`). Copie esos respaldos y el volumen `evidencias` **fuera del servidor**
+periódicamente y **pruebe una restauración** al menos cada trimestre. Ver README › *Respaldos*.
