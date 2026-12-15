@@ -9,12 +9,13 @@ import { canAccessSite } from "@/lib/rbac/scope";
 import { evidenceUrl } from "@/lib/storage";
 import { ACCESS_STATUS, ALERT_SEVERITY, ALERT_STATUS, ALERT_TYPE, PERSON_TYPE, ZONE_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
+import { Amendments } from "./amendments";
 
 export const dynamic = "force-dynamic";
 
 const KIND_LABEL: Record<string, string> = { PERSON_PHOTO: "Fotografía", ID_PHOTO: "Identificación", SIGNATURE: "Firma" };
 
-export default async function RegistroPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function RegistroPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const user = await requirePagePermission("records.view");
   const { id } = await params;
   const r = await prisma.accessRecord.findFirst({
@@ -37,9 +38,15 @@ export default async function RegistroPage({ params }: { params: Promise<{ id: s
     },
   });
   if (!r || !canAccessSite(user, r.siteId)) notFound();
-  const [evidences, auths] = await Promise.all([
+  const flash = await searchParams;
+  const [evidences, auths, amendments] = await Promise.all([
     prisma.evidence.findMany({ where: { entityType: "AccessRecord", entityId: r.id, purgedAt: null }, orderBy: { createdAt: "asc" } }),
     prisma.exceptionAuthorization.findMany({ where: { entityType: "AccessRecord", entityId: r.id }, include: { grantedBy: true, requestedBy: true } }),
+    prisma.recordAmendment.findMany({
+      where: { entityType: "AccessRecord", entityId: r.id },
+      include: { requestedBy: { select: { name: true } }, reviewedBy: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
   const tz = r.site.timezone;
   const row = (k: string, v: React.ReactNode) => (
@@ -145,6 +152,14 @@ export default async function RegistroPage({ params }: { params: Promise<{ id: s
               </CardContent>
             </Card>
           )}
+          <Amendments
+            record={r}
+            amendments={amendments}
+            tz={tz}
+            userId={user.id}
+            canAmend={user.permissions.has("record.edit.closed")}
+            flash={flash}
+          />
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Historial (auditoría)</CardTitle>

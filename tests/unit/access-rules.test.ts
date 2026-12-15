@@ -134,3 +134,21 @@ describe("escaneo", () => {
     expect(classifyScan(" EMP-1001-ABC123 ")).toEqual({ kind: "code", value: "EMP-1001-ABC123" });
   });
 });
+
+import { diffAmendment } from "@/lib/access/amendment-rules";
+
+describe("enmiendas (D-051)", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  const cur = { entryAt: "2026-12-15T08:00:00.000Z", exitAt: "2026-12-15T10:00:00.000Z", badgeReturned: false, companySnapshot: "ACME", notes: null };
+  it("detecta solo los campos que cambian", () => {
+    const r = diffAmendment(cur, { exitAt: "2026-12-15T11:00:00.000Z", badgeReturned: true, companySnapshot: "ACME", entryAt: "2026-12-15T08:00:00Z" }, now);
+    expect(r.error).toBeNull();
+    expect(Object.keys(r.changes).sort()).toEqual(["badgeReturned", "exitAt"]);
+  });
+  it("rechaza sin cambios, salida antes de entrada o en el futuro", () => {
+    expect(diffAmendment(cur, { companySnapshot: "ACME" }, now).error).toMatch(/No hay cambios/);
+    expect(diffAmendment(cur, { exitAt: "2026-12-15T07:00:00Z" }, now).error).toMatch(/anterior/);
+    expect(diffAmendment(cur, { exitAt: "2026-12-15T13:00:00Z" }, now).error).toMatch(/futuro/);
+    expect(diffAmendment(cur, { exitAt: null }, now).error).toMatch(/conservar/);
+  });
+});

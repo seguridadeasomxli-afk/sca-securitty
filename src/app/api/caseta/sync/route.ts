@@ -5,6 +5,7 @@ import { AccessError, registerEmployeeEntry, registerEmployeeExit, registerExit,
 import { employeeEntrySchema, exitSchema, externalEntrySchema, fieldErrors } from "@/lib/access/schemas";
 import { ForbiddenError } from "@/lib/auth/session";
 import { EvidenceError } from "@/lib/storage";
+import { isSameOrigin } from "@/lib/csrf";
 import { capturedAtError, OFFLINE_KINDS } from "@/lib/offline/rules";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 
@@ -37,6 +38,7 @@ function conflict(error: string, fields?: Record<string, string>) {
  * clientId: reenviar el mismo registro devuelve el resultado original sin duplicar.
  */
 export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) return NextResponse.json({ status: "conflict", error: "Origen no permitido." }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ status: "auth", error: "Inicia sesión para sincronizar." }, { status: 401 });
   const parsed = envelope.safeParse(await req.json().catch(() => null));
