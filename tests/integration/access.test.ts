@@ -137,7 +137,12 @@ describe("caseta: visitantes", () => {
     const first = await registerExternalEntry(guard, input);
     expect(first.status).toBe("needs_supervisor");
     if (first.status !== "needs_supervisor") return;
-    expect((await prisma.alert.findUniqueOrThrow({ where: { id: first.alertId } })).severity).toBe("CRITICAL");
+    const created = await prisma.alert.findUniqueOrThrow({ where: { id: first.alertId } });
+    expect(created.severity).toBe("CRITICAL");
+    // SEC-013: la alerta no copia la identificación completa
+    const det = created.details as { idNumber?: string };
+    expect(det.idNumber).toMatch(/^•+.{4}$/);
+    expect(JSON.stringify(created.details)).not.toContain(restricted.idNumber!);
 
     await expect(
       registerExternalEntry(guard, { ...input, alertId: first.alertId, supervisor: { username: "supervisor.mxl", password: "incorrecta", justification: "Autorizado por gerencia del sitio" } }),

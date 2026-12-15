@@ -10,6 +10,7 @@ import { evidenceUrl } from "@/lib/storage";
 import { ACCESS_STATUS, ALERT_SEVERITY, ALERT_STATUS, ALERT_TYPE, PERSON_TYPE, ZONE_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
 import { Amendments } from "./amendments";
+import { maskTail } from "@/lib/mask";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export default async function RegistroPage({ params, searchParams }: { params: P
             <CardContent className="divide-y">
               {row("Empresa", r.companySnapshot)}
               {r.employee && row("Nº de empleado", r.employee.employeeNumber)}
-              {row("Identificación", r.idType ? `${r.idType.name} ${r.idNumber ?? ""}` : null)}
+              {row("Identificación", r.idType ? `${r.idType.name} ${maskTail(r.idNumber)}` : null)}
               {row("Anfitrión", r.hostEmployee ? `${r.hostEmployee.fullName}${r.hostConfirmedAt ? ` (confirmó ${formatSiteDateTime(r.hostConfirmedAt, tz)})` : " (sin confirmar)"}` : null)}
               {row("Asunto", [r.reason?.name, r.reasonText].filter(Boolean).join(" · ") || null)}
               {row("Autorizó / solicitó", r.authorizedBy)}

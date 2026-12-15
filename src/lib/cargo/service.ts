@@ -16,6 +16,7 @@ import {
   verifySupervisor,
 } from "@/lib/access/service";
 import { storeEvidence } from "@/lib/storage";
+import { encryptCompanions } from "@/lib/security/field-crypto";
 import { formatSiteDate, formatSiteTime } from "@/lib/time";
 import { compareSeals, expectedExitSeals, inspectionOutcome, movementRules, normalizePlate } from "@/lib/vehicles/rules";
 import type { CargoEntryInput, CargoExitInput, DockActionInput, InspectionInput, SealInput } from "./schemas";
@@ -196,7 +197,7 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
   }
 
   // Chofer
-  const profile = await prisma.driverProfile.findUnique({ where: { licenseNumber: input.driver.licenseNumber }, include: { person: true } });
+  const profile = await prisma.driverProfile.findFirst({ where: { licenseNumber: input.driver.licenseNumber }, include: { person: true } });
   const driverPerson = input.driver.personId
     ? await prisma.person.findFirst({ where: { id: input.driver.personId, deletedAt: null } })
     : (profile?.person ?? null);
@@ -347,7 +348,7 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
           bolNumber: input.bolNumber?.trim() || shipment?.bolNumber || null,
           loadedOnEntry: input.loadedOnEntry,
           dockId: denied ? null : (dock?.id ?? null),
-          companions: input.companions as unknown as Prisma.InputJsonValue,
+          companions: encryptCompanions(input.companions) as unknown as Prisma.InputJsonValue,
           status: denied ? "DENIED" : sealMismatch ? "EXIT_BLOCKED" : "OPEN",
           blockedReason,
           entryAt: now,

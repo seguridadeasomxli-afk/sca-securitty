@@ -27,7 +27,9 @@ Ante cualquier duda de seguridad, **llame a su supervisor antes de dejar pasar a
 
 - **Barra de búsqueda / escaneo** (arriba): escanee un gafete, QR de cita, placas, número
   económico, remolque, contenedor o ID de embarque, o escriba un nombre. El sistema le dice
-  qué encontró y qué hacer.
+  qué encontró y qué hacer. Por **número de identificación o licencia** solo encuentra el
+  número **completo** (por protección de datos se guarda cifrado); para buscar por partes use
+  el nombre. En las listas el número se muestra enmascarado (`••••1234`).
 - **Entrada**, **Registrar salida**, **Entrada vehículo**, **Entrada carga**: botones grandes.
 - **Dentro ahora**: quién está en el sitio, con su hora de entrada.
 - **Patio**, **Novedades del turno**, **Entrega de turno**, **Evacuación**, **Pendientes**.

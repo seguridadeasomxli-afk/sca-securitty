@@ -19,6 +19,7 @@
     "db:deploy": "node scripts/db-owner.mjs prisma migrate deploy",
     "db:seed": "node scripts/db-owner.mjs prisma db seed",
     "db:bootstrap": "node scripts/db-owner.mjs tsx prisma/bootstrap.ts",
+    "db:encrypt-fields": "node scripts/db-owner.mjs tsx prisma/encrypt-fields.ts",
     "db:reset": "node scripts/db-owner.mjs prisma migrate reset --force",
     "db:studio": "prisma studio",
     "test:integration": "vitest run --config vitest.integration.config.ts",

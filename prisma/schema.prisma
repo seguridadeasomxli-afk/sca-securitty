@@ -621,7 +621,7 @@ model Employee {
   accessLevelId  String?
   accessLevel    AccessLevel?   @relation(fields: [accessLevelId], references: [id])
   email          String?
-  phone          String?
+  phone          String? /// cifrado por sobre (SEC-013)
   status         EmployeeStatus @default(ACTIVE)
   createdAt      DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
@@ -650,8 +650,9 @@ model Person {
   company          Company?            @relation(fields: [companyId], references: [id])
   idTypeId         String?
   idType           IdentificationType? @relation(fields: [idTypeId], references: [id])
-  idNumber         String?
-  phone            String?
+  idNumber         String? /// cifrado por sobre (SEC-013)
+  idNumberHash     String? /// índice ciego HMAC para búsqueda exacta (D-S06)
+  phone            String? /// cifrado por sobre (SEC-013)
   email            String?
   accessValidFrom  DateTime?           @db.Timestamptz(3)
   accessValidUntil DateTime?           @db.Timestamptz(3)
@@ -669,7 +670,7 @@ model Person {
   accessRecords AccessRecord[]    @relation("AccessPerson")
   cargoAccess   CargoAccess[]
 
-  @@unique([idTypeId, idNumber])
+  @@unique([idTypeId, idNumberHash])
   @@index([fullName])
   @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "persons_fullName_trgm")
   @@index([type])
@@ -679,7 +680,8 @@ model Person {
 model DriverProfile {
   personId         String   @id
   person           Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
-  licenseNumber    String   @unique
+  licenseNumber    String /// cifrado por sobre (SEC-013)
+  licenseNumberHash String? @unique /// índice ciego HMAC (se llena al cifrar)
   licenseType      String // A, B, C, D, E (SCT)
   licenseExpiresAt DateTime @db.Timestamptz(3)
 
@@ -812,7 +814,8 @@ model RestrictedEntry {
   companyId   String?
   company     Company?         @relation(fields: [companyId], references: [id])
   fullName    String?
-  idNumber    String?
+  idNumber    String? /// cifrado por sobre (SEC-013)
+  idNumberHash String? /// índice ciego HMAC
   plate       String?
   rfc         String?
   reason      String
@@ -825,7 +828,7 @@ model RestrictedEntry {
   updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
   deletedAt   DateTime?        @db.Timestamptz(3)
 
-  @@index([idNumber])
+  @@index([idNumberHash])
   @@index([plate])
   @@map("restricted_entries")
 }
@@ -905,7 +908,8 @@ model AccessRecord {
   companySnapshot      String?
   idTypeId             String?
   idType               IdentificationType? @relation(fields: [idTypeId], references: [id])
-  idNumber             String?
+  idNumber             String? /// cifrado por sobre (SEC-013)
+  idNumberHash         String? /// índice ciego HMAC
   hostEmployeeId       String?
   hostEmployee         Employee?           @relation("AccessHost", fields: [hostEmployeeId], references: [id])
   hostConfirmedAt      DateTime?           @db.Timestamptz(3)
@@ -956,6 +960,7 @@ model AccessRecord {
   @@index([cargoAccessId])
   @@index([vehicleAccessId])
   @@index([fullNameSnapshot(ops: raw("gin_trgm_ops"))], type: Gin, map: "access_records_fullNameSnapshot_trgm")
+  @@index([idNumberHash])
   @@map("access_records")
 }
 
@@ -1083,7 +1088,8 @@ model CargoAccess {
   driverPersonId         String?
   driverPerson           Person?       @relation(fields: [driverPersonId], references: [id])
   driverName             String
-  licenseNumber          String
+  licenseNumber          String /// cifrado por sobre (SEC-013)
+  licenseNumberHash      String?
   licenseExpiresAt       DateTime?     @db.Timestamptz(3)
   carrierCompanyId       String?
   carrierCompany         Company?      @relation(fields: [carrierCompanyId], references: [id])
@@ -1147,6 +1153,7 @@ model CargoAccess {
   @@index([siteId, status])
   @@index([tractorPlate, status])
   @@index([siteId, entryAt])
+  @@index([licenseNumberHash])
   @@map("cargo_access")
 }
 

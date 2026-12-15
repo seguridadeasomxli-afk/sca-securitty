@@ -25,6 +25,7 @@ import {
   type RestrictedRow,
 } from "./rules";
 import { clampExitTime } from "@/lib/offline/rules";
+import { maskTail } from "@/lib/mask";
 import type { EmployeeEntryInput, ExitInput, ExternalEntryInput, SupervisorInput } from "./schemas";
 
 export class AccessError extends Error {}
@@ -439,7 +440,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
         type: restrictedHit ? "RESTRICTED_MATCH" : "EXPIRED_DOCUMENT",
         severity: restrictedHit ? "CRITICAL" : "HIGH",
         title: `${restrictedHit ? "Coincidencia con lista restringida" : "Documentos vencidos"}: ${input.fullName}`,
-        details: { fullName: input.fullName, idNumber: input.idNumber, company: companySnapshot, reasons: decision.reasons },
+        details: { fullName: input.fullName, idNumber: maskTail(input.idNumber), company: companySnapshot, reasons: decision.reasons },
       });
       await writeAudit({ userId: user.id, action: "ALERT_CREATED", entityType: "Alert", entityId: a.id, after: { type: a.type, reasons: decision.reasons } }, tx);
       return a;

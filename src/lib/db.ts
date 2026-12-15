@@ -1,11 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { PrismaClient } from "@prisma/client";
+import { fieldEncryptionExtension } from "./security/field-encryption";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-const base =
+// Cifrado de campos sensibles en todas las consultas de la aplicación (SEC-013). El tipo se
+// conserva: la extensión no cambia la forma de los modelos.
+const base: PrismaClient =
   globalForPrisma.prisma ??
-  new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"] });
+  (new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"] }).$extends(
+    fieldEncryptionExtension,
+  ) as unknown as PrismaClient);
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = base;
 

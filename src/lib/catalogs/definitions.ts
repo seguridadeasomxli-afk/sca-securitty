@@ -518,7 +518,7 @@ export const CATALOGS: CatalogDef[] = [
       { path: "fullName", label: "Nombre" },
       { path: "type", label: "Tipo", format: "enum", labels: PERSON_TYPE },
       { path: "company.legalName", label: "Empresa" },
-      { path: "idNumber", label: "Identificación" },
+      { path: "idNumber", label: "Identificación", format: "masked" },
       { path: "accessValidUntil", label: "Vigencia", format: "expiry" },
     ],
     include: { company: { select: { legalName: true } } },
@@ -546,7 +546,7 @@ export const CATALOGS: CatalogDef[] = [
     columns: [
       { path: "fullName", label: "Nombre" },
       { path: "company.legalName", label: "Transportista" },
-      { path: "driver.licenseNumber", label: "Licencia federal" },
+      { path: "driver.licenseNumber", label: "Licencia federal", format: "masked" },
       { path: "driver.licenseType", label: "Tipo" },
       { path: "driver.licenseExpiresAt", label: "Vigencia", format: "expiry" },
     ],
@@ -738,7 +738,7 @@ export const CATALOGS: CatalogDef[] = [
     columns: [
       { path: "targetType", label: "Tipo", format: "enum", labels: RESTRICTED_TARGET },
       { path: "fullName", label: "Nombre" },
-      { path: "idNumber", label: "Identificación" },
+      { path: "idNumber", label: "Identificación", format: "masked" },
       { path: "plate", label: "Placas" },
       { path: "level", label: "Nivel", format: "enum", labels: RESTRICTION_LEVEL },
       { path: "site.name", label: "Sitio" },

@@ -4,6 +4,7 @@ import { CTPAT_POINTS } from "@/lib/ctpat";
 import type { CargoDetail } from "@/lib/cargo/queries";
 import { INSPECTION_PHASE, INSPECTION_RESULT, SEAL_PHASE, SEAL_TYPE, TRAILER_TYPE } from "@/lib/labels";
 import { formatSiteDateTime, formatSiteTime } from "@/lib/time";
+import { maskTail } from "@/lib/mask";
 
 /** Sellos por fase (entrada, carga, salida) con foto y resultado de validación. */
 export function SealsCard({ detail }: { detail: CargoDetail }) {
@@ -114,7 +115,7 @@ export function CargoFacts({ detail }: { detail: CargoDetail }) {
   const companions = (ca.companions as { fullName?: string; name?: string }[] | null) ?? [];
   const rows: [string, string][] = [
     ["Transportista", ca.carrierSnapshot],
-    ["Chofer", `${ca.driverName} · licencia ${ca.licenseNumber}${ca.licenseExpiresAt ? ` (vence ${formatSiteDateTime(ca.licenseExpiresAt, tz).slice(0, 10)})` : ""}`],
+    ["Chofer", `${ca.driverName} · licencia ${maskTail(ca.licenseNumber)}${ca.licenseExpiresAt ? ` (vence ${formatSiteDateTime(ca.licenseExpiresAt, tz).slice(0, 10)})` : ""}`],
     ["Tracto", `${ca.tractorEconomic ?? "—"} · placas ${ca.tractorPlate}`],
     [
       "Remolque de entrada",

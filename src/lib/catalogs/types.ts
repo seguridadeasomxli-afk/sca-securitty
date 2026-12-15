@@ -52,7 +52,7 @@ export interface FieldDef {
   defaultValue?: string | number | boolean | string[];
 }
 
-export type ColumnFormat = "text" | "enum" | "boolean" | "date" | "color" | "expiry" | "enumList";
+export type ColumnFormat = "text" | "enum" | "boolean" | "date" | "color" | "expiry" | "enumList" | "masked";
 
 export interface ColumnDef {
   /** Ruta con puntos: "site.name" */

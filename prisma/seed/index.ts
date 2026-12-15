@@ -12,6 +12,8 @@ import { mfaRequiredForRole } from "../../src/lib/auth/mfa-policy";
 import { encrypt } from "../../src/lib/crypto";
 import { DEMO_GUARD_PIN, DEMO_PASSWORD, DEMO_TOTP_SECRET } from "./demo-credentials";
 import { hashPin } from "../../src/lib/auth/pin";
+import { encryptExistingFields } from "../../src/lib/security/field-migration";
+import { maskTail } from "../../src/lib/mask";
 import { PERMISSIONS } from "../../src/lib/rbac/permissions";
 import { DEFAULT_ROLES } from "../../src/lib/rbac/roles";
 import { localToUtc, siteHourAndWeekday, siteYmd } from "../../src/lib/time";
@@ -1015,7 +1017,7 @@ async function main() {
         });
         alerts.push(
           resolvedAlert(
-            { siteId: s.id, checkpointId: s.pedestrianCp, type: "RESTRICTED_MATCH", severity: "CRITICAL", title: `Lista restringida: ${person.name}`, details: { idNumber: person.idNumber }, accessRecordId: recordId, createdAt: when },
+            { siteId: s.id, checkpointId: s.pedestrianCp, type: "RESTRICTED_MATCH", severity: "CRITICAL", title: `Lista restringida: ${person.name}`, details: { idNumber: maskTail(person.idNumber) }, accessRecordId: recordId, createdAt: when },
             d === 0 ? null : new Date(when.getTime() + rng.int(10, 40) * MIN),
             supervisor,
             "Se negó el acceso y se informó al Responsable de Seguridad.",
@@ -1528,6 +1530,10 @@ async function main() {
     prevHash: null,
   };
   await prisma.auditLog.create({ data: { ...auditRow, before: Prisma.JsonNull, hash: computeAuditHash(auditRow) } });
+
+  // Datos personales sensibles cifrados por sobre + índice ciego (SEC-013)
+  console.log("Cifrando campos sensibles…");
+  await encryptExistingFields(prisma, console.log);
 
   console.log(`\nListo en ${((Date.now() - t0) / 1000).toFixed(1)} s. Contraseña de todos los usuarios demo: ${DEMO_PASSWORD}`);
   console.log("Administradores, seguridad, supervisores y auditor piden código 2FA: npm run demo:codigo");

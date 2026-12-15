@@ -173,7 +173,7 @@ export type CargoFormOptions = Awaited<ReturnType<typeof cargoFormOptions>>;
 export async function driverLookup(licenseRaw: string) {
   const license = normalizePlate(licenseRaw);
   if (license.length < 5) return null;
-  const p = await prisma.driverProfile.findUnique({ where: { licenseNumber: license }, include: { person: { include: { company: true } } } });
+  const p = await prisma.driverProfile.findFirst({ where: { licenseNumber: license }, include: { person: { include: { company: true } } } });
   if (!p || p.person.deletedAt || p.person.anonymizedAt) return null;
   const last = await prisma.cargoAccess.findFirst({ where: { driverPersonId: p.personId, deletedAt: null }, orderBy: { entryAt: "desc" } });
   const photo = last

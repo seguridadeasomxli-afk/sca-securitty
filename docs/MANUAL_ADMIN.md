@@ -136,6 +136,17 @@ auditoría (`PURGE`).
   (registros cerrados).
 - La **bitácora de auditoría no se modifica** nunca (obligación legal de trazabilidad).
 
+**Cifrado de datos personales (SEC-013, D-S16).** Números de identificación, licencias
+federales y teléfonos se guardan **cifrados** en la base de datos y en los respaldos; solo la
+aplicación, con `ENCRYPTION_KEY`, puede leerlos. Consecuencias:
+- La búsqueda por identificación o licencia es **exacta** (número completo; guiones, espacios
+  y mayúsculas no importan). La búsqueda parcial es solo por nombre.
+- En listas y catálogos el número aparece enmascarado (últimos 4); el detalle del registro
+  muestra el valor completo solo a quien tiene permiso de verlo.
+- Al **actualizar** una instalación anterior, `db:bootstrap` cifra los datos existentes
+  automáticamente (también: `npm run db:encrypt-fields`, es seguro repetirlo). Los respaldos
+  hechos **antes** de actualizar siguen en texto plano: elimínelos cuando ya no se necesiten.
+
 ## 9. Auditoría (`audit.view`)
 
 Toda creación, cambio, baja, exportación, inicio/cierre de sesión e intento fallido queda con

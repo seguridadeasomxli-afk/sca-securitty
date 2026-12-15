@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { expiryState, getPath } from "@/lib/catalogs/present";
 import type { ColumnDef } from "@/lib/catalogs/types";
+import { maskTail } from "@/lib/mask";
 
 function ymd(d: Date) {
   // Fechas sin hora se guardan a mediodía UTC (D-018)
@@ -35,6 +36,9 @@ export function CatalogCell({ row, column }: { row: Record<string, unknown>; col
       );
     case "date":
       return <span>{ymd(value as Date)}</span>;
+    case "masked":
+      // SEC-013: en listas solo los últimos 4; el valor completo solo al editar
+      return <span className="font-mono text-xs">{maskTail(String(value))}</span>;
     case "expiry": {
       const d = value as Date;
       const state = expiryState(d);

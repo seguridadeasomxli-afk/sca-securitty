@@ -99,7 +99,7 @@ export default async function RegistrosPage({ searchParams }: { searchParams: Pr
             </option>
           ))}
         </NativeSelect>
-        <Input name="q" defaultValue={sp.q} placeholder="Nombre, empresa, ID o gafete" />
+        <Input name="q" defaultValue={sp.q} placeholder="Nombre, empresa, gafete o ID completo" />
         <Button type="submit">Filtrar</Button>
       </form>
       <Card>

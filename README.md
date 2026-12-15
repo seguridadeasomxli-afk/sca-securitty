@@ -41,7 +41,7 @@ npm run dev            # http://localhost:3000
 Generar secretos:
 ```bash
 openssl rand -base64 32   # AUTH_SECRET
-openssl rand -base64 32   # ENCRYPTION_KEY (32 bytes, cifra los secretos TOTP)
+openssl rand -base64 32   # ENCRYPTION_KEY (32 bytes, cifra secretos TOTP y datos personales)
 ```
 
 ## Stack completo en Docker (demo)
@@ -259,7 +259,9 @@ cp deploy/prod.env.example .env.prod
   `DB_OWNER_PASSWORD` (migraciones y respaldos), `DB_APP_PASSWORD` (la aplicación, mínimo
   privilegio), `DB_READONLY_PASSWORD` (consultas) y `REDIS_PASSWORD`.
 - Guarde `ENCRYPTION_KEY` en un lugar seguro (bóveda): sin ella no se pueden leer los
-  secretos 2FA ni los datos cifrados.
+  secretos 2FA ni los datos personales cifrados (identificaciones, licencias, teléfonos:
+  SEC-013). Al actualizar desde una versión anterior, `db:bootstrap` los cifra en sitio
+  (`npm run db:encrypt-fields`).
 - `SMTP_*` y, opcionalmente, evidencias en S3 (`STORAGE_DRIVER=s3` y `S3_*`).
 
 ### 3. HTTPS

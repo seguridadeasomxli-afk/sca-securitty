@@ -17,6 +17,7 @@ import { hashPassword } from "../src/lib/auth/password";
 import { checkNewPassword } from "../src/lib/auth/password-policy";
 import { computeAuditHash } from "../src/lib/audit-core";
 import { ID_TYPES, VISIT_REASONS } from "./seed/data";
+import { encryptExistingFields } from "../src/lib/security/field-migration";
 
 const prisma = new PrismaClient();
 
@@ -148,6 +149,10 @@ async function main() {
     });
     created.push(`superadministrador «${username}»`);
   }
+
+  // Actualizaciones: cifra los campos sensibles que sigan en texto plano (SEC-013, idempotente)
+  const enc = Object.values(await encryptExistingFields(prisma)).reduce((a, b) => a + b, 0);
+  if (enc) created.push(`${enc} campos sensibles cifrados`);
 
   console.log(created.length ? `Listo. Creado: ${created.join(", ")}.` : "Listo. No había nada que crear.");
 }

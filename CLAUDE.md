@@ -37,6 +37,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Pruebas de seguridad (BD con seed, roles aplicados) | `npm run test:security` |
 | Roles de BD en el volumen de dev | `bash scripts/db-roles.sh` |
 | Producción (compose endurecido) | `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d` |
+| Cifrar en sitio datos personales existentes (idempotente) | `npm run db:encrypt-fields` |
 | Verificar exportación firmada de bitácora | `node scripts/verificar-bitacora.mjs <archivo.json>` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
@@ -132,6 +133,12 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   solo dentro de un corte (`device_outages`). La cola IndexedDB guarda resumen y payload
   cifrados: nunca agregar datos personales en campos en claro de `StoredItem`. Prueba E2E con
   oficial → `login()` ya registra la tableta con el supervisor del sitio.
+- **Datos personales cifrados (D-S16):** identificación, licencia federal y teléfonos se
+  cifran por sobre vía la extensión de Prisma (`src/lib/security/field-encryption.ts`). Campo
+  sensible nuevo → agregarlo a `ENCRYPTED_FIELDS` (+ columna `…Hash` si se busca) y a `TARGETS`
+  de `field-migration.ts`. Nunca leerlos ni filtrarlos con `$queryRaw`/SQL; búsqueda solo
+  exacta (índice ciego). En listas y en `details` de alertas usar `maskTail()`; nunca copiar
+  el valor completo a JSON, alertas, auditoría ni logs.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación

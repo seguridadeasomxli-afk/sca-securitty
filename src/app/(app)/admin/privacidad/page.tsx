@@ -11,6 +11,7 @@ import { PERSON_TYPE } from "@/lib/labels";
 import { getSettings } from "@/lib/settings";
 import { DEFAULT_TIMEZONE, formatSiteDateTime } from "@/lib/time";
 import { anonymizeAction, runRetentionAction } from "./actions";
+import { maskTail } from "@/lib/mask";
 
 export const metadata = { title: "Privacidad (ARCO)" };
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
       <Card className="space-y-4 p-5">
         <h2 className="font-semibold">Solicitudes ARCO</h2>
         <form className="flex gap-2" action="/admin/privacidad">
-          <Input name="q" defaultValue={q} placeholder="Nombre o número de identificación (mínimo 3 caracteres)" aria-label="Buscar titular" />
+          <Input name="q" defaultValue={q} placeholder="Nombre (parcial) o número de identificación completo" aria-label="Buscar titular" />
           <Button type="submit">
             <Search /> Buscar
           </Button>
@@ -80,7 +81,7 @@ export default async function PrivacidadPage({ searchParams }: { searchParams: P
                     {p.fullName} {p.anonymizedAt && <Badge variant="secondary">Anonimizada</Badge>} {p.restricted.length > 0 && <Badge variant="destructive">Lista restringida</Badge>}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {PERSON_TYPE[p.type] ?? p.type} · {p.company?.legalName ?? "Sin empresa"} · {p.idNumber ?? "sin identificación"} · {p._count.accessRecords} acceso(s)
+                    {PERSON_TYPE[p.type] ?? p.type} · {p.company?.legalName ?? "Sin empresa"} · {p.idNumber ? maskTail(p.idNumber) : "sin identificación"} · {p._count.accessRecords} acceso(s)
                     {p.accessRecords[0] && ` · último ${formatSiteDateTime(p.accessRecords[0].entryAt, DEFAULT_TIMEZONE)}`}
                   </p>
                 </div>

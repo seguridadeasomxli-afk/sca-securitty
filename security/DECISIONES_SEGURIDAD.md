@@ -7,7 +7,7 @@ aceptado y el control compensatorio. Las decisiones funcionales generales están
 | ID | Estado | Fecha |
 |---|---|---|
 | D-S01 … D-S06 | Aprobadas por el responsable del sistema | 2026-12-15 |
-| D-S09 … D-S14 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
+| D-S09 … D-S16 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
 
 ## D-S01 — Segundo factor de los guardias
 **Decisión:** el guardia se autentica con usuario + contraseña desde una **tableta registrada
@@ -206,3 +206,38 @@ Implementa D-S01 y D-S03.
   pasa de 15 min, revisado.
 - **Navegadores:** requiere WebCrypto + IndexedDB por HTTPS (o `localhost`). Sin soporte la
   pantalla de registro lo indica.
+
+## D-S16 — Cifrado de campos sensibles, búsqueda por índice ciego y enmascarado (SEC-013)
+Implementa D-S06.
+- **Campos cifrados:** número de identificación (`persons`, `restricted_entries`,
+  `access_records`), licencia federal (`driver_profiles`, `cargo_access`), teléfonos
+  (`persons`, `employees`) y la identificación de acompañantes dentro del JSON
+  `cargo_access.companions`. Lista única en `ENCRYPTED_FIELDS` (`src/lib/security/field-crypto.ts`).
+- **Cifrado por sobre:** cada valor lleva su propia llave de datos (DEK, 256 bits aleatoria)
+  cifrada con AES-256-GCM por la llave maestra `field-kek/v1`; el valor se cifra con la DEK
+  (AES-256-GCM, AAD = nombre del campo, así un valor no se puede mover a otra columna).
+  Formato `ef1:` + base64url. La llave maestra se deriva de `ENCRYPTION_KEY` (HKDF), que
+  vive fuera de la BD y de los respaldos. **Compromiso:** no hay KMS/HSM todavía; el sobre ya
+  está preparado para que la KEK pase a un KMS sin cambiar el formato de los datos (solo se
+  reenvuelven las DEK). Rotación: nueva versión `field-kek/v2` + reenvolver; queda como
+  procedimiento de la ola 3 junto con la rotación de `ENCRYPTION_KEY`.
+- **Transparente para la app:** extensión de Prisma (`src/lib/security/field-encryption.ts`)
+  aplicada al cliente de `src/lib/db.ts`: cifra al escribir (también en escrituras anidadas),
+  descifra al leer a cualquier profundidad y traduce filtros. **Nunca leer estos campos con
+  `$queryRaw`** (llegan cifrados) ni compararlos en SQL.
+- **Búsqueda (D-S06):** columna `…Hash` = HMAC-SHA256(`field-hmac/v1`, valor normalizado:
+  mayúsculas, sin espacios ni guiones). `equals/contains/startsWith` sobre el campo se
+  convierten en coincidencia exacta del índice ciego; la búsqueda parcial solo es por nombre.
+  Filtrar por teléfono lanza error (no tiene índice). La unicidad (tipo + número, licencia)
+  pasó al índice ciego. **Compromiso:** el índice revela igualdad entre registros (dos filas
+  con el mismo número tienen el mismo hash); es inherente a buscar sin descifrar.
+- **Enmascarado:** `maskTail()` (`src/lib/mask.ts`, últimos 4) en listas, catálogos (formato
+  de columna `masked`), detalle de registros, resumen de carga y privacidad. Las alertas ya no
+  copian la identificación completa en `details` (se enmascaran también las existentes con la
+  migración `20261215150100`).
+- **Migración en sitio:** `encryptExistingFields()` (`src/lib/security/field-migration.ts`),
+  idempotente, por lotes, con el rol dueño; corre al final del seed, en `db:bootstrap` y a mano
+  con `npm run db:encrypt-fields`. Suspende `access_records_guard` solo durante su UPDATE.
+- **Riesgo residual:** respaldos anteriores a esta versión siguen teniendo texto plano
+  (rotar/caducar según la política de respaldos, ola 2 SEC-018); la bitácora de auditoría
+  inmutable no contenía estos campos (verificado: 0 filas).
