@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { EvidenceKind } from "@prisma/client";
 import { prisma, type Tx } from "./db";
 
@@ -63,6 +63,36 @@ export async function getObject(key: string): Promise<Uint8Array> {
     return await res.Body!.transformToByteArray();
   }
   return new Uint8Array(await readFile(localPath(key)));
+}
+
+/** Borra el archivo de una evidencia (retención / anonimización). No falla si ya no existe. */
+export async function deleteObject(key: string): Promise<void> {
+  if (driver() === "s3") {
+    await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
+    return;
+  }
+  await rm(localPath(key), { force: true });
+}
+
+/**
+ * Purga evidencias: borra el archivo y conserva la fila (hash, tipo, fecha) con `purgedAt`,
+ * para que la bitácora siga siendo verificable (D-049).
+ */
+export async function purgeEvidences(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const rows = await prisma.evidence.findMany({ where: { id: { in: ids }, purgedAt: null }, select: { id: true, objectKey: true } });
+  let n = 0;
+  for (const r of rows) {
+    try {
+      await deleteObject(r.objectKey);
+    } catch (e) {
+      console.error("[retención] no se pudo borrar", r.objectKey, e instanceof Error ? e.message : e);
+      continue;
+    }
+    await prisma.evidence.update({ where: { id: r.id }, data: { purgedAt: new Date() } });
+    n++;
+  }
+  return n;
 }
 
 // --- Decodificación y validación -------------------------------------------------

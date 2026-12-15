@@ -47,6 +47,7 @@ const ICONS = {
   alerts: AlertTriangle,
   analytics: BarChart3,
   reports: CalendarClock,
+  privacy: ShieldCheck,
 } as const;
 
 interface Props {

@@ -1,0 +1,29 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getCurrentUser } from "@/lib/auth/session";
+import { writeAudit } from "@/lib/audit";
+import { exportPersonData, PrivacyError } from "@/lib/privacy/arco";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/** Exportación de los datos personales de un titular (derecho de acceso ARCO), en JSON. */
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+  if (!user.permissions.has("privacy.manage")) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
+  const { id } = await params;
+  try {
+    const data = await exportPersonData(id);
+    await writeAudit({ userId: user.id, action: "EXPORT", entityType: "Person", entityId: id, after: { kind: "arco", records: data.accesos.length } });
+    return new NextResponse(JSON.stringify(data, null, 2), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Disposition": `attachment; filename="datos-personales-${id}.json"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (e) {
+    if (e instanceof PrivacyError) return NextResponse.json({ error: e.message }, { status: 404 });
+    throw e;
+  }
+}

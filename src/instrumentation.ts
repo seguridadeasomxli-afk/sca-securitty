@@ -19,8 +19,10 @@ export async function register() {
     setInterval(() => run("avisos"), 10_000).unref();
     setInterval(() => run("alertas"), 60_000).unref();
     setInterval(() => run("reportes"), 60_000).unref();
+    setInterval(() => run("retencion"), 60 * 60_000).unref();
     run("alertas");
     run("reportes");
+    run("retencion");
   }, 15_000).unref();
   console.info("[tareas] programador iniciado");
 }
