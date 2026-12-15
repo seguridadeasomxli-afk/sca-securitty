@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { deriveKey } from "./keys";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
@@ -155,10 +156,9 @@ export async function storeEvidence(
 
 // --- URLs firmadas ---------------------------------------------------------------
 
-function signingKey(): string {
-  const k = process.env.AUTH_SECRET;
-  if (!k) throw new Error("AUTH_SECRET no configurado");
-  return k;
+/** Llave propia para firmar URLs de evidencias (derivada, no el AUTH_SECRET directo: SEC-025). */
+function signingKey(): Buffer {
+  return deriveKey("evidence-url/v1");
 }
 
 function sign(id: string, exp: number): string {

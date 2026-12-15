@@ -4,7 +4,16 @@
  * Se desactiva con SCA_SCHEDULER=off (p. ej. en réplicas que no deben ejecutarlas).
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.SCA_SCHEDULER === "off") return;
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  // SEC-002: en producción no se arranca con secretos de ejemplo o débiles
+  const { checkConfig } = await import("./lib/config-check");
+  const issues = checkConfig(process.env);
+  for (const i of issues) console[i.level === "error" ? "error" : "warn"](`[config] ${i.level === "error" ? "ERROR" : "aviso"} ${i.key}: ${i.message}`);
+  if (issues.some((i) => i.level === "error") && process.env.NODE_ENV === "production") {
+    console.error("[config] Configuración insegura: el servidor no arranca. Corrige .env (ver README › Despliegue).");
+    process.exit(1);
+  }
+  if (process.env.SCA_SCHEDULER === "off") return;
   const g = globalThis as unknown as { __scaTasks?: boolean };
   if (g.__scaTasks) return;
   g.__scaTasks = true;

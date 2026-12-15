@@ -20,7 +20,7 @@ export function encrypt(plain: string): string {
 export function decrypt(payload: string): string {
   const [v, iv, tag, data] = payload.split(":");
   if (v !== "v1" || !iv || !tag || !data) throw new Error("Formato de secreto cifrado inválido");
-  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64"));
+  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64"), { authTagLength: 16 }); // SEC-024: rechaza etiquetas truncadas
   decipher.setAuthTag(Buffer.from(tag, "base64"));
   return Buffer.concat([decipher.update(Buffer.from(data, "base64")), decipher.final()]).toString("utf8");
 }
