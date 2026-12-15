@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ConnectionIndicator, OfflineProvider } from "./offline";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavItem } from "./nav";
 
@@ -50,17 +51,27 @@ const ICONS = {
 
 interface Props {
   items: NavItem[];
+  userId: string;
   userName: string;
   roleName: string;
   logout: () => Promise<void>;
   children: React.ReactNode;
 }
 
-export function AppShell({ items, userName, roleName, logout, children }: Props) {
+export function AppShell({
+  items,
+  userId,
+  userName,
+  roleName,
+  logout,
+  children,
+}: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`);
   // El elemento más específico gana (p. ej. lista restringida dentro de catálogos)
   const activeHref = items
     .filter((i) => isActive(i.href))
@@ -68,10 +79,15 @@ export function AppShell({ items, userName, roleName, logout, children }: Props)
   const sections = Array.from(new Set(items.map((i) => i.section)));
 
   const nav = (
-    <nav className="flex flex-1 flex-col gap-6 overflow-y-auto p-4" aria-label="Navegación principal">
+    <nav
+      className="flex flex-1 flex-col gap-6 overflow-y-auto p-4"
+      aria-label="Navegación principal"
+    >
       {sections.map((section) => (
         <div key={section}>
-          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{section}</p>
+          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {section}
+          </p>
           <ul className="space-y-1">
             {items
               .filter((i) => i.section === section)
@@ -86,7 +102,9 @@ export function AppShell({ items, userName, roleName, logout, children }: Props)
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-                        active ? "bg-primary text-primary-foreground" : "hover:bg-accent",
+                        active
+                          ? "bg-primary text-primary-foreground"
+                          : "hover:bg-accent",
                       )}
                     >
                       <Icon className="size-5" />
@@ -102,49 +120,75 @@ export function AppShell({ items, userName, roleName, logout, children }: Props)
   );
 
   return (
-    <div className="flex min-h-screen">
-      {/* Barra lateral (escritorio) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex print:!hidden">
-        <Brand />
-        {nav}
-      </aside>
+    <OfflineProvider userId={userId} userName={userName}>
+      <div className="flex min-h-screen">
+        {/* Barra lateral (escritorio) */}
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex print:!hidden">
+          <Brand />
+          {nav}
+        </aside>
 
-      {/* Cajón (tablet / móvil) */}
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button className="absolute inset-0 bg-black/50" aria-label="Cerrar menú" onClick={() => setOpen(false)} />
-          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col border-r bg-card">
-            <div className="flex items-center justify-between pr-2">
-              <Brand />
-              <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Cerrar menú">
-                <X />
-              </Button>
-            </div>
-            {nav}
-          </aside>
-        </div>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="print:hidden sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="Abrir menú">
-            <Menu />
-          </Button>
-          <div className="flex-1" />
-          <div className="hidden text-right sm:block">
-            <p className="text-sm font-semibold leading-tight">{userName}</p>
-            <p className="text-xs text-muted-foreground">{roleName}</p>
+        {/* Cajón (tablet / móvil) */}
+        {open && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button
+              className="absolute inset-0 bg-black/50"
+              aria-label="Cerrar menú"
+              onClick={() => setOpen(false)}
+            />
+            <aside className="absolute left-0 top-0 flex h-full w-72 flex-col border-r bg-card">
+              <div className="flex items-center justify-between pr-2">
+                <Brand />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setOpen(false)}
+                  aria-label="Cerrar menú"
+                >
+                  <X />
+                </Button>
+              </div>
+              {nav}
+            </aside>
           </div>
-          <ThemeToggle />
-          <form action={logout}>
-            <Button variant="outline" size="sm" type="submit">
-              <LogOut /> <span className="hidden sm:inline">Salir</span>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="print:hidden sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Abrir menú"
+            >
+              <Menu />
             </Button>
-          </form>
-        </header>
-        <main className="flex-1 p-4 md:p-6 print:p-0">{children}</main>
+            <div className="flex-1" />
+            <ConnectionIndicator />
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-semibold leading-tight">{userName}</p>
+              <p className="text-xs text-muted-foreground">{roleName}</p>
+            </div>
+            <ThemeToggle />
+            <form
+              action={logout}
+              onSubmit={() => {
+                // Las páginas guardadas para uso sin conexión no deben quedar para el siguiente usuario
+                navigator.serviceWorker?.controller?.postMessage({
+                  type: "clear-pages",
+                });
+              }}
+            >
+              <Button variant="outline" size="sm" type="submit">
+                <LogOut /> <span className="hidden sm:inline">Salir</span>
+              </Button>
+            </form>
+          </header>
+          <main className="flex-1 p-4 md:p-6 print:p-0">{children}</main>
+        </div>
       </div>
-    </div>
+    </OfflineProvider>
   );
 }
 

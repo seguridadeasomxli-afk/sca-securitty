@@ -73,6 +73,7 @@ export default async function ExitDetailPage({ params }: { params: Promise<{ id:
       <ExitForm
         checkpointId={checkpoint.id}
         recordId={r.id}
+        personName={r.fullNameSnapshot}
         badgeFolio={r.badge?.folio ?? null}
         items={r.items.map((i) => ({ id: i.id, description: i.description, serialNumber: i.serialNumber }))}
         blockedMessage={

@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     await logoutAction("inactividad");
   }
   return (
-    <AppShell items={visibleNav(user.permissions)} userName={user.name} roleName={user.roleName} logout={logout}>
+    <AppShell items={visibleNav(user.permissions)} userId={user.id} userName={user.name} roleName={user.roleName} logout={logout}>
       {children}
       <IdleGuard minutes={user.idleMinutes} onTimeout={idleLogout} />
     </AppShell>

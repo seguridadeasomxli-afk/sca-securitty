@@ -67,6 +67,8 @@ export const externalEntrySchema = z
 export type ExternalEntryInput = z.infer<typeof externalEntrySchema>;
 
 export const exitSchema = z.object({
+  /** UUID del dispositivo (idempotencia de la cola sin conexión) */
+  clientId: z.string().uuid().optional(),
   checkpointId: id,
   recordId: id,
   badgeReturned: z.boolean().nullable(),

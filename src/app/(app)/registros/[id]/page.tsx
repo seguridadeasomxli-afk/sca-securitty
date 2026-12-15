@@ -68,8 +68,16 @@ export default async function RegistroPage({ params }: { params: Promise<{ id: s
               {row("Cita", r.visit ? `Pre-registrada (${formatSiteDateTime(r.visit.scheduledStart, tz)})` : null)}
               {row("Gafete", r.badge ? `${r.badge.folio}${r.badgeReturned === false ? " · NO DEVUELTO" : r.badgeReturned ? " · devuelto" : ""}` : null)}
               {row("Nivel de acceso", r.accessLevel ? `${r.accessLevel.name} · ${r.accessLevel.allowedZoneTypes.map((z) => ZONE_TYPE[z] ?? z).join(", ")}` : null)}
-              {row("Entrada", `${formatSiteDateTime(r.entryAt, tz)} · ${r.entryCheckpoint.name} · ${r.entryUser.name}`)}
-              {row("Salida", r.exitAt ? `${formatSiteDateTime(r.exitAt, tz)} · ${r.exitCheckpoint?.name ?? ""} · ${r.exitUser?.name ?? ""}` : null)}
+              {row(
+                "Entrada",
+                `${formatSiteDateTime(r.entryAt, tz)} · ${r.entryCheckpoint.name} · ${r.entryUser.name}${r.entrySyncedAt ? ` · capturada sin conexión, sincronizada ${formatSiteDateTime(r.entrySyncedAt, tz)}` : ""}`,
+              )}
+              {row(
+                "Salida",
+                r.exitAt
+                  ? `${formatSiteDateTime(r.exitAt, tz)} · ${r.exitCheckpoint?.name ?? ""} · ${r.exitUser?.name ?? ""}${r.exitSyncedAt ? ` · capturada sin conexión, sincronizada ${formatSiteDateTime(r.exitSyncedAt, tz)}` : ""}`
+                  : null,
+              )}
               {r.status !== "DENIED" && row("Permanencia", formatDuration((r.exitAt ?? new Date()).getTime() - r.entryAt.getTime()))}
               {row("Aviso de privacidad", r.privacyAcceptedAt ? `Aceptado ${formatSiteDateTime(r.privacyAcceptedAt, tz)} (versión ${r.privacyNoticeVersion ?? "—"})` : null)}
               {row("Observaciones", r.notes)}

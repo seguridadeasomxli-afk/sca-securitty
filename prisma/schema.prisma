@@ -864,6 +864,11 @@ model Visit {
 model AccessRecord {
   id                   String              @id @default(cuid())
   clientId             String              @unique // UUID generado en el dispositivo (idempotencia offline)
+  /// UUID del dispositivo para la salida (idempotencia de la cola offline, D-048)
+  exitClientId         String?             @unique
+  /// Entrada / salida capturadas sin conexión y sincronizadas después (D-048)
+  entrySyncedAt        DateTime?           @db.Timestamptz(3)
+  exitSyncedAt         DateTime?           @db.Timestamptz(3)
   siteId               String
   site                 Site                @relation(fields: [siteId], references: [id])
   personType           PersonType

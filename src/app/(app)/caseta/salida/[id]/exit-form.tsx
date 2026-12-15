@@ -6,24 +6,28 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useRunOrQueue } from "@/components/app/offline";
 import { exitAction } from "../../actions";
 
 interface Props {
   checkpointId: string;
   recordId: string;
+  personName: string;
   badgeFolio: string | null;
   items: { id: string; description: string; serialNumber: string | null }[];
   /** Mensaje si el registro ya no admite salida (cerrado, de carga...). */
   blockedMessage?: string | null;
 }
 
-export function ExitForm({ checkpointId, recordId, badgeFolio, items, blockedMessage }: Props) {
+export function ExitForm({ checkpointId, recordId, personName, badgeFolio, items, blockedMessage }: Props) {
   const [badgeReturned, setBadgeReturned] = useState<boolean | null>(null);
   const [verified, setVerified] = useState<Set<string>>(new Set());
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ message: string; warnings: string[] } | null>(null);
   const [pending, start] = useTransition();
+  const runOrQueue = useRunOrQueue();
+  const [clientId] = useState(() => crypto.randomUUID());
 
   if (done) {
     return (
@@ -123,7 +127,10 @@ export function ExitForm({ checkpointId, recordId, badgeFolio, items, blockedMes
         onClick={() =>
           start(async () => {
             setError(null);
-            const r = await exitAction({ checkpointId, recordId, badgeReturned: badgeFolio ? badgeReturned : null, verifiedItemIds: [...verified], exitNotes: notes || null });
+            const payload = { clientId, checkpointId, recordId, badgeReturned: badgeFolio ? badgeReturned : null, verifiedItemIds: [...verified], exitNotes: notes || null };
+            const out = await runOrQueue({ kind: "exit", clientId, summary: `Salida de ${personName}`, payload }, () => exitAction(payload));
+            if (out.queued) return setDone({ message: "Salida guardada sin conexión", warnings: [out.message] });
+            const r = out.result;
             if (!r.ok) setError(r.error);
             else setDone({ message: r.message, warnings: r.warnings });
           })

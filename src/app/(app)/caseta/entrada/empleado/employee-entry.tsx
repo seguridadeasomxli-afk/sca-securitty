@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
 import { QrScanner } from "@/components/caseta/qr-scanner";
+import { useRunOrQueue } from "@/components/app/offline";
 import { employeeEntryAction } from "../../actions";
 
 /** Entrada de empleado: escanear (o teclear) y registrar. Con lector USB basta un escaneo. */
@@ -14,13 +15,22 @@ export function EmployeeEntry({ checkpointId }: { checkpointId: string }) {
   const [scan, setScan] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; extra?: string[] } | null>(null);
   const [pending, start] = useTransition();
+  const runOrQueue = useRunOrQueue();
 
   useEffect(() => inputRef.current?.focus(), []);
 
   const register = (value: string) => {
     if (!value.trim()) return;
     start(async () => {
-      const r = await employeeEntryAction({ clientId: crypto.randomUUID(), checkpointId, code: value });
+      const payload = { clientId: crypto.randomUUID(), checkpointId, code: value };
+      const out = await runOrQueue({ kind: "employeeEntry", clientId: payload.clientId, summary: `Entrada de empleado ${value}`, payload }, () => employeeEntryAction(payload));
+      if (out.queued) {
+        setMsg({ ok: true, text: out.message });
+        setCode("");
+        inputRef.current?.focus();
+        return;
+      }
+      const r = out.result;
       if (!r.ok) setMsg({ ok: false, text: r.error });
       else if (r.result.status === "ok") setMsg({ ok: true, text: r.result.message, extra: r.result.warnings });
       else if (r.result.status === "denied") setMsg({ ok: false, text: `Acceso negado: ${r.result.reasons.join("; ")}` });

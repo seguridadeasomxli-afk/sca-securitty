@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 import { PERSON_TYPE, ZONE_TYPE } from "@/lib/labels";
 import type { EntryFormOptions } from "@/lib/access/queries";
 import type { EntryResult } from "@/lib/access/service";
+import { useRunOrQueue } from "@/components/app/offline";
+import { isNetworkError } from "@/lib/offline/queue";
 import { externalEntryAction, lookupPersonAction } from "../../actions";
 
 type ExternalType = "VISITOR" | "CONTRACTOR" | "SUPPLIER";
@@ -85,6 +87,8 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
   const [supervisorNeeded, setSupervisorNeeded] = useState<{ reasons: string[]; alertId: string } | null>(null);
   const [sup, setSup] = useState({ username: "", password: "", totp: "", justification: "" });
   const [result, setResult] = useState<EntryResult | null>(null);
+  const [queuedMsg, setQueuedMsg] = useState<string | null>(null);
+  const runOrQueue = useRunOrQueue();
 
   const badges = useMemo(() => options.badges.filter((b) => BADGE_TYPES[personType].includes(b.type)), [options.badges, personType]);
   const badge = options.badges.find((b) => b.id === badgeId);
@@ -94,7 +98,15 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
   const lookup = () => {
     if (!idTypeId || idNumber.trim().length < 3) return;
     start(async () => {
-      const r = await lookupPersonAction({ checkpointId, personType, idTypeId, idNumber, fullName, companyId });
+      let r: Awaited<ReturnType<typeof lookupPersonAction>>;
+      try {
+        if (!navigator.onLine) throw new TypeError("offline");
+        r = await lookupPersonAction({ checkpointId, personType, idTypeId, idNumber, fullName, companyId });
+      } catch (e) {
+        if (!isNetworkError(e)) throw e;
+        setWarnings(["Sin conexión: la lista restringida y los documentos se revisarán al sincronizar; si hay coincidencia se alertará al supervisor."]);
+        return;
+      }
       if (!r.ok) return;
       setWarnings(r.warnings);
       setBlocked(r.blocked);
@@ -120,7 +132,7 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
     setFormError(null);
     setErrors({});
     start(async () => {
-      const r = await externalEntryAction({
+      const payload = {
         clientId,
         checkpointId,
         personType,
@@ -144,7 +156,14 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
         privacyAccepted: privacy,
         alertId: supervisorNeeded?.alertId ?? null,
         supervisor: withSupervisor ? sup : null,
-      });
+      };
+      const out = await runOrQueue({ kind: "externalEntry", clientId, summary: `Entrada de ${fullName || "persona"}`, payload }, () => externalEntryAction(payload));
+      if (out.queued) {
+        setQueuedMsg(out.message);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      const r = out.result;
       if (!r.ok) {
         setFormError(r.error);
         setErrors(r.fields ?? {});
@@ -160,6 +179,27 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
       router.refresh();
     });
   };
+
+  if (queuedMsg) {
+    return (
+      <Card className="border-2 border-warning">
+        <CardContent className="space-y-4 p-8 text-center" data-testid="queued">
+          <CheckCircle2 className="mx-auto size-16 text-warning" />
+          <p className="text-2xl font-bold">Entrada guardada sin conexión</p>
+          <Alert variant="warning">{queuedMsg}</Alert>
+          <p className="text-sm text-muted-foreground">Entrega el gafete seleccionado. El registro aparecerá en «Dentro ahora» al sincronizar.</p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <a href="/caseta/entrada/externo" className={buttonVariants({ size: "lg" })}>
+              Nueva entrada
+            </a>
+            <a href="/caseta" className={buttonVariants({ size: "lg", variant: "outline" })}>
+              Volver a caseta
+            </a>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (result) {
     const ok = result.status === "ok";

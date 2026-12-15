@@ -59,10 +59,11 @@ export async function employeeEntryAction(input: unknown): Promise<ActionResult<
   }
 }
 
-export async function employeeExitAction(checkpointId: string, code: string): Promise<ActionResult<{ message: string; warnings: string[] }>> {
+export async function employeeExitAction(checkpointId: string, code: string, clientId?: string): Promise<ActionResult<{ message: string; warnings: string[] }>> {
   try {
     const user = await requirePermission("access.exit.create");
-    const r = await registerEmployeeExit(user, checkpointId, code.slice(0, 80));
+    const id = typeof clientId === "string" && /^[0-9a-f-]{36}$/i.test(clientId) ? clientId : undefined;
+    const r = await registerEmployeeExit(user, checkpointId, code.slice(0, 80), { clientId: id });
     revalidatePath("/caseta");
     return { ok: true, message: r.message, warnings: r.warnings };
   } catch (e) {

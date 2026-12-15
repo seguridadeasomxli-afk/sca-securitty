@@ -24,6 +24,7 @@ import {
   type ExpiredItem,
   type RestrictedRow,
 } from "./rules";
+import { clampExitTime } from "@/lib/offline/rules";
 import type { EmployeeEntryInput, ExitInput, ExternalEntryInput, SupervisorInput } from "./schemas";
 
 export class AccessError extends Error {}
@@ -35,6 +36,18 @@ export type EntryResult =
 
 export const OPEN_STATUSES = ["OPEN", "EXIT_BLOCKED"] as const;
 export const TX_OPTIONS = { timeout: 20_000, maxWait: 10_000 } as const;
+
+/** Datos de sincronización de un registro capturado sin conexión (D-048). */
+export interface SyncOptions {
+  /** Hora real de captura en el dispositivo (ya validada con capturedAtError). */
+  capturedAt?: Date;
+}
+
+/** Hora del evento y marca de sincronización (null si se registró en línea). */
+function eventTime(opts: SyncOptions): { at: Date; synced: Date | null } {
+  const now = new Date();
+  return opts.capturedAt ? { at: opts.capturedAt, synced: now } : { at: now, synced: null };
+}
 
 // --- Casetas ---------------------------------------------------------------------
 
@@ -254,9 +267,10 @@ async function notifyHost(recordId: string) {
 
 // --- Entrada de empleado (2 toques) --------------------------------------------------
 
-export async function registerEmployeeEntry(user: CurrentUser, input: EmployeeEntryInput): Promise<EntryResult> {
+export async function registerEmployeeEntry(user: CurrentUser, input: EmployeeEntryInput, opts: SyncOptions = {}): Promise<EntryResult> {
   const prev = await existingByClientId(input.clientId);
   if (prev) return prev;
+  const { at, synced } = eventTime(opts);
   const cp = await resolveCheckpoint(user, input.checkpointId);
   const code = input.code.trim();
   const emp = await prisma.employee.findFirst({
@@ -278,7 +292,8 @@ export async function registerEmployeeEntry(user: CurrentUser, input: EmployeeEn
           employeeId: emp.id,
           fullNameSnapshot: emp.fullName,
           status: "DENIED",
-          entryAt: new Date(),
+          entryAt: at,
+          entrySyncedAt: synced,
           entryCheckpointId: cp.id,
           entryUserId: user.id,
           notes: "Empleado dado de baja",
@@ -330,13 +345,14 @@ export async function registerEmployeeEntry(user: CurrentUser, input: EmployeeEn
           companySnapshot: emp.department ?? null,
           accessLevelId: emp.accessLevelId,
           status: "OPEN",
-          entryAt: new Date(),
+          entryAt: at,
+          entrySyncedAt: synced,
           entryCheckpointId: cp.id,
           entryUserId: user.id,
         },
       });
       await writeAudit(
-        { userId: user.id, action: "ACCESS_ENTRY", entityType: "AccessRecord", entityId: r.id, after: { personType: "EMPLOYEE", employeeNumber: emp.employeeNumber, checkpoint: cp.code } },
+        { userId: user.id, action: "ACCESS_ENTRY", entityType: "AccessRecord", entityId: r.id, after: { personType: "EMPLOYEE", employeeNumber: emp.employeeNumber, checkpoint: cp.code, offline: !!synced } },
         tx,
       );
       return r;
@@ -353,11 +369,11 @@ export async function registerEmployeeEntry(user: CurrentUser, input: EmployeeEn
 
 // --- Entrada de visitante / contratista / proveedor -----------------------------------
 
-export async function registerExternalEntry(user: CurrentUser, input: ExternalEntryInput): Promise<EntryResult> {
+export async function registerExternalEntry(user: CurrentUser, input: ExternalEntryInput, opts: SyncOptions = {}): Promise<EntryResult> {
   const prev = await existingByClientId(input.clientId);
   if (prev) return prev;
   const cp = await resolveCheckpoint(user, input.checkpointId);
-  const now = new Date();
+  const { at: now, synced } = eventTime(opts);
 
   // Cita pre-registrada
   const visit = input.visitId
@@ -365,8 +381,9 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
     : null;
   if (input.visitId) {
     if (!visit) throw new AccessError("La cita no existe o es de otro sitio.");
-    if (visit.status !== "SCHEDULED") throw new AccessError("La cita ya fue utilizada o cancelada.");
+    if (visit.status !== "SCHEDULED" && !synced) throw new AccessError("La cita ya fue utilizada o cancelada.");
   }
+  const useVisit = visit?.status === "SCHEDULED" ? visit : null;
 
   // Persona recurrente: por id o por identificación
   let person = input.personId
@@ -387,7 +404,9 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
     include: { accessLevel: true },
   });
   if (!badge) throw new AccessError("El gafete no existe en este sitio.");
-  if (badge.status !== "AVAILABLE") throw new AccessError(`El gafete ${badge.folio} no está disponible.`);
+  // Sin conexión otra tableta pudo asignar el mismo gafete: la persona ya entró, se registra sin gafete y se avisa
+  const badgeConflict = badge.status !== "AVAILABLE";
+  if (badgeConflict && !synced) throw new AccessError(`El gafete ${badge.folio} no está disponible.`);
 
   const screening = await screenPerson({
     siteId: cp.siteId,
@@ -402,9 +421,11 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
   if (input.supervisor) supervisorId = await verifySupervisor(input.supervisor, cp.siteId, user.id);
   const decision = decideEntry(screening, !!supervisorId);
   const restrictedHit = screening.restricted.length > 0;
+  // Capturado sin conexión: la persona ya está dentro. Se registra y se alerta para localizarla (D-048)
+  const offlineOverride = !!synced && decision.kind !== "allow";
 
   // Necesita supervisor: alerta (una por intento) y se regresa a la caseta
-  if (decision.kind === "needs_supervisor") {
+  if (decision.kind === "needs_supervisor" && !offlineOverride) {
     const alert = await prisma.$transaction(async (tx) => {
       const a = await createAlert(tx, {
         siteId: cp.siteId,
@@ -434,7 +455,8 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
         ? await tx.person.update({ where: { id: person.id }, data: { ...personData, type: person.type === input.personType ? undefined : input.personType } })
         : await tx.person.create({ data: { ...personData, type: input.personType } });
 
-      const denied = decision.kind === "deny";
+      const denied = decision.kind === "deny" && !offlineOverride;
+      const useBadge = !denied && !badgeConflict;
       const r = await tx.accessRecord.create({
         data: {
           clientId: input.clientId,
@@ -447,15 +469,16 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
           idTypeId: input.idTypeId,
           idNumber: personData.idNumber,
           hostEmployeeId: host.id,
-          hostConfirmedAt: visit ? now : null,
+          hostConfirmedAt: useVisit ? now : null,
           reasonId: input.reasonId || null,
           reasonText: input.reasonText?.trim() || null,
           authorizedBy: input.authorizedBy.trim(),
-          badgeId: denied ? null : badge.id,
+          badgeId: useBadge ? badge.id : null,
           accessLevelId: denied ? null : badge.accessLevelId,
-          visitId: visit?.id,
+          visitId: useVisit?.id,
           status: denied ? "DENIED" : "OPEN",
           entryAt: now,
+          entrySyncedAt: synced,
           entryCheckpointId: cp.id,
           entryUserId: user.id,
           privacyAcceptedAt: now,
@@ -487,8 +510,34 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
         return { record: r, denied: true, warnings: [] as string[] };
       }
 
-      await tx.badge.update({ where: { id: badge.id }, data: { status: "ASSIGNED" } });
-      if (visit) await tx.visit.update({ where: { id: visit.id }, data: { status: "ARRIVED", personId: p.id } });
+      if (useBadge) await tx.badge.update({ where: { id: badge.id }, data: { status: "ASSIGNED" } });
+      if (useVisit) await tx.visit.update({ where: { id: useVisit.id }, data: { status: "ARRIVED", personId: p.id } });
+
+      const warnings: string[] = [];
+      if (offlineOverride) {
+        await createAlert(tx, {
+          siteId: cp.siteId,
+          checkpointId: cp.id,
+          type: restrictedHit ? "RESTRICTED_MATCH" : "EXPIRED_DOCUMENT",
+          severity: restrictedHit ? "CRITICAL" : "HIGH",
+          title: `Ingreso sin conexión ${restrictedHit ? "con coincidencia en lista restringida" : "con documentos vencidos"}: localizar a ${personData.fullName}`,
+          details: { reasons: decision.reasons, capturedAt: now.toISOString(), offline: true },
+          accessRecordId: r.id,
+        });
+        warnings.push(`Se sincronizó con ${restrictedHit ? "coincidencia en lista restringida" : "documentos vencidos"}: se generó alerta para el supervisor.`);
+      }
+      if (badgeConflict) {
+        await createAlert(tx, {
+          siteId: cp.siteId,
+          checkpointId: cp.id,
+          type: "BADGE_NOT_RETURNED",
+          severity: "MEDIUM",
+          title: `Gafete ${badge.folio} asignado dos veces sin conexión: ${personData.fullName}`,
+          details: { badge: badge.folio, offline: true },
+          accessRecordId: r.id,
+        });
+        warnings.push(`El gafete ${badge.folio} ya estaba asignado: se registró sin gafete y se generó alerta.`);
+      }
 
       if (supervisorId) {
         const type = restrictedHit ? "RESTRICTED_OVERRIDE" : "EXPIRED_DOCUMENT_OVERRIDE";
@@ -515,7 +564,6 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
         );
       }
 
-      const warnings: string[] = [];
       const hours = cp.site.operatingHours as { start: string; end: string } | null;
       if (isOutsideHours(localHHMM(now, cp.site.timezone), hours)) {
         await createAlert(tx, {
@@ -537,7 +585,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
           action: "ACCESS_ENTRY",
           entityType: "AccessRecord",
           entityId: r.id,
-          after: { personType: input.personType, fullName: personData.fullName, badge: badge.folio, checkpoint: cp.code, visitId: visit?.id ?? null, supervisorId },
+          after: { personType: input.personType, fullName: personData.fullName, badge: useBadge ? badge.folio : null, checkpoint: cp.code, visitId: useVisit?.id ?? null, supervisorId, offline: !!synced },
         },
         tx,
       );
@@ -549,7 +597,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
     return {
       status: "ok",
       recordId: result.record.id,
-      message: `Entrada registrada: ${personData.fullName} · ${PERSON_TYPE[input.personType]} · gafete ${badge.folio}`,
+      message: `Entrada registrada: ${personData.fullName} · ${PERSON_TYPE[input.personType]}${badgeConflict ? "" : ` · gafete ${badge.folio}`}`,
       warnings: result.warnings,
     };
   } catch (e) {
@@ -570,8 +618,12 @@ export interface ExitResult {
   warnings: string[];
 }
 
-export async function registerExit(user: CurrentUser, input: ExitInput): Promise<ExitResult> {
+export async function registerExit(user: CurrentUser, input: ExitInput, opts: SyncOptions = {}): Promise<ExitResult> {
   const cp = await resolveCheckpoint(user, input.checkpointId);
+  if (input.clientId) {
+    const done = await prisma.accessRecord.findUnique({ where: { exitClientId: input.clientId } });
+    if (done) return { recordId: done.id, message: `La salida de ${done.fullNameSnapshot} ya estaba registrada.`, warnings: [] };
+  }
   const rec = await prisma.accessRecord.findFirst({
     where: { id: input.recordId, deletedAt: null },
     include: { badge: true, items: true },
@@ -582,7 +634,8 @@ export async function registerExit(user: CurrentUser, input: ExitInput): Promise
   if (rec.cargoAccessId) throw new AccessError("La salida de choferes se registra con la salida de la unidad de carga.");
   if (rec.badgeId && input.badgeReturned === null) throw new AccessError("Indica si devolvió el gafete.");
 
-  const now = new Date();
+  const t = eventTime(opts);
+  const now = clampExitTime(t.at, rec.entryAt);
   const verified = new Set(input.verifiedItemIds);
   const missingItems = rec.items.filter((i) => !verified.has(i.id));
   const warnings: string[] = [];
@@ -593,6 +646,8 @@ export async function registerExit(user: CurrentUser, input: ExitInput): Promise
       data: {
         status: "CLOSED",
         exitAt: now,
+        exitSyncedAt: t.synced,
+        exitClientId: input.clientId ?? null,
         exitCheckpointId: cp.id,
         exitUserId: user.id,
         badgeReturned: rec.badgeId ? input.badgeReturned : null,
@@ -627,7 +682,7 @@ export async function registerExit(user: CurrentUser, input: ExitInput): Promise
         entityType: "AccessRecord",
         entityId: rec.id,
         before: { status: "OPEN" },
-        after: { status: "CLOSED", checkpoint: cp.code, badgeReturned: input.badgeReturned, missingItems: missingItems.map((i) => i.description) },
+        after: { status: "CLOSED", checkpoint: cp.code, badgeReturned: input.badgeReturned, missingItems: missingItems.map((i) => i.description), offline: !!t.synced },
       },
       tx,
     );
@@ -637,8 +692,12 @@ export async function registerExit(user: CurrentUser, input: ExitInput): Promise
 }
 
 /** Salida rápida de empleado por gafete o número. */
-export async function registerEmployeeExit(user: CurrentUser, checkpointId: string, code: string): Promise<ExitResult> {
+export async function registerEmployeeExit(user: CurrentUser, checkpointId: string, code: string, opts: SyncOptions & { clientId?: string } = {}): Promise<ExitResult> {
   const cp = await resolveCheckpoint(user, checkpointId);
+  if (opts.clientId) {
+    const done = await prisma.accessRecord.findUnique({ where: { exitClientId: opts.clientId } });
+    if (done) return { recordId: done.id, message: `La salida de ${done.fullNameSnapshot} ya estaba registrada.`, warnings: [] };
+  }
   const emp = await prisma.employee.findFirst({
     where: {
       deletedAt: null,
@@ -663,7 +722,7 @@ export async function registerEmployeeExit(user: CurrentUser, checkpointId: stri
     });
     throw new AccessError(`${emp.fullName} no tiene entrada abierta en este sitio. Se generó una alerta para el supervisor.`);
   }
-  return registerExit(user, { checkpointId, recordId: open.id, badgeReturned: null, verifiedItemIds: [], exitNotes: null });
+  return registerExit(user, { checkpointId, recordId: open.id, badgeReturned: null, verifiedItemIds: [], exitNotes: null, clientId: opts.clientId }, opts);
 }
 
 // --- Confirmación del anfitrión ---------------------------------------------------------

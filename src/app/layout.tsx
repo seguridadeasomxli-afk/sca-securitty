@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   title: { default: "SCA · Control de Accesos", template: "%s · SCA" },
   description: "Sistema de vigilancia y control de accesos multi-sitio",
   applicationName: "SCA Control de Accesos",
+  appleWebApp: { capable: true, title: "SCA Caseta", statusBarStyle: "default" },
+  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
