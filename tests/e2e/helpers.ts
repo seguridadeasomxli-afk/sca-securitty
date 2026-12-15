@@ -1,0 +1,80 @@
+import { expect, type Page } from "@playwright/test";
+import { Client } from "pg";
+
+export const PASSWORD = "Demo2026!";
+export const rnd = (n: number) => Math.random().toString(36).slice(2, 2 + n).toUpperCase().padEnd(n, "X");
+
+export async function login(page: Page, user: string) {
+  await page.goto("/login");
+  await page.fill("#username", user);
+  await page.fill("#password", PASSWORD);
+  await page.click("main button[type=submit]");
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await page.waitForLoadState("networkidle");
+  if (await page.locator("text=Elige la caseta").count()) {
+    await page.locator("main button").first().click();
+    await page.waitForLoadState("networkidle");
+  }
+}
+
+export async function logout(page: Page) {
+  await page.click("header form button[type=submit]");
+  await page.waitForURL(/login/);
+}
+
+/** Foto con la cámara simulada de Chromium. */
+export async function photo(page: Page, label: string) {
+  const sec = page.locator("div.space-y-2", { has: page.locator(`p:text-is("${label}")`) }).first();
+  await sec.locator("button", { hasText: "Tomar foto" }).click();
+  await page.waitForTimeout(1000);
+  await sec.locator("button", { hasText: "Capturar" }).click();
+  await expect(sec.locator("img")).toBeVisible();
+}
+
+export async function sign(page: Page) {
+  const box = (await page.locator("canvas[aria-label='Área de firma']").boundingBox())!;
+  await page.mouse.move(box.x + 30, box.y + 100);
+  await page.mouse.down();
+  for (let i = 0; i < 12; i++) await page.mouse.move(box.x + 40 + i * 25, box.y + 60 + (i % 2) * 50, { steps: 3 });
+  await page.mouse.up();
+}
+
+export async function pickHost(page: Page, query: string) {
+  const input = page.getByPlaceholder("Busca al empleado anfitrión");
+  await input.click();
+  await input.fill(query);
+  await page.locator("li[role=option]").first().click();
+}
+
+export const choose = (page: Page, name: string) => page.locator(`main button:text-is("${name}")`).first().click();
+
+/** Consulta directa a la BD de demo (DATABASE_URL) para verificar efectos. */
+export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
+  const url = (process.env.DATABASE_URL ?? "postgresql://sca:sca@localhost:5432/sca").replace(/\?schema=\w+$/, "");
+  const c = new Client({ connectionString: url });
+  await c.connect();
+  try {
+    return (await c.query(text, params)).rows as T[];
+  } finally {
+    await c.end();
+  }
+}
+
+/** Visitante completo (cámara, firma, gafete). Devuelve el nombre registrado. */
+export async function visitorEntry(page: Page, opts: { fullName?: string; idNumber?: string } = {}) {
+  const fullName = opts.fullName ?? `Visitante E2E ${rnd(5)}`;
+  await page.goto("/caseta/entrada/externo?tipo=VISITOR");
+  await page.fill("#idNumber", opts.idNumber ?? `E2E${Date.now()}`);
+  await page.fill("#fullName", fullName);
+  await page.locator("#fullName").blur();
+  await page.getByPlaceholder("Busca la empresa o escribe el nombre").fill("Consultores Demo SC");
+  await pickHost(page, "Brenda");
+  await page.selectOption("#reason", { index: 1 });
+  await page.selectOption("select[aria-label=Gafete]", { index: 1 });
+  await photo(page, "Foto de la persona");
+  await photo(page, "Foto de la identificación");
+  await page.check("input[type=checkbox]");
+  await sign(page);
+  await page.locator("main button[type=submit]", { hasText: "Registrar entrada" }).click();
+  return fullName;
+}
