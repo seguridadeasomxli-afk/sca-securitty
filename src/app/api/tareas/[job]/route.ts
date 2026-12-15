@@ -4,6 +4,7 @@ import { dispatchAlerts, runAlertSweeps } from "@/lib/alerts/sweeps";
 import { ensureReportWorker, enqueueReport } from "@/lib/analytics/report-queue";
 import { claimDueReports } from "@/lib/analytics/reports";
 import { runRetention } from "@/lib/privacy/retention";
+import { verifyAuditChainJob } from "@/lib/security/audit-chain";
 import { isValidTaskToken } from "@/lib/tasks";
 
 export const runtime = "nodejs";
@@ -14,6 +15,7 @@ const JOBS: Record<string, { ttlMs: number; run: () => Promise<unknown> }> = {
   alertas: { ttlMs: 55_000, run: () => runAlertSweeps() },
   reportes: { ttlMs: 55_000, run: () => runDueReports() },
   retencion: { ttlMs: 50 * 60_000, run: () => runRetention() },
+  cadena: { ttlMs: 30 * 60_000, run: () => verifyAuditChainJob() },
 };
 
 /** Reportes programados vencidos → cola de BullMQ (o en línea sin Redis). */

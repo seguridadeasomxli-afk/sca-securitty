@@ -454,35 +454,36 @@ model User {
   updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt         DateTime? @db.Timestamptz(3)
 
-  sites           UserSite[]
-  checkpoints     UserCheckpoint[]
-  notifications   Notification[]
-  auditLogs       AuditLog[]
-  visitsCreated   Visit[]                  @relation("VisitCreatedBy")
-  restrictedAdded RestrictedEntry[]        @relation("RestrictedCreatedBy")
-  accessEntries   AccessRecord[]           @relation("AccessEntryUser")
-  accessExits     AccessRecord[]           @relation("AccessExitUser")
-  vehicleEntries  VehicleAccess[]          @relation("VehicleEntryUser")
-  vehicleExits    VehicleAccess[]          @relation("VehicleExitUser")
-  cargoEntries    CargoAccess[]            @relation("CargoEntryUser")
-  cargoExits      CargoAccess[]            @relation("CargoExitUser")
-  tripDepartures  UtilityTrip[]            @relation("TripDepartureUser")
-  tripReturns     UtilityTrip[]            @relation("TripReturnUser")
-  inspections     Inspection[]
-  sealsRecorded   Seal[]
-  alertsAcked     Alert[]                  @relation("AlertAckBy")
-  alertsResolved  Alert[]                  @relation("AlertResolvedBy")
-  authRequested   ExceptionAuthorization[] @relation("AuthRequestedBy")
-  authGranted     ExceptionAuthorization[] @relation("AuthGrantedBy")
-  amendRequested  RecordAmendment[]        @relation("AmendRequestedBy")
-  amendReviewed   RecordAmendment[]        @relation("AmendReviewedBy")
-  handoversOut    ShiftHandover[]          @relation("HandoverOutgoing")
-  handoversIn     ShiftHandover[]          @relation("HandoverIncoming")
-  logEntries      ShiftLogEntry[]
-  evidences       Evidence[]
-  musterStarted   MusterEvent[]
-  musterChecks    MusterCheck[]
-  reports         ScheduledReport[]
+  sites             UserSite[]
+  checkpoints       UserCheckpoint[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  securityAlertsAck SecurityAlert[]          @relation("SecurityAlertAckBy")
+  visitsCreated     Visit[]                  @relation("VisitCreatedBy")
+  restrictedAdded   RestrictedEntry[]        @relation("RestrictedCreatedBy")
+  accessEntries     AccessRecord[]           @relation("AccessEntryUser")
+  accessExits       AccessRecord[]           @relation("AccessExitUser")
+  vehicleEntries    VehicleAccess[]          @relation("VehicleEntryUser")
+  vehicleExits      VehicleAccess[]          @relation("VehicleExitUser")
+  cargoEntries      CargoAccess[]            @relation("CargoEntryUser")
+  cargoExits        CargoAccess[]            @relation("CargoExitUser")
+  tripDepartures    UtilityTrip[]            @relation("TripDepartureUser")
+  tripReturns       UtilityTrip[]            @relation("TripReturnUser")
+  inspections       Inspection[]
+  sealsRecorded     Seal[]
+  alertsAcked       Alert[]                  @relation("AlertAckBy")
+  alertsResolved    Alert[]                  @relation("AlertResolvedBy")
+  authRequested     ExceptionAuthorization[] @relation("AuthRequestedBy")
+  authGranted       ExceptionAuthorization[] @relation("AuthGrantedBy")
+  amendRequested    RecordAmendment[]        @relation("AmendRequestedBy")
+  amendReviewed     RecordAmendment[]        @relation("AmendReviewedBy")
+  handoversOut      ShiftHandover[]          @relation("HandoverOutgoing")
+  handoversIn       ShiftHandover[]          @relation("HandoverIncoming")
+  logEntries        ShiftLogEntry[]
+  evidences         Evidence[]
+  musterStarted     MusterEvent[]
+  musterChecks      MusterCheck[]
+  reports           ScheduledReport[]
 
   @@map("users")
 }
@@ -1434,4 +1435,41 @@ model SystemSetting {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("system_settings")
+}
+
+// -----------------------------------------------------------------------------
+// Seguridad (fase de ciberseguridad)
+// -----------------------------------------------------------------------------
+
+enum SecurityAlertType {
+  AUDIT_CHAIN_BROKEN
+  BRUTE_FORCE
+  ACCOUNT_LOCKED
+  CROSS_SITE_DENIED
+  MASS_EXPORT
+  PRIVILEGE_CHANGE
+  DEVICE_REVOKED
+  OFFLINE_SYNC_REVIEW
+  CONFIG
+}
+
+/// Alerta de seguridad de la plataforma (no ligada a un sitio). Se avisa por correo a
+/// `alerts.emailRecipients` y se atiende en Auditoría.
+model SecurityAlert {
+  id               String            @id @default(cuid())
+  type             SecurityAlertType
+  severity         AlertSeverity
+  title            String
+  details          Json              @default("{}")
+  /// Llave de deduplicación: no se repite una alerta abierta con la misma llave
+  dedupeKey        String?
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  acknowledgedAt   DateTime?         @db.Timestamptz(3)
+  acknowledgedById String?
+  acknowledgedBy   User?             @relation("SecurityAlertAckBy", fields: [acknowledgedById], references: [id])
+  notifiedAt       DateTime?         @db.Timestamptz(3)
+
+  @@index([acknowledgedAt, createdAt])
+  @@index([dedupeKey])
+  @@map("security_alerts")
 }

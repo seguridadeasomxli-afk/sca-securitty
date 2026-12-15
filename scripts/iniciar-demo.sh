@@ -25,6 +25,15 @@ echo "Node.js $(node -v) OK"
 paso "2/6 Creando archivo de configuración (.env)"
 if [ -f .env ]; then
   echo ".env ya existe; lo conservo."
+  # Fase de seguridad: la aplicación usa el rol sca_app y las migraciones el dueño (sca).
+  if ! grep -q '^MIGRATE_DATABASE_URL=' .env; then
+    node -e '
+      const fs=require("fs"); let s=fs.readFileSync(".env","utf8");
+      s=s.replace(/^DATABASE_URL=.*$/m,
+        "DATABASE_URL=\"postgresql://sca_app:sca_app_dev@localhost:5432/sca?schema=public\"\nMIGRATE_DATABASE_URL=\"postgresql://sca:sca@localhost:5432/sca?schema=public\"");
+      fs.writeFileSync(".env",s);'
+    echo ".env actualizado: la aplicación ahora entra con el rol sca_app (mínimo privilegio)."
+  fi
 else
   secreto() { node -e 'console.log(require("crypto").randomBytes(32).toString("base64"))'; }
   AUTH=$(secreto); ENC=$(secreto)
@@ -42,6 +51,7 @@ if [ "${SKIP_DOCKER:-0}" != "1" ]; then
     printf "."; sleep 2
   done
   docker compose exec -T postgres pg_isready -U sca -d sca >/dev/null 2>&1 || falla "La base de datos no respondió. Revisa Docker Desktop."
+  bash scripts/db-roles.sh || falla "No se pudieron crear los roles de base de datos."
 fi
 
 paso "4/6 Instalando dependencias (puede tardar unos minutos)"
@@ -52,8 +62,9 @@ npm ci --no-audit --no-fund || npm install --no-audit --no-fund --no-save
 npx prisma generate
 
 paso "5/6 Creando tablas y cargando 90 días de datos de demo"
-npx prisma migrate deploy
+npm run db:deploy
 npm run db:seed
+if [ "${SKIP_DOCKER:-0}" != "1" ]; then bash scripts/db-roles.sh >/dev/null; fi  # permisos sobre tablas nuevas
 
 if [ "${NO_START:-0}" = "1" ]; then exit 0; fi
 paso "6/6 Arrancando el sistema"

@@ -1,0 +1,82 @@
+# Decisiones de seguridad (D-Sxx)
+
+Compromisos operativos tomados durante la fase de seguridad. Cada decisión indica el riesgo
+aceptado y el control compensatorio. Las decisiones funcionales generales están en
+`docs/DECISIONES.md` (D-xxx).
+
+| ID | Estado | Fecha |
+|---|---|---|
+| D-S01 … D-S06 | Aprobadas por el responsable del sistema | 2026-12-15 |
+| D-S09 … D-S11 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
+
+## D-S01 — Segundo factor de los guardias
+**Decisión:** el guardia se autentica con usuario + contraseña desde una **tableta registrada
+y aprobada por un supervisor** (llave de dispositivo no exportable) + **PIN personal de 6
+dígitos**. No se exige teléfono personal en caseta. TOTP queda opcional para guardias y es
+obligatorio (TOTP o WebAuthn) para los demás roles.
+**Riesgo aceptado:** un guardia con la contraseña de otro y acceso físico a una tableta
+aprobada necesita además el PIN. **Compensación:** PIN con límite de intentos, la tableta es
+revocable al instante y los inicios de sesión quedan auditados con el dispositivo.
+
+## D-S02 — Inactividad y expiración absoluta
+Caseta 15 min, administración 30 min, expiración absoluta 12 h (duración del turno), sin
+renovación por uso.
+
+## D-S03 — Horas capturadas sin conexión
+Se conservan las horas del dispositivo con tope de 72 h, **solo** desde un dispositivo
+registrado y solo para operaciones encoladas durante un corte real. Si el desfase con la hora
+de recepción supera 15 min se genera una alerta de revisión para el supervisor.
+
+## D-S04 — Actualizaciones mayores de dependencias
+Se ejecutan en esta fase (Next 16, Prisma 7, zod 4, vitest 4/5, nodemailer). Si alguna rompe
+funcionalidad sin solución en el plazo, se documenta un VEX con justificación y fecha de cierre.
+
+## D-S05 — Antimalware
+ClamAV es un servicio **opcional** del compose de producción (~1 GB de RAM). Sin él, la
+reencodificación de imágenes (que descarta cualquier carga útil y los metadatos EXIF/GPS) es el
+control compensatorio.
+
+## D-S06 — Búsqueda por número de identificación
+Tras cifrar el campo solo hay coincidencia exacta mediante un HMAC con llave dedicada. La
+búsqueda parcial queda disponible por nombre.
+
+## D-S09 — Roles de base de datos de mínimo privilegio (SEC-003, SEC-020)
+- `sca_owner` (prod) / `sca` (dev): dueño del esquema; solo lo usan migraciones, bootstrap,
+  seed y respaldos (`MIGRATE_DATABASE_URL`, vía `scripts/db-owner.mjs`).
+- `sca_app`: lo usa la aplicación (`DATABASE_URL`). `NOSUPERUSER NOBYPASSRLS`, sin `CREATE` en
+  el esquema, sin `TRUNCATE`, sin `UPDATE/DELETE` en `audit_logs`, sellos, inspecciones,
+  autorizaciones de excepción; sin acceso a `_prisma_migrations`.
+- `sca_readonly`: consultas de soporte/BI; sin acceso a `users` ni `system_settings`.
+- El superusuario de PostgreSQL (`postgres`) solo existe dentro de la red interna y no lo usa
+  ningún proceso de la aplicación.
+- Defensa en profundidad: triggers de inmutabilidad (fila y `TRUNCATE`) incluso para el dueño;
+  solo un superusuario puede desactivarlos. El seed de demo los desactiva temporalmente al
+  vaciar tablas (nunca se ejecuta en producción: allí se usa `db:bootstrap`).
+- **Riesgo aceptado:** un superusuario de PostgreSQL puede alterar la bitácora. **Compensación:**
+  verificación horaria de la cadena (alerta crítica `AUDIT_CHAIN_BROKEN`) y exportación firmada
+  (Ed25519) que permite demostrar a un auditor el contenido en una fecha.
+
+## D-S10 — RLS por sitio
+- Política `site_scope` con `FORCE ROW LEVEL SECURITY` en registros de acceso, vehículos,
+  carga, utilitarios, alertas, visitas, patio, evacuaciones y autorizaciones de excepción.
+- La variable de sesión `sca.site_ids` se fija por transacción (`withSiteScope()` en
+  `src/lib/db.ts`). **Sin variable la política es permisiva**: así siguen funcionando los
+  trabajos del sistema (retención, barridos de alertas, reportes) y las rutas que ya filtran
+  con `scopedSiteIds()`. RLS es la segunda barrera en consultas de registros, analítica,
+  exportaciones y monitor; la primera sigue siendo el filtro de la aplicación.
+- Una lista vacía de sitios se traduce a `"-"` y no ve ningún renglón.
+- **Riesgo aceptado:** una ruta nueva que no use `withSiteScope()` depende solo del filtro de
+  la aplicación. **Compensación:** regla obligatoria en `CLAUDE.md` y pruebas en
+  `tests/security/db-integrity.test.ts`.
+
+## D-S11 — Validación de configuración y separación de llaves (SEC-002, SEC-025)
+- `src/lib/config-check.ts` se ejecuta al iniciar (`instrumentation.ts`). En producción el
+  proceso termina si `AUTH_SECRET` o `ENCRYPTION_KEY` faltan, son débiles o son valores de
+  ejemplo conocidos. Con `SCA_DEPLOYMENT=production` además exige contraseñas de BD no
+  triviales, `DATABASE_URL ≠ MIGRATE_DATABASE_URL`, URLs `https` y Redis con contraseña.
+- Llaves por propósito derivadas con HKDF-SHA256 (`src/lib/keys.ts`): `AUTH_SECRET` firma
+  solo el JWT; URLs de evidencias y token de tareas usan llaves derivadas. `ENCRYPTION_KEY` es
+  la llave maestra para cifrado de campos, HMAC de búsqueda, PIN de dispositivo y firma de
+  bitácora.
+- Rotación: ver `security/` (procedimiento en la ola 2). Cambiar `AUTH_SECRET` cierra todas
+  las sesiones; cambiar `ENCRYPTION_KEY` requiere recifrar (envoltura de llaves, ola 1.8).

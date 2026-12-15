@@ -1,3 +1,4 @@
+import { withSiteScope } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { User } from "lucide-react";
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function CargoRecordPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePagePermission("records.view");
   const { id } = await params;
-  const detail = await cargoDetail(id);
+  const detail = await withSiteScope(user.siteIds, () => cargoDetail(id));
   if (!detail || !canAccessSite(user, detail.ca.siteId)) notFound();
   const { ca } = detail;
   const tz = ca.site.timezone;

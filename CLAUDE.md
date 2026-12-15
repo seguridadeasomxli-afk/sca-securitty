@@ -33,6 +33,10 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Pruebas E2E (Playwright, build de prod + BD con seed) | `npm run build && npm run test:e2e` |
 | Arranque de producción (roles, catálogos base, 1er admin) | `npm run db:bootstrap` |
 | Respaldo / restauración (Docker) | `bash scripts/respaldo.sh` · `bash scripts/restaurar.sh <archivo>` |
+| Pruebas de seguridad (BD con seed, roles aplicados) | `npm run test:security` |
+| Roles de BD en el volumen de dev | `bash scripts/db-roles.sh` |
+| Producción (compose endurecido) | `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d` |
+| Verificar exportación firmada de bitácora | `node scripts/verificar-bitacora.mjs <archivo.json>` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
 
@@ -96,6 +100,28 @@ public/            sw.js (service worker), offline.html, icons/ (PWA); manifest 
 scripts/           iniciar-demo.sh, respaldo*.sh, restaurar.sh
 docs/              ERD, DECISIONES, MANUAL_CASETA, MANUAL_ADMIN, openapi.yaml
 ```
+
+## Reglas de seguridad obligatorias
+Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx, evidencias).
+- **BD:** la app usa `sca_app` (`DATABASE_URL`); migraciones, seed y bootstrap usan el dueño
+  (`MIGRATE_DATABASE_URL`) vía `scripts/db-owner.mjs`. Nunca dar a `sca_app` DDL, `TRUNCATE`,
+  `BYPASSRLS` ni `UPDATE/DELETE` en `audit_logs`. Tabla nueva inmutable → trigger
+  `sca_immutable_row` + REVOKE en `prisma/sql/roles.sql` y en la migración.
+- **RLS:** tabla nueva con `siteId` y datos operativos → política `site_scope` + `FORCE RLS`.
+  Consultas de lectura por sitio (listados, detalle, analítica, exportaciones) van dentro de
+  `withSiteScope(scopedSiteIds(user), …)` además del filtro de la aplicación (D-S10).
+- **Registros cerrados:** el trigger `access_records_guard` solo permite confirmación del
+  anfitrión, anonimización y enmiendas aprobadas (fijar `sca.amendment_id` en la tx).
+- **Secretos:** nunca valores por defecto ni en el repo; toda variable nueva sensible se valida
+  en `src/lib/config-check.ts`. Cada uso criptográfico nuevo deriva su llave con
+  `deriveKey("<propósito>/v1")` (`src/lib/keys.ts`); no reutilizar `AUTH_SECRET`.
+- **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
+  `authTagLength: 16`.
+- **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación
+  masiva, dispositivo revocado): `raiseSecurityAlert()` (`src/lib/security/alerts.ts`).
+- **Cada corrección** lleva prueba de regresión y prueba de que el ataque falla
+  (`tests/security/`); commit `security: SEC-xxx …`; actualizar `security/REPORTE_HALLAZGOS.md`.
+- Producción solo con `docker-compose.prod.yml`: sin puertos de BD/Redis publicados.
 
 ## Convenciones
 - **Idioma:** UI en español (México); código, tablas, variables y commits en inglés.

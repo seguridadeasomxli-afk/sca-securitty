@@ -1,3 +1,4 @@
+# DESARROLLO / DEMO. Puertos solo en 127.0.0.1 (SEC-001). Producción: docker-compose.prod.yml
 name: sca
 
 services:
@@ -7,8 +8,13 @@ services:
       POSTGRES_USER: sca
       POSTGRES_PASSWORD: sca
       POSTGRES_DB: sca
-    ports: ["5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data]
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-sca_app_dev}
+      DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:-sca_ro_dev}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./prisma/sql:/sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sca -d sca"]
       interval: 5s
@@ -18,7 +24,7 @@ services:
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
     volumes: [redisdata:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -29,10 +35,11 @@ services:
     build: { context: ., target: runner }
     env_file: [.env]
     environment:
-      DATABASE_URL: postgresql://sca:sca@postgres:5432/sca?schema=public
+      DATABASE_URL: postgresql://sca_app:${DB_APP_PASSWORD:-sca_app_dev}@postgres:5432/sca?schema=public
+      MIGRATE_DATABASE_URL: postgresql://sca:sca@postgres:5432/sca?schema=public
       REDIS_URL: redis://redis:6379
       STORAGE_LOCAL_DIR: /app/storage
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:3000:3000"]
     volumes: [evidencias:/app/storage]
     depends_on:
       postgres: { condition: service_healthy }

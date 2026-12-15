@@ -1,3 +1,4 @@
+import { withSiteScope } from "@/lib/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { monitorSnapshot } from "@/lib/monitor/queries";
@@ -13,5 +14,5 @@ export async function GET(req: NextRequest) {
   if (!user.permissions.has("monitor.view")) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
   const { selected } = await monitorSites(user, req.nextUrl.searchParams.get("sitio"));
   if (!selected.length) return NextResponse.json({ error: "Sin sitios" }, { status: 404 });
-  return NextResponse.json(await monitorSnapshot(selected), { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(await withSiteScope(user.siteIds, () => monitorSnapshot(selected)), { headers: { "Cache-Control": "no-store" } });
 }

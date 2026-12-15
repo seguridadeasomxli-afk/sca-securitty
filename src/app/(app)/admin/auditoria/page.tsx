@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Filter, ShieldCheck, ShieldX } from "lucide-react";
+import { FileSignature, Filter, ShieldCheck, ShieldX } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { verifyAuditChain } from "@/lib/audit";
+import { acknowledgeSecurityAlertAction } from "./actions";
 import { requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { AUDIT_ACTION, label } from "@/lib/labels";
@@ -24,7 +25,7 @@ type Search = { usuario?: string; accion?: string; entidad?: string; desde?: str
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requirePagePermission("audit.view");
+  const user = await requirePagePermission("audit.view");
   const sp = await searchParams;
   const page = Math.max(Number(sp.page) || 1, 1);
   const pageSize = 50;
@@ -39,6 +40,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       : {}),
     ...(at.gte || at.lt ? { at } : {}),
   };
+  const [securityAlerts, chainCheckpoint] = await Promise.all([
+    prisma.securityAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 20 }),
+    prisma.systemSetting.findUnique({ where: { key: "audit.chainCheckpoint" } }),
+  ]);
+  const checkpoint = chainCheckpoint?.value as { id: string; fullAt: string | null } | undefined;
   const [rows, total, entities, verification] = await Promise.all([
     prisma.auditLog.findMany({
       where,
@@ -74,6 +80,50 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <ShieldX /> Integridad comprometida a partir del registro #{verification.brokenAtId}. Escala de inmediato al Responsable de Seguridad.
           </Alert>
         ))}
+      <Card className="mb-4 space-y-3 p-4" id="alertas-seguridad">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Alertas de seguridad</h2>
+          <span className="text-xs text-muted-foreground">
+            Verificación automática de la cadena cada hora
+            {checkpoint ? ` · verificada hasta el registro #${checkpoint.id}` : ""}
+            {checkpoint?.fullAt ? ` · completa: ${formatSiteDateTime(new Date(checkpoint.fullAt), DEFAULT_TIMEZONE)}` : ""}
+          </span>
+        </div>
+        {securityAlerts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Sin alertas de seguridad abiertas.</p>
+        ) : (
+          <ul className="divide-y" data-testid="security-alerts">
+            {securityAlerts.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <Badge variant={a.severity === "CRITICAL" ? "destructive" : "warning"}>{a.severity}</Badge> {a.title}{" "}
+                  <span className="text-muted-foreground">· {formatSiteDateTime(a.createdAt, DEFAULT_TIMEZONE)}</span>
+                </span>
+                {user.permissions.has("alerts.manage") && (
+                  <form action={acknowledgeSecurityAlertAction}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <Button type="submit" size="sm" variant="outline">Atendida</Button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <form action="/api/auditoria/exportar" className="flex flex-wrap items-end gap-2 border-t pt-3">
+          <div className="space-y-1">
+            <Label htmlFor="exp-desde">Exportar bitácora firmada desde</Label>
+            <Input id="exp-desde" name="desde" type="date" required />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="exp-hasta">hasta</Label>
+            <Input id="exp-hasta" name="hasta" type="date" required />
+          </div>
+          <Button type="submit" variant="outline">
+            <FileSignature /> Descargar (firmada Ed25519)
+          </Button>
+          <p className="w-full text-xs text-muted-foreground">El auditor la verifica sin acceso al sistema con <code>node scripts/verificar-bitacora.mjs archivo.json</code>.</p>
+        </form>
+      </Card>
       <Card className="mb-4 p-4">
         <form className="grid gap-3 md:grid-cols-6 md:items-end">
           <div className="space-y-1">

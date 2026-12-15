@@ -21,8 +21,9 @@ async function inRollback(fn: (tx: Parameters<Parameters<PrismaClient["$transact
 describe("garantías de la base de datos", () => {
   it("la bitácora de auditoría rechaza UPDATE y DELETE", async () => {
     const row = await prisma.auditLog.findFirstOrThrow();
-    await expect(prisma.$executeRaw`UPDATE audit_logs SET action = 'X' WHERE id = ${row.id}`).rejects.toThrow(/solo inserción/);
-    await expect(prisma.$executeRaw`DELETE FROM audit_logs WHERE id = ${row.id}`).rejects.toThrow(/solo inserción/);
+    // Con el rol sca_app lo niega el permiso; con el dueño, el trigger (ambas capas, SEC-003)
+    await expect(prisma.$executeRaw`UPDATE audit_logs SET action = 'X' WHERE id = ${row.id}`).rejects.toThrow(/solo inserción|permission denied/);
+    await expect(prisma.$executeRaw`DELETE FROM audit_logs WHERE id = ${row.id}`).rejects.toThrow(/solo inserción|permission denied/);
   });
 
   it("el hash de la bitácora coincide con su contenido", async () => {

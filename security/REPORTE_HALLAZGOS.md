@@ -1,0 +1,35 @@
+# Reporte de hallazgos — estado de remediación
+
+Fuente de los hallazgos: `security/00_LINEA_BASE.md`. Este archivo se actualiza con cada
+commit `security: SEC-xxx`. Estados: **Abierto**, **En curso**, **Corregido** (control +
+prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
+
+| ID | Severidad | Estado | Control / commit | Prueba automatizada |
+|---|---|---|---|---|
+| SEC-001 | Crítica | Corregido | `docker-compose.prod.yml`: red `data` interna, solo Caddy publica 80/443, Redis con contraseña, Postgres con SCRAM y superusuario separado; compose de desarrollo solo en `127.0.0.1` | `docker compose config` (evidencia), `config-check` exige secretos |
+| SEC-002 | Alta | Corregido | `src/lib/config-check.ts` + `instrumentation.ts` (el proceso termina en producción) | `tests/unit/config-check.test.ts` |
+| SEC-003 | Media (P1) | Corregido | Triggers de inmutabilidad y `TRUNCATE`, rol `sca_app` sin privilegios, verificación horaria de la cadena, exportación firmada Ed25519 + `scripts/verificar-bitacora.mjs` | `tests/security/db-integrity.test.ts` |
+| SEC-004 | Alta | Abierto | Ola 1.9 | — |
+| SEC-005 | Media (P1) | Abierto | Ola 1.7 | — |
+| SEC-006 | Media | Abierto | Ola 1.6 | — |
+| SEC-007 | Alta | Abierto | Ola 1.5 | — |
+| SEC-008 | Media | Abierto | Ola 1.4 | — |
+| SEC-009 | Media | Abierto | Ola 1.4 | — |
+| SEC-010 | Media | Abierto | Ola 1.4 | — |
+| SEC-011 | Info | Abierto | Ola 3 | — |
+| SEC-012 | Media | Abierto | Ola 2 | — |
+| SEC-013 | Media (P1) | Abierto | Ola 1.8 | — |
+| SEC-014 | Baja | Abierto | Ola 2 | — |
+| SEC-015 | Baja | Abierto | Ola 1.6 | — |
+| SEC-016 | Baja | Abierto | Ola 2 | — |
+| SEC-017 | Baja | En curso | `read_only`, `cap_drop: ALL`, `no-new-privileges`, `HEALTHCHECK` (ola 1.1); digest, escaneo, SBOM y firma en ola 2 | — |
+| SEC-018 | Media | Abierto | Ola 2 | — |
+| SEC-019 | Media | Abierto | Ola 2 | — |
+| SEC-020 | Media (P1) | Corregido | Roles `sca_owner`/`sca_app`/`sca_readonly` (`prisma/sql/roles.sql`, `deploy/postgres-init/`), RLS por sitio (`withSiteScope`). TLS a BD y pgaudit: ola 2 | `tests/security/db-integrity.test.ts` |
+| SEC-021 | Media | Abierto | Ola 2 | — |
+| SEC-022 | Media | Abierto | Ola 1.7 | — |
+| SEC-023 | Baja | Abierto | Ola 3 | — |
+| SEC-024 | Baja | Corregido | `authTagLength: 16` en `src/lib/crypto.ts` | `tests/unit/crypto.test.ts` |
+| SEC-025 | Baja | Corregido | Llaves HKDF por propósito (`src/lib/keys.ts`); `.env.example` sin secretos | `tests/unit/keys.test.ts` |
+| SEC-026 | Info | Abierto | Ola 3 | — |
+| SEC-027 | Media | Abierto | Ola 2 | — |

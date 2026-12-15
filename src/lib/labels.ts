@@ -158,6 +158,8 @@ export const AUDIT_ACTION: LabelMap = {
   VISIT_CREATE: "Cita pre-registrada",
   VISIT_CANCEL: "Cita cancelada",
   EVIDENCE_VIEW: "Consulta de evidencia",
+  SECURITY_ALERT: "Alerta de seguridad",
+  ACKNOWLEDGE: "Alerta atendida",
   EXIT_BLOCKED: "Salida bloqueada",
   EXIT_RELEASED: "Salida liberada por supervisor",
   DOCK_UPDATE: "Movimiento de andén",

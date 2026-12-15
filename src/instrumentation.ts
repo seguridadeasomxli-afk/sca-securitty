@@ -29,6 +29,8 @@ export async function register() {
     setInterval(() => run("alertas"), 60_000).unref();
     setInterval(() => run("reportes"), 60_000).unref();
     setInterval(() => run("retencion"), 60 * 60_000).unref();
+    setInterval(() => run("cadena"), 60 * 60_000).unref(); // SEC-003: verificación de la bitácora
+    run("cadena");
     run("alertas");
     run("reportes");
     run("retencion");

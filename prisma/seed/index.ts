@@ -181,8 +181,15 @@ async function truncateAll() {
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(", ");
-  // TRUNCATE no dispara el trigger por fila de audit_logs: solo permitido en el seed de desarrollo
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+  // Los triggers de integridad (SEC-003) impiden TRUNCATE. El seed corre como DUEÑO del esquema
+  // (scripts/db-owner.mjs), único rol que puede suspenderlos; el rol de la app (sca_app) no puede.
+  const guarded = ["audit_logs", "access_records", "seals"];
+  for (const t of guarded) await prisma.$executeRawUnsafe(`ALTER TABLE "public"."${t}" DISABLE TRIGGER USER`);
+  try {
+    await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+  } finally {
+    for (const t of guarded) await prisma.$executeRawUnsafe(`ALTER TABLE "public"."${t}" ENABLE TRIGGER USER`);
+  }
 }
 
 // ---------------------------------------------------------------------------

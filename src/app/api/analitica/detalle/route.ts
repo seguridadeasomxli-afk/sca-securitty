@@ -1,3 +1,4 @@
+import { withSiteScope } from "@/lib/db";
 import type { NextRequest } from "next/server";
 import { EXPORT_MAX_ROWS, VIEW_LABEL, detailRows } from "@/lib/analytics/detail";
 import { detailPdf, detailXlsx } from "@/lib/analytics/export";
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
   if ("error" in ctx) return ctx.error;
   const { user, format, filter, siteIds, sites, sp } = ctx;
   const vista: DetailView = VIEWS.includes(sp.vista as DetailView) ? (sp.vista as DetailView) : "personas";
-  const { total, rows: all, columns } = await detailRows(vista, siteIds, filter, { all: true });
+  const { total, rows: all, columns } = await withSiteScope(user.siteIds, () => detailRows(vista, siteIds, filter, { all: true }));
   const limit = format === "pdf" ? PDF_MAX_ROWS : EXPORT_MAX_ROWS;
   const rows = all.slice(0, limit);
   const truncated = total > rows.length;

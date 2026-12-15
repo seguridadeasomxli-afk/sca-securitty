@@ -1,3 +1,4 @@
+import { withSiteScope } from "@/lib/db";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
@@ -16,7 +17,7 @@ export default async function AnaliticaPage({ searchParams }: { searchParams: Pr
   const user = await requirePagePermission("analytics.view");
   const sp = await searchParams;
   const { sites, siteIds, filter } = await analyticsScope(user, sp);
-  const [data, options] = await Promise.all([dashboard(siteIds, filter), filterOptions(siteIds)]);
+  const [data, options] = await withSiteScope(user.siteIds, () => Promise.all([dashboard(siteIds, filter), filterOptions(siteIds)]));
   const scheduleQuery = new URLSearchParams([["nuevo", "1"], ...BASE_KEYS.flatMap((k) => (filter[k] ? [[k, String(filter[k])]] : []))]).toString();
   return (
     <div className="space-y-4">

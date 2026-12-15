@@ -73,10 +73,11 @@ describe("privacidad (LFPDPPP)", () => {
 
   it("la retención purga identificaciones vencidas y es idempotente", async () => {
     const rec = await visitor(`Retencion ${randomUUID().slice(0, 5)}`);
-    await registerExit(guard, { checkpointId: cpId, recordId: rec.id, badgeReturned: true, verifiedItemIds: [], exitNotes: null });
-    // Simula un registro de hace 400 días (la demo solo tiene 90 días, así que no compite por el lote)
+    // Simula una entrada de hace 400 días (la demo solo tiene 90, así que no compite por el lote).
+    // Se fecha mientras está ABIERTO: un registro cerrado ya no se puede modificar (SEC-003).
     const old = new Date(Date.now() - 400 * 86_400_000);
-    await prisma.accessRecord.update({ where: { id: rec.id }, data: { entryAt: old, exitAt: new Date(old.getTime() + 3_600_000) } });
+    await prisma.accessRecord.update({ where: { id: rec.id }, data: { entryAt: old } });
+    await registerExit(guard, { checkpointId: cpId, recordId: rec.id, badgeReturned: true, verifiedItemIds: [], exitNotes: null });
     await runRetention();
     const left = await prisma.evidence.findMany({ where: { entityId: rec.id, purgedAt: null }, select: { kind: true } });
     expect(left.map((e) => e.kind)).toEqual(["SIGNATURE"]);

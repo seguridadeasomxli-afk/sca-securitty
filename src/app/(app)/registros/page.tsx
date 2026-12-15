@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePagePermission } from "@/lib/auth/session";
-import { prisma } from "@/lib/db";
+import { prisma, withSiteScope } from "@/lib/db";
 import { resolveSiteFilter } from "@/lib/rbac/scope";
 import { ACCESS_STATUS, PERSON_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime, siteDayRangeUtc } from "@/lib/time";
@@ -55,7 +55,7 @@ export default async function RegistrosPage({ searchParams }: { searchParams: Pr
       : {}),
   };
   const page = Math.max(1, Number(sp.page) || 1);
-  const [total, rows] = await Promise.all([
+  const [total, rows] = await withSiteScope(user.siteIds, () => Promise.all([
     prisma.accessRecord.count({ where }),
     prisma.accessRecord.findMany({
       where,
@@ -64,7 +64,7 @@ export default async function RegistrosPage({ searchParams }: { searchParams: Pr
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
-  ]);
+  ]));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (p: number) => `/registros?${new URLSearchParams({ ...Object.fromEntries(Object.entries(sp).filter(([, v]) => v)), page: String(p) })}`;
 

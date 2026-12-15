@@ -66,6 +66,9 @@ export async function reviewAmendment(user: CurrentUser, amendmentId: string, ap
       if (!sameFrom) throw new AccessError("El registro cambió desde que se solicitó la enmienda; solicítala de nuevo.");
       data[f] = (f === "entryAt" || f === "exitAt") && c.to ? new Date(c.to as string) : c.to;
     }
+    // El trigger access_records_guard solo deja modificar un registro cerrado con una enmienda
+    // APROBADA por otra persona (SEC-003): se le indica cuál con una variable local a la transacción.
+    await tx.$executeRaw`SELECT set_config('sca.amendment_id', ${a.id}, true)`;
     await tx.accessRecord.update({ where: { id: r.id }, data });
     if (changes.badgeReturned && r.badge) {
       const returned = changes.badgeReturned.to === true;

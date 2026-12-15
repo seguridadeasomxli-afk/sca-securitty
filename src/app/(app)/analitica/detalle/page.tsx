@@ -1,3 +1,4 @@
+import { withSiteScope } from "@/lib/db";
 import Link from "next/link";
 import { ArrowLeft, X } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
@@ -23,7 +24,7 @@ export default async function DetallePage({ searchParams }: { searchParams: Prom
   const vista: DetailView = VIEWS.includes(sp.vista as DetailView) ? (sp.vista as DetailView) : "personas";
   const page = Math.max(1, Number(sp.page) || 1);
   const { sites, siteIds, filter } = await analyticsScope(user, sp);
-  const [{ total, rows, columns }, options] = await Promise.all([detailRows(vista, siteIds, filter, { page }), filterOptions(siteIds)]);
+  const [{ total, rows, columns }, options] = await withSiteScope(user.siteIds, () => Promise.all([detailRows(vista, siteIds, filter, { page }), filterOptions(siteIds)]));
   const pages = Math.max(1, Math.ceil(total / DETAIL_PAGE_SIZE));
   const chips = drillChips(filter);
   const q = filterQuery(filter);

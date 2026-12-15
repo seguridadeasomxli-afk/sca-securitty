@@ -4,7 +4,7 @@ import { RecordHistory } from "@/components/app/record-history";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
-import { prisma } from "@/lib/db";
+import { prisma, withSiteScope } from "@/lib/db";
 import { canAccessSite } from "@/lib/rbac/scope";
 import { evidenceUrl } from "@/lib/storage";
 import { ACCESS_STATUS, ALERT_SEVERITY, ALERT_STATUS, ALERT_TYPE, PERSON_TYPE, ZONE_TYPE } from "@/lib/labels";
@@ -18,7 +18,8 @@ const KIND_LABEL: Record<string, string> = { PERSON_PHOTO: "Fotografía", ID_PHO
 export default async function RegistroPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
   const user = await requirePagePermission("records.view");
   const { id } = await params;
-  const r = await prisma.accessRecord.findFirst({
+  // RLS: segunda capa de aislamiento por sitio (SEC-020)
+  const r = await withSiteScope(user.siteIds, () => prisma.accessRecord.findFirst({
     where: { id, deletedAt: null },
     include: {
       site: true,
@@ -36,7 +37,7 @@ export default async function RegistroPage({ params, searchParams }: { params: P
       entryUser: true,
       exitUser: true,
     },
-  });
+  }));
   if (!r || !canAccessSite(user, r.siteId)) notFound();
   const flash = await searchParams;
   const [evidences, auths, amendments] = await Promise.all([
