@@ -1,7 +1,7 @@
 import type { NextAuthConfig } from "next-auth";
 
 /**
- * Configuración compatible con Edge (middleware). No importa Prisma ni Argon2.
+ * Configuración compatible con Edge (proxy, antes middleware). No importa Prisma ni Argon2.
  * El control de inactividad vive aquí para aplicarse en cada petición (D-008).
  */
 export const DEFAULT_IDLE_MINUTES = 30;

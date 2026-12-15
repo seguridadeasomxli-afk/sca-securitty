@@ -28,7 +28,8 @@ export function sniffMime(buf: Uint8Array): string | null {
 }
 
 const driver = () => (process.env.STORAGE_DRIVER ?? "local").toLowerCase();
-const localDir = () => path.resolve(process.env.STORAGE_LOCAL_DIR ?? "./storage");
+// turbopackIgnore: ruta de datos en tiempo de ejecución; no debe arrastrar el proyecto al build standalone
+const localDir = () => path.resolve(/* turbopackIgnore: true */ process.env.STORAGE_LOCAL_DIR ?? "./storage");
 const bucket = () => process.env.S3_BUCKET ?? "sca-evidencias";
 
 let client: S3Client | null = null;
@@ -43,7 +44,7 @@ function s3(): S3Client {
 }
 
 function localPath(key: string): string {
-  const full = path.resolve(localDir(), key);
+  const full = path.resolve(/* turbopackIgnore: true */ localDir(), key);
   if (!full.startsWith(localDir() + path.sep)) throw new Error("Ruta de evidencia inválida");
   return full;
 }

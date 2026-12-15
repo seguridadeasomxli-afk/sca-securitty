@@ -152,7 +152,7 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Fechas:** se guardan en UTC (`timestamptz`); se muestran con `formatSiteDateTime(date, site.timezone)`.
   Nunca usar `toLocaleString()` sin zona.
 - **Autorización:** toda Server Action / route handler inicia con `requirePermission('x.y')`
-  y filtra por `scopedSiteIds(user)`. El middleware solo verifica sesión.
+  y filtra por `scopedSiteIds(user)`. El proxy (`src/proxy.ts`, antes middleware) solo verifica sesión.
 - **Auditoría:** toda creación/edición/baja/exportación llama a `writeAudit()` en la misma
   transacción cuando sea posible.
 - **Eliminación:** solo lógica (`deletedAt`). Los registros cerrados no se editan: se enmiendan.
