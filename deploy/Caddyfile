@@ -1,0 +1,17 @@
+# Proxy inverso de producción: el único servicio expuesto (SEC-001). Certificado TLS automático
+# (Let's Encrypt), TLS 1.2+ con suites modernas y redirección HTTP→HTTPS (valores por defecto de
+# Caddy). HSTS, CSP y demás cabeceras las envía la aplicación.
+{$SCA_DOMAIN} {
+	encode zstd gzip
+	header {
+		-Server
+		-Via
+	}
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy app:3000 {
+		# No almacenar en búfer el monitor en vivo (SSE)
+		flush_interval -1
+	}
+}

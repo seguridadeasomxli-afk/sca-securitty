@@ -27,5 +27,8 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 RUN mkdir -p /app/storage && chown app:app /app/storage
 USER app
 EXPOSE 3000
-# Aplica migraciones pendientes y arranca
-CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node server.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+# Migra con el rol DUENO (MIGRATE_DATABASE_URL) y arranca la app con el rol de minimo privilegio
+# (DATABASE_URL = sca_app): SEC-020
+CMD ["sh", "-c", "DATABASE_URL=\"${MIGRATE_DATABASE_URL:-$DATABASE_URL}\" node node_modules/prisma/build/index.js migrate deploy && exec node server.js"]

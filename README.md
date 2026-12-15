@@ -227,53 +227,59 @@ Si Playwright no tiene navegador: `npx playwright install chromium`.
 Linux con Docker y Docker Compose, 2 vCPU / 4 GB RAM mínimo por sitio grande (PostgreSQL y
 la app pueden ir en el mismo servidor). Un nombre de dominio (p. ej. `sca.su-empresa.mx`).
 
-### 2. Configuración (`.env`)
+### 2. Configuración (`.env.prod`)
+Producción usa **`docker-compose.prod.yml`** (no el `docker-compose.yml` de desarrollo):
+PostgreSQL y Redis quedan en una red interna sin puertos publicados, la app corre con sistema
+de archivos de solo lectura y sin capacidades, y solo Caddy publica 80/443 con certificado
+automático (SEC-001, D-S09).
 ```bash
-cp .env.example .env
+cp deploy/prod.env.example .env.prod
 ```
-- `AUTH_SECRET` y `ENCRYPTION_KEY`: **nuevos** con `openssl rand -base64 32`. Guarde
-  `ENCRYPTION_KEY` en lugar seguro: sin ella no se pueden leer los secretos 2FA.
-- `AUTH_URL` y `APP_URL`: la URL pública con `https://`.
-- Cambie la contraseña de PostgreSQL (`POSTGRES_PASSWORD` y las `DATABASE_URL`/`PGPASSWORD`
-  de `docker-compose.yml`) y **no publique** los puertos 5432/6379 a internet (quite `ports:` de
-  `postgres` y `redis`).
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` (y `SMTP_USER` / `SMTP_PASSWORD` si su servidor lo requiere).
-- Evidencias en S3 (opcional, recomendado con varios servidores): `STORAGE_DRIVER=s3` y
-  `S3_*`.
+- Llene **todos** los valores; genere cada secreto con `openssl rand -base64 32`. El servidor
+  **no arranca** con secretos vacíos, de ejemplo o débiles (SEC-002).
+- `SCA_DOMAIN`: su dominio, con el DNS apuntando al servidor (Caddy obtiene el certificado).
+- Una contraseña distinta por rol de BD: `POSTGRES_PASSWORD` (superusuario, nadie lo usa),
+  `DB_OWNER_PASSWORD` (migraciones y respaldos), `DB_APP_PASSWORD` (la aplicación, mínimo
+  privilegio), `DB_READONLY_PASSWORD` (consultas) y `REDIS_PASSWORD`.
+- Guarde `ENCRYPTION_KEY` en un lugar seguro (bóveda): sin ella no se pueden leer los
+  secretos 2FA ni los datos cifrados.
+- `SMTP_*` y, opcionalmente, evidencias en S3 (`STORAGE_DRIVER=s3` y `S3_*`).
 
-### 3. HTTPS (obligatorio)
-La cámara, el lector QR, la instalación como app y el modo sin conexión **solo funcionan con
-HTTPS**. Ponga un proxy inverso delante del puerto 3000, por ejemplo Caddy (certificado
-automático):
-```
-sca.su-empresa.mx {
-    reverse_proxy localhost:3000 {
-        flush_interval -1        # no almacenar en búfer el monitor en vivo (SSE)
-    }
-}
-```
-Con Nginx: `proxy_buffering off;` y `proxy_read_timeout 1h;` en `location /api/live`, y
-reenvíe `Host` y `X-Forwarded-Proto`.
+### 3. HTTPS
+Incluido: el servicio `proxy` (Caddy, `deploy/Caddyfile`) termina TLS, no almacena en búfer el
+monitor en vivo y limita el cuerpo de las peticiones. La cámara, el lector QR, la instalación
+como app y el modo sin conexión **solo funcionan con HTTPS**. Si usa otro proxy (Nginx):
+`proxy_buffering off;` y `proxy_read_timeout 1h;` en `/api/live`, y reenvíe `Host` y
+`X-Forwarded-Proto`.
 
 ### 4. Primer arranque
 ```bash
-docker compose up --build -d
-docker compose --profile tools run --rm \
+docker compose -f docker-compose.prod.yml --env-file .env.prod up --build -d
+```
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm \
   -e ADMIN_USERNAME=admin -e ADMIN_EMAIL=admin@su-empresa.mx -e ADMIN_PASSWORD='Contraseña-Segura-1' \
   tools npm run db:bootstrap
 ```
-`db:bootstrap` (D-054) crea roles, permisos, catálogos base y el primer superadministrador; es
-idempotente. **No ejecute `db:seed` en producción** (borra todo y carga datos ficticios; se
-niega con `NODE_ENV=production`). Después siga el
-[manual de administración](docs/MANUAL_ADMIN.md#1-primeros-pasos-en-una-instalación-nueva).
+Al crear el volumen, `deploy/postgres-init/10-roles.sh` crea los roles `sca_owner`, `sca_app`
+y `sca_readonly` (`prisma/sql/roles.sql`). La app migra al arrancar con el rol dueño y después
+atiende peticiones con `sca_app`. `db:bootstrap` (D-054) crea roles de la aplicación, permisos,
+catálogos base y el primer superadministrador; es idempotente. **No ejecute `db:seed` en
+producción** (borra todo y carga datos ficticios; se niega con `NODE_ENV=production`). Después
+siga el [manual de administración](docs/MANUAL_ADMIN.md#1-primeros-pasos-en-una-instalación-nueva).
 
 ### 5. Actualizar
 ```bash
 git pull
-docker compose up --build -d          # migra al arrancar
-docker compose --profile tools run --rm tools npm run db:bootstrap   # agrega permisos nuevos al superadmin
 ```
-Haga un respaldo antes (`bash scripts/respaldo.sh`).
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up --build -d
+```
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm tools npm run db:bootstrap
+```
+Haga un respaldo antes. Las tareas de seguridad (verificación de la cadena de la bitácora,
+alertas) y las decisiones están en `security/`.
 
 ### 6. Varias instancias
 La app es sin estado: puede correr varias réplicas detrás del proxy si usan la misma BD, el
