@@ -1,5 +1,5 @@
 import "server-only";
-import { loadUser, type CurrentUser } from "@/lib/auth/session";
+import { loadUser, type CurrentUser } from "@/lib/auth/load-user";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { sendMail } from "@/lib/mail";
