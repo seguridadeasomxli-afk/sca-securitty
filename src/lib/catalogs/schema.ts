@@ -21,7 +21,7 @@ function fieldSchema(f: FieldDef): z.ZodTypeAny {
       let str = z.string().trim();
       if (f.maxLength) str = str.max(f.maxLength, `Máximo ${f.maxLength} caracteres`);
       if (f.required) str = str.min(1, "Campo obligatorio");
-      let out: z.ZodTypeAny = f.uppercase ? str.transform((v) => v.toUpperCase()) : str;
+      let out: z.ZodType<string, string> = f.uppercase ? str.transform((v) => v.toUpperCase()) : str;
       if (f.pattern) {
         const re = f.pattern;
         out = out.refine((v: string) => v === "" || re.test(v), f.patternMessage ?? "Formato inválido");
@@ -37,7 +37,7 @@ function fieldSchema(f: FieldDef): z.ZodTypeAny {
       s = z.string().trim().toLowerCase().email("Correo inválido");
       break;
     case "number": {
-      let n = z.coerce.number({ invalid_type_error: "Debe ser un número" }).int("Debe ser entero");
+      let n = z.coerce.number({ error: "Debe ser un número" }).int("Debe ser entero");
       if (f.min !== undefined) n = n.min(f.min, `Mínimo ${f.min}`);
       if (f.max !== undefined) n = n.max(f.max, `Máximo ${f.max}`);
       s = n;
@@ -100,7 +100,9 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "_");
-    if (!out[key]) out[key] = issue.code === "invalid_type" && issue.received === "undefined" ? "Campo obligatorio" : issue.message;
+    // Zod 4 ya no expone `received`; el mensaje por omisión de un campo ausente termina en «received undefined»
+    const missing = issue.code === "invalid_type" && /received undefined$/.test(issue.message);
+    if (!out[key]) out[key] = missing ? "Campo obligatorio" : issue.message;
   }
   return out;
 }

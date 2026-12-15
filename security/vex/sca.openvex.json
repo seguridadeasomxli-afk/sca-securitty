@@ -1,0 +1,28 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/seguridadeasomxli-afk/sca-securitty/security/vex/sca.openvex.json",
+  "author": "Equipo SCA (fase de seguridad, SEC-004)",
+  "timestamp": "2026-12-15T12:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "GHSA-c6wh-w8c3-cv3g" },
+      "products": [
+        {
+          "@id": "pkg:npm/sca-control-accesos@0.1.0",
+          "subcomponents": [
+            { "@id": "pkg:npm/glob@7.2.3" },
+            { "@id": "pkg:npm/archiver-utils@2.1.0" },
+            { "@id": "pkg:npm/archiver-utils@3.0.4" },
+            { "@id": "pkg:npm/archiver@5.3.2" },
+            { "@id": "pkg:npm/zip-stream@4.1.1" },
+            { "@id": "pkg:npm/exceljs@4.4.0" }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "glob solo lo usa archiver-utils/file.expand (patrones de archivos en disco). exceljs carga archiver únicamente en stream.xlsx.WorkbookWriter, que el SCA no usa: los libros se generan con Workbook.xlsx.writeBuffer/load (JSZip). Además, el aviso exige un patrón 'ignore' absoluto y una ruta con llaves, que el SCA nunca construye. Revisión: al publicar exceljs 5 o en la próxima ola de dependencias (fecha límite 2027-03-31)."
+    }
+  ]
+}

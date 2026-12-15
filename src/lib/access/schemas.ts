@@ -5,7 +5,7 @@ import { z } from "zod";
 const id = z.string().trim().min(1).max(40);
 const dataUrl = (label: string) =>
   z
-    .string({ required_error: `Falta ${label}.` })
+    .string({ error: `Falta ${label}.` })
     .min(32, `Falta ${label}.`)
     .max(12_000_000, `${label} es demasiado grande.`)
     .regex(/^data:image\/(jpeg|png|webp);base64,/, `${label} no es una imagen válida.`);
@@ -39,11 +39,11 @@ export const externalEntrySchema = z
     idNumber: z.string().trim().min(3, "Número de identificación requerido.").max(40),
     companyId: id.optional().nullable(),
     companyName: z.string().trim().max(200).optional().nullable(),
-    hostEmployeeId: z.string({ required_error: "Selecciona a quién visita." }).trim().min(1, "Selecciona a quién visita.").max(40),
+    hostEmployeeId: z.string({ error: "Selecciona a quién visita." }).trim().min(1, "Selecciona a quién visita.").max(40),
     reasonId: id.optional().nullable(),
     reasonText: z.string().trim().max(300).optional().nullable(),
     authorizedBy: z.string().trim().min(3, "Indica quién autoriza o solicita el ingreso.").max(150),
-    badgeId: z.string({ required_error: "Selecciona el gafete." }).trim().min(1, "Selecciona el gafete.").max(40),
+    badgeId: z.string({ error: "Selecciona el gafete." }).trim().min(1, "Selecciona el gafete.").max(40),
     items: z
       .array(z.object({ description: z.string().trim().min(2).max(150), serialNumber: z.string().trim().max(80).optional().nullable() }))
       .max(20)
@@ -52,7 +52,7 @@ export const externalEntrySchema = z
     personPhoto: dataUrl("la foto de la persona"),
     idPhoto: dataUrl("la foto de la identificación"),
     signature: dataUrl("la firma"),
-    privacyAccepted: z.literal(true, { errorMap: () => ({ message: "La persona debe aceptar el reglamento y el aviso de privacidad." }) }),
+    privacyAccepted: z.literal(true, { error: "La persona debe aceptar el reglamento y el aviso de privacidad." }),
     alertId: id.optional().nullable(),
     supervisor: supervisorSchema.optional().nullable(),
   })

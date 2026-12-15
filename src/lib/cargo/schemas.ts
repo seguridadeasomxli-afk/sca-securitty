@@ -8,7 +8,7 @@ import { INSPECTION_POINT_COUNT, MAX_SEALS, duplicateSeals } from "@/lib/vehicle
 const id = z.string().trim().min(1).max(40);
 const code = (label: string, min = 2) =>
   z
-    .string({ required_error: `${label} requerido.` })
+    .string({ error: `${label} requerido.` })
     .trim()
     .transform((v) => v.toUpperCase())
     .pipe(z.string().min(min, `${label} requerido.`).max(30, `${label} demasiado largo.`));
@@ -23,7 +23,7 @@ export const sealSchema = z.object({
     .trim()
     .transform((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, ""))
     .pipe(z.string().min(4, "Número de sello inválido.").max(30)),
-  type: z.enum(SEAL_TYPES, { errorMap: () => ({ message: "Tipo de sello requerido." }) }),
+  type: z.enum(SEAL_TYPES, { error: "Tipo de sello requerido." }),
   position: z.string().trim().max(60).optional().nullable(),
   photo: imageDataUrl("la foto del sello"),
 });
@@ -84,7 +84,7 @@ export const cargoEntrySchema = z
         .trim()
         .transform((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, ""))
         .pipe(z.string().min(5, "Número de licencia federal requerido.").max(30)),
-      licenseType: z.enum(LICENSE_TYPES, { errorMap: () => ({ message: "Tipo de licencia requerido." }) }),
+      licenseType: z.enum(LICENSE_TYPES, { error: "Tipo de licencia requerido." }),
       licenseExpiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Vigencia de la licencia requerida."),
       photo: imageDataUrl("la foto del chofer"),
     }),
@@ -104,7 +104,7 @@ export const cargoEntrySchema = z
           .pipe(z.string().max(12))
           .optional()
           .nullable(),
-        type: z.enum(TRAILER_TYPES, { errorMap: () => ({ message: "Tipo de remolque requerido." }) }),
+        type: z.enum(TRAILER_TYPES, { error: "Tipo de remolque requerido." }),
         containerNumber: z
           .string()
           .trim()
@@ -115,8 +115,8 @@ export const cargoEntrySchema = z
       })
       .optional()
       .nullable(),
-    movementCode: z.enum(["LOAD", "UNLOAD", "EMPTY", "TRAILER_SWAP", "YARD_MOVE"], { errorMap: () => ({ message: "Tipo de movimiento requerido." }) }),
-    operationTypeId: z.string({ required_error: "Tipo de operación requerido." }).trim().min(1, "Tipo de operación requerido.").max(40),
+    movementCode: z.enum(["LOAD", "UNLOAD", "EMPTY", "TRAILER_SWAP", "YARD_MOVE"], { error: "Tipo de movimiento requerido." }),
+    operationTypeId: z.string({ error: "Tipo de operación requerido." }).trim().min(1, "Tipo de operación requerido.").max(40),
     shipmentCode: z.string().trim().toUpperCase().max(40).optional().nullable(),
     customerRef: z.string().trim().max(60).optional().nullable(),
     bolNumber: z.string().trim().max(60).optional().nullable(),

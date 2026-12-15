@@ -8,13 +8,13 @@ const id = z.string().trim().min(1).max(40);
 
 export const imageDataUrl = (label: string) =>
   z
-    .string({ required_error: `Falta ${label}.` })
+    .string({ error: `Falta ${label}.` })
     .min(32, `Falta ${label}.`)
     .max(12_000_000, `${label} es demasiado grande.`)
     .regex(/^data:image\/(jpeg|png|webp);base64,/, `${label} no es una imagen válida.`);
 
 export const plateSchema = z
-  .string({ required_error: "Placas requeridas." })
+  .string({ error: "Placas requeridas." })
   .trim()
   .transform((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, ""))
   .pipe(z.string().min(4, "Placas inválidas (mínimo 4 caracteres).").max(12, "Placas inválidas."));
@@ -31,13 +31,13 @@ export const personPickSchema = z.object({
 export type PersonPick = z.infer<typeof personPickSchema>;
 
 const checkKeys = Object.keys(VEHICLE_CHECK) as [string, ...string[]];
-export const checklistSchema = z.record(z.enum(checkKeys), z.boolean()).default({});
+export const checklistSchema = z.partialRecord(z.enum(checkKeys), z.boolean()).default({});
 
 export const vehicleEntrySchema = z
   .object({
     clientId: z.string().uuid(),
     checkpointId: id,
-    category: z.enum(LIGHT_CATEGORIES, { errorMap: () => ({ message: "Selecciona la categoría." }) }),
+    category: z.enum(LIGHT_CATEGORIES, { error: "Selecciona la categoría." }),
     plate: plateSchema,
     plateState: z.string().trim().max(60).optional().nullable(),
     make: z.string().trim().min(2, "Marca requerida.").max(60),
@@ -76,12 +76,12 @@ export const vehicleExitSchema = z.object({
 export type VehicleExitInput = z.infer<typeof vehicleExitSchema>;
 
 const fuel = z.coerce
-  .number({ invalid_type_error: "Indica el combustible." })
+  .number({ error: "Indica el combustible." })
   .int()
   .min(0)
   .max(100);
 const odometer = z.coerce
-  .number({ invalid_type_error: "Kilometraje requerido." })
+  .number({ error: "Kilometraje requerido." })
   .int("Kilometraje sin decimales.")
   .min(0, "Kilometraje inválido.")
   .max(2_000_000, "Kilometraje inválido.");
@@ -89,8 +89,8 @@ const odometer = z.coerce
 export const utilityDepartureSchema = z.object({
   clientId: z.string().uuid(),
   checkpointId: id,
-  vehicleId: z.string({ required_error: "Selecciona el utilitario." }).trim().min(1, "Selecciona el utilitario.").max(40),
-  responsibleCode: z.string({ required_error: "Indica el responsable." }).trim().min(1, "Indica el responsable (gafete o número).").max(80),
+  vehicleId: z.string({ error: "Selecciona el utilitario." }).trim().min(1, "Selecciona el utilitario.").max(40),
+  responsibleCode: z.string({ error: "Indica el responsable." }).trim().min(1, "Indica el responsable (gafete o número).").max(80),
   destination: z.string().trim().min(3, "Destino requerido.").max(200),
   authorizedBy: z.string().trim().min(3, "Indica quién autoriza la salida.").max(150),
   /** Hora estimada de regreso "HH:MM" en la zona del sitio (si ya pasó hoy, es mañana). */

@@ -19,7 +19,7 @@ const envelope = z.object({
   kind: z.enum(OFFLINE_KINDS),
   userId: z.string().min(1).max(40),
   capturedAt: z.string().datetime(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
 });
 
 const employeeExitSchema = z.object({ clientId: z.string().uuid(), checkpointId: z.string().min(1).max(40), code: z.string().trim().min(1).max(80) });
