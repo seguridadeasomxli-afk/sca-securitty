@@ -21,7 +21,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   providers: [
     Credentials({
-      credentials: { username: {}, password: {}, totp: {}, recovery: {}, webauthn: {}, challengeId: {} },
+      credentials: { username: {}, password: {}, totp: {}, recovery: {}, webauthn: {}, challengeId: {}, deviceId: {}, deviceChallengeId: {}, deviceSignature: {} },
       async authorize(raw, request) {
         try {
           return await authenticateCredentials(raw, request.headers);

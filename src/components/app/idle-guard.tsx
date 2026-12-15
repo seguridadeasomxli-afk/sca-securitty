@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { purgeQueueKeys } from "@/lib/offline/device";
 
 const EVENTS = ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"] as const;
 const WARNING_SECONDS = 60;
@@ -23,7 +24,7 @@ export function IdleGuard({ minutes, onTimeout }: { minutes: number; onTimeout: 
       const left = Math.round((lastActivity.current + minutes * 60_000 - Date.now()) / 1000);
       if (left <= 0 && !firing.current) {
         firing.current = true;
-        void onTimeout();
+        void purgeQueueKeys().finally(() => onTimeout());
       } else {
         setRemaining(left <= WARNING_SECONDS ? Math.max(left, 0) : null);
       }

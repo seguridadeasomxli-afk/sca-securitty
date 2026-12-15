@@ -6,7 +6,49 @@ import { DEMO_TOTP_SECRET } from "../../prisma/seed/demo-credentials";
 export const PASSWORD = "Demo2026!";
 export const rnd = (n: number) => Math.random().toString(36).slice(2, 2 + n).toUpperCase().padEnd(n, "X");
 
+/** true si este navegador ya guarda una tableta registrada (IndexedDB «sca-device»). */
+async function hasTablet(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const req = indexedDB.open("sca-device", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("kv");
+        req.onsuccess = () => {
+          const g = req.result.transaction("kv").objectStore("kv").get("device");
+          g.onsuccess = () => {
+            req.result.close();
+            resolve(!!g.result);
+          };
+          g.onerror = () => resolve(false);
+        };
+        req.onerror = () => resolve(false);
+      }),
+  );
+}
+
+/**
+ * Los oficiales solo entran desde una tableta registrada (SEC-005, D-S01): el supervisor de
+ * su sitio registra este navegador como tableta de la caseta del oficial y cierra sesión.
+ */
+export async function enrollTablet(page: Page, guard: string) {
+  const [g] = await sql<{ checkpointId: string; code: string }>(
+    `SELECT uc."checkpointId", s.code FROM users u JOIN user_checkpoints uc ON uc."userId" = u.id JOIN checkpoints c ON c.id = uc."checkpointId" JOIN sites s ON s.id = c."siteId" WHERE u.username = $1 LIMIT 1`,
+    [guard],
+  );
+  await login(page, `supervisor.${g!.code.toLowerCase()}`);
+  await page.goto("/admin/dispositivos");
+  await page.selectOption("#device-checkpoint", g!.checkpointId);
+  await page.fill("#device-name", `Tableta E2E ${rnd(4)}`);
+  await page.getByRole("button", { name: "Registrar esta tableta" }).click();
+  await expect(page.getByTestId("this-device")).toBeVisible();
+  await logout(page);
+}
+
 export async function login(page: Page, user: string) {
+  if (user.startsWith("guardia.")) {
+    await page.goto("/login");
+    if (!(await hasTablet(page))) await enrollTablet(page, user);
+  }
   await page.goto("/login");
   await page.fill("#username", user);
   await page.fill("#password", PASSWORD);

@@ -70,6 +70,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       "blacklist.view",
       "badges.manage",
       "reports.export",
+      "devices.manage",
     ],
   },
   {

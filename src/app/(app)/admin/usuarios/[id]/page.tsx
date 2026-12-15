@@ -18,6 +18,7 @@ const DONE: Record<string, string> = {
   unlock: "Cuenta desbloqueada.",
   reset2fa: "2FA restablecido: el usuario deberá configurarlo de nuevo.",
   signout: "Se cerraron todas las sesiones del usuario.",
+  resetpin: "PIN de caseta eliminado: el oficial deberá definir uno nuevo (entrando con su contraseña en una tableta registrada).",
 };
 
 export default async function EditUserPage({
@@ -36,7 +37,7 @@ export default async function EditUserPage({
   });
   if (!user) notFound();
   const data = await loadUserFormData(actor);
-  const locked = !!user.lockedUntil && user.lockedUntil > new Date();
+  const locked = (!!user.lockedUntil && user.lockedUntil > new Date()) || user.pinFailedCount >= 5;
   const sessions = await activeSessions(id);
 
   return (
@@ -57,6 +58,13 @@ export default async function EditUserPage({
               <form action={userOpAction.bind(null, id, "signout")}>
                 <Button variant="outline" type="submit">
                   <LogOut /> Cerrar sesiones ({sessions.length})
+                </Button>
+              </form>
+            )}
+            {user.pinHash && (
+              <form action={userOpAction.bind(null, id, "resetpin")}>
+                <Button variant="outline" type="submit">
+                  <KeyRound /> Restablecer PIN
                 </Button>
               </form>
             )}

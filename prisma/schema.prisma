@@ -375,6 +375,17 @@ model Device {
   createdAt    DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
   deletedAt    DateTime?  @db.Timestamptz(3)
+  /// Tableta de caseta registrada (SEC-005, D-S15): llave pública ECDSA P-256 (JWK) cuya
+  /// privada no es extraíble y vive en el navegador de la tableta.
+  publicKey    Json?
+  enrolledAt   DateTime?  @db.Timestamptz(3)
+  enrolledById String?
+  enrolledBy   User?      @relation("DeviceEnrolledBy", fields: [enrolledById], references: [id])
+  revokedAt    DateTime?  @db.Timestamptz(3)
+  revokedById  String?
+  revokedBy    User?      @relation("DeviceRevokedBy", fields: [revokedById], references: [id])
+  revokedReason String?
+  outages      DeviceOutage[]
 
   @@map("devices")
 }
@@ -451,6 +462,11 @@ model User {
   lockedUntil       DateTime? @db.Timestamptz(3)
   lastLoginAt       DateTime? @db.Timestamptz(3)
   passwordChangedAt DateTime? @db.Timestamptz(3)
+  /// PIN de caseta de 6 dígitos (D-S01): Argon2id sobre HMAC(device-pin/v1). Solo vale en
+  /// una tableta registrada.
+  pinHash           String?
+  pinFailedCount    Int       @default(0)
+  pinSetAt          DateTime? @db.Timestamptz(3)
   createdAt         DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt         DateTime? @db.Timestamptz(3)
@@ -488,6 +504,8 @@ model User {
   musterStarted     MusterEvent[]
   musterChecks      MusterCheck[]
   reports           ScheduledReport[]
+  devicesEnrolled   Device[]                 @relation("DeviceEnrolledBy")
+  devicesRevoked    Device[]                 @relation("DeviceRevokedBy")
 
   @@map("users")
 }
@@ -1544,4 +1562,17 @@ model UserSession {
   @@index([userId, revokedAt])
   @@index([expiresAt])
   @@map("user_sessions")
+}
+
+/** Periodo en que una tableta registrada no tuvo contacto con el servidor (D-S03). Solo los
+ *  registros capturados dentro de un corte real se aceptan con su hora de captura. */
+model DeviceOutage {
+  id        String   @id @default(cuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  startedAt DateTime @db.Timestamptz(3)
+  endedAt   DateTime @db.Timestamptz(3)
+
+  @@index([deviceId, endedAt])
+  @@map("device_outages")
 }

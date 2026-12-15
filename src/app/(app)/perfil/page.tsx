@@ -6,6 +6,7 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { PasswordForm } from "./password-form";
+import { PinForm } from "./pin-form";
 
 export const metadata = { title: "Mi perfil" };
 
@@ -56,6 +57,16 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </CardContent>
         </Card>
       </div>
+      {user.permissions.has("access.entry.create") && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>PIN de caseta</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PinForm hasPin={!!record.pinHash} locked={record.pinFailedCount >= 5} />
+          </CardContent>
+        </Card>
+      )}
       <div className="mt-6">
         <SessionsPanel userId={user.id} currentSid={user.sid} timezone={record.sites[0]?.site.timezone ?? DEFAULT_TIMEZONE} notice={sp.sesiones} />
       </div>

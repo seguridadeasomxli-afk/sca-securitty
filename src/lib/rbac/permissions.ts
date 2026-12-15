@@ -42,6 +42,7 @@ export const PERMISSIONS = {
   "badges.manage": { group: "Catálogos", description: "Administrar inventario de gafetes" },
 
   // Administración
+  "devices.manage": { group: "Administración", description: "Registrar y revocar tabletas de caseta" },
   "sites.manage": { group: "Administración", description: "Administrar sitios, zonas, andenes y casetas" },
   "users.manage": { group: "Administración", description: "Administrar usuarios" },
   "roles.manage": { group: "Administración", description: "Administrar roles y permisos" },

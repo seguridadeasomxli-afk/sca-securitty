@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { CloudOff, RefreshCw, Wifi } from "lucide-react";
-import { enqueue, isNetworkError, listQueue, QUEUE_EVENT, syncQueue, type QueueItem } from "@/lib/offline/queue";
+import { enqueue, isNetworkError, listQueue, QUEUE_EVENT, QueueUnavailableError, syncQueue, type QueueItem } from "@/lib/offline/queue";
+import { fetchQueueKey, getStoredDevice, purgeQueueKeys } from "@/lib/offline/device";
 import type { OfflineKind } from "@/lib/offline/rules";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,8 @@ interface OfflineState {
   others: number;
   syncing: boolean;
   needsLogin: boolean;
+  /** Mensaje si la tableta fue rechazada (revocada, firma inválida). */
+  deviceProblem: string | null;
   userId: string;
   userName: string;
   syncNow: () => void;
@@ -35,6 +38,7 @@ export function OfflineProvider({ userId, userName, children }: { userId: string
   const [items, setItems] = useState<QueueItem[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [needsLogin, setNeedsLogin] = useState(false);
+  const [deviceProblem, setDeviceProblem] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
     listQueue()
@@ -48,6 +52,7 @@ export function OfflineProvider({ userId, userName, children }: { userId: string
     syncQueue(userId)
       .then((r) => {
         setNeedsLogin(r.stopped === "auth");
+        setDeviceProblem(r.stopped === "device" ? "La tableta no fue aceptada para sincronizar (¿revocada?). Avisa a tu supervisor." : null);
         if (r.stopped === "offline") setOnline(false);
       })
       .catch(() => undefined)
@@ -56,6 +61,36 @@ export function OfflineProvider({ userId, userName, children }: { userId: string
         refresh();
       });
   }, [userId, refresh]);
+
+  // SEC-022: llave de la cola cifrada (solo tabletas registradas) y latido para detectar
+  // cortes de conexión reales (D-S03). Si la sesión ya no es válida se borran las llaves.
+  useEffect(() => {
+    let stop = false;
+    const beat = async () => {
+      if (!navigator.onLine || !(await getStoredDevice())) return;
+      try {
+        const res = await fetch("/api/caseta/latido", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+        await res.text(); // consumir el cuerpo libera la conexión
+        if (res.status === 401) await purgeQueueKeys();
+      } catch {
+        /* sin red: el corte se registra al reconectar */
+      }
+    };
+    void (async () => {
+      if (!(await getStoredDevice()) || !navigator.onLine) return;
+      if (!stop && (await fetchQueueKey(userId))) refresh();
+      void beat();
+    })();
+    const t = window.setInterval(beat, 60_000);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+    };
+  }, [userId, refresh]);
+
+  useEffect(() => {
+    if (needsLogin) void purgeQueueKeys();
+  }, [needsLogin]);
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -100,11 +135,12 @@ export function OfflineProvider({ userId, userName, children }: { userId: string
       others: items.length - mine.length,
       syncing,
       needsLogin,
+      deviceProblem,
       userId,
       userName,
       syncNow,
     };
-  }, [items, online, syncing, needsLogin, userId, userName, syncNow]);
+  }, [items, online, syncing, needsLogin, deviceProblem, userId, userName, syncNow]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -137,7 +173,7 @@ export function ConnectionIndicator() {
   );
 }
 
-export type QueuedOutcome<R> = { queued: true; message: string } | { queued: false; result: R };
+export type QueuedOutcome<R> = { queued: true; message: string; failed?: false } | { queued: true; failed: true; message: string } | { queued: false; result: R };
 
 /**
  * Ejecuta la Server Action; si no hay red (antes o durante el envío) guarda el registro en
@@ -148,7 +184,16 @@ export function useRunOrQueue() {
   return useCallback(
     async <R,>(job: { kind: OfflineKind; clientId: string; summary: string; payload: Record<string, unknown> }, call: () => Promise<R>): Promise<QueuedOutcome<R>> => {
       const queue = async (): Promise<QueuedOutcome<R>> => {
-        await enqueue({
+        try {
+          await enqueueItem();
+        } catch (e) {
+          if (e instanceof QueueUnavailableError) return { queued: true, failed: true, message: e.message };
+          throw e;
+        }
+        return { queued: true, message: `Sin conexión: «${job.summary}» se guardó cifrado en la tableta y se enviará al reconectar.` };
+      };
+      const enqueueItem = () =>
+        enqueue({
           id: job.clientId,
           kind: job.kind,
           userId: s.userId,
@@ -157,8 +202,6 @@ export function useRunOrQueue() {
           summary: job.summary,
           payload: job.payload,
         });
-        return { queued: true, message: `Sin conexión: «${job.summary}» se guardó en la tableta y se enviará al reconectar.` };
-      };
       if (!navigator.onLine) return queue();
       try {
         return { queued: false, result: await call() };

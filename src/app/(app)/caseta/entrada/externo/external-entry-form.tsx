@@ -158,6 +158,11 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
         supervisor: withSupervisor ? sup : null,
       };
       const out = await runOrQueue({ kind: "externalEntry", clientId, summary: `Entrada de ${fullName || "persona"}`, payload }, () => externalEntryAction(payload));
+      if (out.queued && out.failed) {
+        setFormError(out.message);
+        topRef.current?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
       if (out.queued) {
         setQueuedMsg(out.message);
         window.scrollTo({ top: 0 });

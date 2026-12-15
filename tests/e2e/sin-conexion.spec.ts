@@ -22,7 +22,7 @@ test("criterio: la caseta sigue registrando sin internet y sincroniza sin duplic
   test.skip(!hasSw, "Sin service worker (servidor de desarrollo): corre contra `npm run build && npm run start`.");
   await page.reload();
   await expect
-    .poll(async () => page.evaluate(async () => (await (await caches.open("sca-pages-v2")).keys()).map((r) => new URL(r.url).pathname)), { timeout: 20_000 })
+    .poll(async () => page.evaluate(async () => (await (await caches.open("sca-pages-v3")).keys()).map((r) => new URL(r.url).pathname)), { timeout: 20_000 })
     .toContain("/caseta/entrada/empleado");
 
   await context.setOffline(true);
@@ -30,7 +30,21 @@ test("criterio: la caseta sigue registrando sin internet y sincroniza sin duplic
   await expect(page.locator("[data-testid=connection]")).toHaveAttribute("data-state", "offline");
   await page.fill("input[aria-label='Gafete o número de empleado']", enter!.code);
   await page.click("button:has-text('Registrar entrada')");
-  await expect(page.locator("text=se guardó en la tableta")).toBeVisible();
+  await expect(page.locator("text=se guardó cifrado en la tableta")).toBeVisible();
+  // SEC-022: en IndexedDB no queda el gafete ni el payload en claro (AES-GCM con llave no extraíble)
+  const raw = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const req = indexedDB.open("sca-offline", 1);
+        req.onsuccess = () => {
+          const g = req.result.transaction("queue").objectStore("queue").getAll();
+          g.onsuccess = () => resolve(JSON.stringify(g.result));
+        };
+      }),
+  );
+  expect(raw).toContain('"data"');
+  expect(raw).not.toContain(enter!.code);
+  expect(raw).not.toContain("payload");
 
   await page.goto("/caseta");
   await page.fill("input[aria-label='Búsqueda universal']", leave!.code);

@@ -153,6 +153,27 @@ Filtre por usuario, entidad, acción y fechas.
 
 ## 11. Tabletas de caseta (PWA)
 
+**Registro (obligatorio, SEC-005 / D-S15).** Los oficiales solo inician sesión desde tabletas
+registradas. Para registrar una:
+1. En la **propia tableta**, el supervisor (o responsable de seguridad / superadministrador,
+   permiso `devices.manage`) inicia sesión con su segundo factor.
+2. **Administración → Tabletas de caseta → Este equipo**: elija la caseta, escriba un nombre y
+   toque **Registrar esta tableta**. La tableta genera una llave que no puede copiarse a otro
+   equipo; al servidor solo viaja la parte pública.
+3. Cierre sesión: los oficiales de ese sitio ya pueden entrar con su PIN o contraseña.
+
+**Revocar** (extravío, robo, reemplazo): en la lista, **Revocar** con el motivo. Se cierran
+sus sesiones, deja de poder sincronizar y se genera una alerta de seguridad. Borrar los datos
+del navegador de la tableta también exige registrarla de nuevo.
+
+**PIN de oficiales:** cada oficial lo define en *Mi perfil*. En *Usuarios → detalle*,
+**Desbloquear** reactiva un PIN bloqueado por intentos y **Restablecer PIN** lo elimina.
+
+**Revisión de registros sin conexión:** si un registro llega con más de 15 minutos de retraso
+aparece una alerta de seguridad «Registro sin conexión con N min de retraso» en Auditoría.
+Verifique con el oficial que hubo un corte real. Registros con hora fuera de un corte de
+conexión registrado se rechazan automáticamente.
+
 - Publique el sistema con **HTTPS** (obligatorio para cámara, lector QR y modo sin conexión).
 - En la tableta abra el sistema en Chrome/Edge (Android) o Safari (iPad) → **Instalar
   aplicación** / **Agregar a pantalla de inicio**. Se abre directo en *Caseta*.

@@ -7,8 +7,14 @@ Ante cualquier duda de seguridad, **llame a su supervisor antes de dejar pasar a
 
 ## 1. Iniciar el turno
 
-1. Abra **SCA** desde el ícono de la pantalla de inicio (o el navegador) e inicie sesión con
-   su usuario, su contraseña y el código de 6 dígitos de su app de autenticación (obligatorio; cada código sirve una sola vez).
+1. Abra **SCA** desde el ícono de la pantalla de inicio en la **tableta registrada de su
+   caseta** (arriba del formulario verá «Tableta registrada: …») e inicie sesión con su usuario
+   y su **PIN de caseta** de 6 dígitos (o su contraseña). Los oficiales **solo pueden entrar
+   desde una tableta registrada**; si aparece «Los oficiales de caseta solo pueden iniciar
+   sesión desde una tableta registrada», avise a su supervisor.
+   - El PIN se define en **Mi perfil y seguridad → PIN de caseta** (pide su contraseña). Tras
+     5 PIN equivocados se bloquea: entre con su contraseña y defina otro, o pida al supervisor
+     que lo restablezca.
 2. Si tiene más de una caseta asignada, elija la caseta donde está.
 3. Revise arriba a la derecha el **indicador de conexión**:
    - 🟢 **En línea**: todo normal.
@@ -100,11 +106,17 @@ Cuando el indicador muestra 🔴 **Sin conexión** puede seguir registrando:
 | Entrada y salida de visitantes, contratistas y proveedores | Carga, sellos e inspección |
 | | Evacuación, entrega de turno |
 
-- Al registrar verá **«Sin conexión: … se guardó en la tableta y se enviará al reconectar»**. Se envía solo al volver la conexión (cada
+- Al registrar verá **«Sin conexión: … se guardó cifrado en la tableta y se enviará al reconectar»**.
+  Solo las tabletas registradas guardan registros sin conexión; en otro equipo verá un aviso
+  de que no se pudo guardar. Se envía solo al volver la conexión (cada
   30 segundos se reintenta) y **no se duplica** aunque se envíe dos veces.
 - Se guarda la **hora real** en que usted registró, no la hora en que se sincronizó.
-- **No cierre sesión ni cambie de usuario** con registros pendientes: solo quien los capturó
-  puede enviarlos. Si la sesión vence, inicie sesión otra vez con el **mismo usuario**.
+- **No cierre sesión ni cambie de usuario** con registros pendientes: quedan cifrados y solo
+  quien los capturó puede verlos y enviarlos. Si la sesión vence, inicie sesión otra vez con el
+  **mismo usuario en la misma tableta**.
+- La hora de captura solo se acepta si la tableta realmente estuvo sin conexión en ese
+  momento. Si un registro tarda más de 15 minutos en llegar, el supervisor recibe un aviso para
+  revisarlo (es normal tras un corte largo).
 - Sin conexión la tableta **no puede revisar la lista restringida actualizada**. Si al
   sincronizar resulta que la persona estaba restringida o con documento vencido, el sistema
   crea una **alerta para el supervisor**, que deberá localizarla.

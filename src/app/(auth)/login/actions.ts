@@ -15,6 +15,7 @@ const MESSAGES: Record<string, string> = {
   // Mensaje genérico: no revela si el usuario existe, está inactivo o bloqueado (SEC-009)
   invalid: "Usuario o contraseña incorrectos.",
   mfa_invalid: "El código o la llave no son válidos, o el código ya se usó. Intenta de nuevo.",
+  device_required: "Los oficiales de caseta solo pueden iniciar sesión desde una tableta registrada de su sitio. Pide a tu supervisor que registre esta tableta.",
   rate_limited: "Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar o pide ayuda a tu supervisor.",
 };
 
@@ -46,6 +47,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       recovery: field("recovery"),
       webauthn: field("webauthn"),
       challengeId: field("challengeId"),
+      deviceId: field("deviceId"),
+      deviceChallengeId: field("deviceChallengeId"),
+      deviceSignature: field("deviceSignature"),
       redirectTo,
     });
     return {};

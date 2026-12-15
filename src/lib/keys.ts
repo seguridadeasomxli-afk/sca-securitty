@@ -18,6 +18,7 @@ export type KeyPurpose =
   | "field-kek/v1"
   | "audit-signing/v1"
   | "device-pin/v1"
+  | "offline-queue/v1"
   | "recovery-code/v1";
 
 const ROOT: Record<KeyPurpose, "AUTH_SECRET" | "ENCRYPTION_KEY"> = {
@@ -27,6 +28,7 @@ const ROOT: Record<KeyPurpose, "AUTH_SECRET" | "ENCRYPTION_KEY"> = {
   "field-kek/v1": "ENCRYPTION_KEY",
   "audit-signing/v1": "ENCRYPTION_KEY",
   "device-pin/v1": "ENCRYPTION_KEY",
+  "offline-queue/v1": "ENCRYPTION_KEY",
   "recovery-code/v1": "ENCRYPTION_KEY",
 };
 

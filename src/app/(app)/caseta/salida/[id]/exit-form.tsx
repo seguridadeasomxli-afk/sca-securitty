@@ -129,6 +129,7 @@ export function ExitForm({ checkpointId, recordId, personName, badgeFolio, items
             setError(null);
             const payload = { clientId, checkpointId, recordId, badgeReturned: badgeFolio ? badgeReturned : null, verifiedItemIds: [...verified], exitNotes: notes || null };
             const out = await runOrQueue({ kind: "exit", clientId, summary: `Salida de ${personName}`, payload }, () => exitAction(payload));
+            if (out.queued && out.failed) return setError(out.message);
             if (out.queued) return setDone({ message: "Salida guardada sin conexión", warnings: [out.message] });
             const r = out.result;
             if (!r.ok) setError(r.error);

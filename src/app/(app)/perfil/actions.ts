@@ -3,6 +3,7 @@ import { writeAudit } from "@/lib/audit";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { checkNewPassword } from "@/lib/auth/password-policy";
 import { revokeUserSessions } from "@/lib/auth/sessions";
+import { hashPin, pinProblem } from "@/lib/auth/devices";
 import { requirePermission } from "@/lib/auth/session";
 import { fieldErrors } from "@/lib/catalogs/schema";
 import { prisma } from "@/lib/db";
@@ -34,4 +35,30 @@ export async function changePasswordAction(_prev: PasswordState, formData: FormD
   // SEC-006: cierra las demás sesiones (un atacante con la contraseña anterior queda fuera)
   const closed = await revokeUserSessions(user.id, "password_change", user.sid);
   return { ok: true, message: closed ? `Contraseña actualizada. Se cerraron ${closed} sesiones en otros equipos.` : "Contraseña actualizada." };
+}
+
+export interface PinState {
+  ok?: boolean;
+  message?: string;
+}
+
+/**
+ * PIN de caseta de 6 dígitos (D-S01). Solo sirve para entrar desde una tableta registrada.
+ * Pide la contraseña actual para que una sesión desatendida no pueda cambiarlo.
+ */
+export async function setPinAction(_prev: PinState, formData: FormData): Promise<PinState> {
+  const user = await requirePermission("access.entry.create");
+  const current = String(formData.get("currentPassword") ?? "");
+  const pin = String(formData.get("pin") ?? "").trim();
+  const confirm = String(formData.get("confirmPin") ?? "").trim();
+  const record = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+  if (!(await verifyPassword(record.passwordHash, current))) return { message: "La contraseña actual es incorrecta." };
+  const problem = pinProblem(pin);
+  if (problem) return { message: problem };
+  if (pin !== confirm) return { message: "Los PIN no coinciden." };
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: user.id }, data: { pinHash: await hashPin(user.id, pin), pinFailedCount: 0, pinSetAt: new Date() } });
+    await writeAudit({ userId: user.id, action: "PIN_SET", entityType: "User", entityId: user.id }, tx);
+  });
+  return { ok: true, message: "PIN guardado. Úsalo en lugar de la contraseña en las tabletas registradas de tu caseta." };
 }

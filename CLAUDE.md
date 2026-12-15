@@ -126,6 +126,12 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Sesiones (D-S14):** nunca confiar solo en el JWT; `getSessionUser` valida `user_sessions`.
   Todo cambio de contraseña, rol, baja o factores llama a `revokeUserSessions()`. Un flujo
   largo (SSE) debe revalidar con `validateSession()` periódicamente.
+- **Tabletas de caseta (D-S15):** los oficiales (GUARD) solo entran desde una tableta
+  registrada (reto firmado ECDSA, `src/lib/auth/devices.ts`); el PIN solo vale con tableta.
+  `/api/caseta/sync` exige sesión con `deviceId` y petición firmada; hora de captura retrasada
+  solo dentro de un corte (`device_outages`). La cola IndexedDB guarda resumen y payload
+  cifrados: nunca agregar datos personales en campos en claro de `StoredItem`. Prueba E2E con
+  oficial → `login()` ya registra la tableta con el supervisor del sitio.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación
@@ -153,6 +159,8 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa. Super
 supervisores y auditor piden TOTP (secreto en `prisma/seed/demo-credentials.ts`;
 `npm run demo:codigo`). En pruebas: `demoTotp()` (integración y E2E) reinicia la anti-repetición.
 `superadmin`, `seguridad`, `supervisor.mxl`, `guardia.mxl1`, `anfitrion.mxl`, `auditor`.
+Oficiales: primero un supervisor registra la tableta (Administración → Tabletas de caseta);
+después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 
 ## Plan por fases
 1. **Fase 1 – Base** ✅ proyecto, Docker, Prisma, autenticación (+2FA), RBAC, sitios,
@@ -170,7 +178,7 @@ supervisores y auditor piden TOTP (secreto en `prisma/seed/demo-credentials.ts`;
 
 ## Estado actual / pendientes conocidos
 - Las 6 fases están completas: 110 unitarias, 47 de integración y 7 recorridos E2E (Playwright).
-- Sin conexión (D-048): solo personas se encolan. Si agregas un campo a una entrada/salida de
+- Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.
 - Retención/ARCO (D-049, D-050): nunca modificar `audit_logs`; nuevas evidencias de personas

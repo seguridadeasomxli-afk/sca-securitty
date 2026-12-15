@@ -25,7 +25,7 @@ export function EmployeeEntry({ checkpointId }: { checkpointId: string }) {
       const payload = { clientId: crypto.randomUUID(), checkpointId, code: value };
       const out = await runOrQueue({ kind: "employeeEntry", clientId: payload.clientId, summary: `Entrada de empleado ${value}`, payload }, () => employeeEntryAction(payload));
       if (out.queued) {
-        setMsg({ ok: true, text: out.message });
+        setMsg({ ok: !out.failed, text: out.message });
         setCode("");
         inputRef.current?.focus();
         return;

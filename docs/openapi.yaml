@@ -136,6 +136,16 @@ paths:
         - Solo el usuario que capturó el registro puede sincronizarlo (`userId`).
         - Permisos: `access.entry.create` (entradas) o `access.exit.create` (salidas).
         - Requiere el mismo origen (`Origin`/`Sec-Fetch-Site`), protección CSRF.
+        - **SEC-022 (D-S15):** solo desde una sesión abierta en una tableta registrada y con la
+          petición firmada por su llave ECDSA P-256 no extraíble (encabezados `x-sca-device`,
+          `x-sca-ts`, `x-sca-signature`; firma IEEE P1363 en base64url sobre
+          `sca-device-request\n<tableta>\n<ts>\nPOST\n/api/caseta/sync\n<cuerpo exacto>`, ±5 min).
+        - Con más de 2 min de retraso, `capturedAt` debe caer dentro de un corte de conexión
+          registrado de la tableta; más de 15 min genera alerta `OFFLINE_SYNC_REVIEW`.
+      parameters:
+        - { name: x-sca-device, in: header, required: true, schema: { type: string } }
+        - { name: x-sca-ts, in: header, required: true, description: Milisegundos Unix, schema: { type: string } }
+        - { name: x-sca-signature, in: header, required: true, schema: { type: string } }
       requestBody:
         required: true
         content:
@@ -167,7 +177,7 @@ paths:
               schema: { $ref: "#/components/schemas/SyncStatus" }
               example: { status: auth, error: Inicia sesión para sincronizar. }
         "403":
-          description: Origen no permitido (CSRF)
+          description: "Origen no permitido (CSRF), sesión sin tableta registrada o firma inválida (status device)"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SyncConflict" }
@@ -184,6 +194,56 @@ paths:
               schema: { $ref: "#/components/schemas/SyncStatus" }
               example: { status: retry, error: Error temporal del servidor. }
 
+  /api/caseta/dispositivo/reto:
+    post:
+      operationId: deviceLoginChallenge
+      tags: [Caseta]
+      security: []
+      summary: Reto de un solo uso para iniciar sesión desde una tableta registrada (SEC-005)
+      description: |
+        Público (antes del inicio de sesión), mismo origen, 30 por minuto por IP. Siempre responde
+        con un reto aunque el dispositivo no exista. La tableta firma
+        `sca-device-login\n<tableta>\n<challengeId>\n<challenge>` y envía `deviceId`,
+        `deviceChallengeId` y `deviceSignature` junto con usuario y PIN/contraseña. Vence en 2 min.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [deviceId], properties: { deviceId: { type: string, maxLength: 40 } } }
+      responses:
+        "200":
+          description: Reto
+          content:
+            application/json:
+              schema: { type: object, properties: { challengeId: { type: string }, challenge: { type: string } } }
+        "429": { description: Demasiadas solicitudes }
+  /api/caseta/llave-cola:
+    post:
+      operationId: offlineQueueKey
+      tags: [Caseta]
+      summary: Llave de cifrado de la cola sin conexión del usuario en esta tableta (SEC-022)
+      description: Solo sesiones abiertas desde una tableta registrada. El navegador la importa como CryptoKey AES-GCM no extraíble y la borra al salir. `Cache-Control no-store`.
+      responses:
+        "200":
+          description: Llave (32 bytes base64url)
+          content:
+            application/json:
+              schema: { type: object, properties: { key: { type: string }, deviceId: { type: string } } }
+        "401": { description: Sin sesión }
+        "403": { description: La sesión no es de una tableta registrada }
+  /api/caseta/latido:
+    post:
+      operationId: deviceHeartbeat
+      tags: [Caseta]
+      summary: Latido de la tableta para detectar cortes de conexión reales (D-S03)
+      description: Cada minuto. No renueva la inactividad de la sesión. Más de 3 min sin latido se registra como corte.
+      responses:
+        "200":
+          description: "`ok` o `no-device`"
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, enum: [ok, no-device] } } }
+        "401": { description: Sesión vencida }
   /api/live:
     get:
       operationId: liveStream

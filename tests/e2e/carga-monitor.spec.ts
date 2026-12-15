@@ -56,8 +56,14 @@ test("criterios: tracto con 2 sellos e inspección en el monitor < 2 s; sello di
   await page.locator("a", { hasText: "Ver unidad / andén" }).click();
   await page.waitForURL((u) => /caseta\/carga\/c[a-z0-9]{20,}$/.test(u.pathname));
   const unitUrl = page.url();
-  await page.selectOption("#dock", { index: 1 });
-  await page.locator("button", { hasText: "Asignar andén" }).click();
+  // Los datos demo dependen de la fecha: se busca un andén libre en lugar de suponer el primero
+  for (let i = 1; i <= 10; i++) {
+    await page.selectOption("#dock", { index: i });
+    await page.locator("button", { hasText: "Asignar andén" }).click();
+    const outcome = page.locator("[role=status], [role=alert]", { hasText: /andén/i }).first();
+    await outcome.waitFor();
+    if (!/ocupado/i.test(await outcome.innerText())) break;
+  }
   await page.locator("button", { hasText: "Registrar llegada a andén" }).click();
   const d = ["S" + rnd(7), "S" + rnd(7)];
   await page.getByLabel("Número del sello 1").fill(d[0]!);

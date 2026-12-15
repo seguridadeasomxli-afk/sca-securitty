@@ -147,7 +147,7 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
   }
 }
 
-export async function adminUserAction(actor: CurrentUser, id: string, op: "unlock" | "reset2fa" | "deactivate" | "signout") {
+export async function adminUserAction(actor: CurrentUser, id: string, op: "unlock" | "reset2fa" | "deactivate" | "signout" | "resetpin") {
   if (!actor.permissions.has("users.manage")) throw new ForbiddenError();
   if (id === actor.id && op === "deactivate") throw new ForbiddenError("No puedes dar de baja tu propia cuenta.");
   // Alcance: un administrador con sitios limitados solo opera usuarios de sus sitios (IDOR)
@@ -163,7 +163,9 @@ export async function adminUserAction(actor: CurrentUser, id: string, op: "unloc
   }
   const data =
     op === "unlock"
-      ? { failedLoginCount: 0, lockedUntil: null }
+      ? { failedLoginCount: 0, lockedUntil: null, pinFailedCount: 0 }
+      : op === "resetpin"
+        ? { pinHash: null, pinFailedCount: 0, pinSetAt: null }
       : op === "reset2fa"
         ? { totpEnabled: false, totpSecret: null, totpLastStep: null }
         : { active: false, deletedAt: new Date() };
@@ -175,11 +177,11 @@ export async function adminUserAction(actor: CurrentUser, id: string, op: "unloc
       await tx.mfaRecoveryCode.deleteMany({ where: { userId: id } });
     }
     await writeAudit(
-      { userId: actor.id, action: op === "deactivate" ? "DELETE" : op === "reset2fa" ? "TOTP_DISABLE" : "UPDATE", entityType: "User", entityId: id, after: { op } },
+      { userId: actor.id, action: op === "deactivate" ? "DELETE" : op === "reset2fa" ? "TOTP_DISABLE" : op === "resetpin" ? "PIN_RESET" : "UPDATE", entityType: "User", entityId: id, after: { op } },
       tx,
     );
   });
-  if (op === "reset2fa" || op === "deactivate") await revokeUserSessions(id, op === "reset2fa" ? "reset2fa" : "deactivated");
+  if (op === "reset2fa" || op === "deactivate" || op === "resetpin") await revokeUserSessions(id, op === "deactivate" ? "deactivated" : op === "resetpin" ? "pin_reset" : "reset2fa");
   if (op === "reset2fa") {
     await raiseSecurityAlert({
       type: "PRIVILEGE_CHANGE",

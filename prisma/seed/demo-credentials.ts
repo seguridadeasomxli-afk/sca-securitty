@@ -8,3 +8,5 @@
  */
 export const DEMO_PASSWORD = "Demo2026!";
 export const DEMO_TOTP_SECRET = "KNBUCRDFNVXTEMBSGZKE6VCQ";
+/** PIN de caseta de los oficiales demo (D-S01): solo funciona en una tableta registrada. */
+export const DEMO_GUARD_PIN = "582047";

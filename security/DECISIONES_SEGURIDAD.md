@@ -163,3 +163,46 @@ búsqueda parcial queda disponible por nombre.
 - **Alcance de administradores (hallazgo adicional):** las operaciones sobre usuarios
   (desbloquear, 2FA, baja, cerrar sesiones, editar) verifican que el usuario esté en los sitios
   del administrador, y un administrador limitado no puede asignar roles organizacionales.
+
+## D-S15 — Tabletas de caseta registradas, PIN y cola sin conexión cifrada (SEC-005, SEC-022)
+Implementa D-S01 y D-S03.
+- **Registro (aprobación del supervisor):** un usuario con `devices.manage` (supervisor,
+  responsable de seguridad, superadministrador) entra **en la propia tableta** con su segundo
+  factor y la registra en Administración → Tabletas de caseta. El navegador genera un par
+  ECDSA P-256 con `extractable: false` (IndexedDB `sca-device`); al servidor solo viaja la
+  pública (JWK, columna `devices.publicKey`). La sesión con MFA del supervisor presente es la
+  aprobación: no existe una cola de solicitudes «pendientes» que un atacante pueda llenar.
+  **Compromiso:** reinstalar el navegador o borrar sus datos obliga a registrar de nuevo.
+- **Inicio de sesión de oficiales (rol GUARD):** exige prueba de posesión: reto aleatorio de
+  un solo uso (2 min, `auth_challenges`) firmado por la tableta, que debe pertenecer a un sitio
+  del oficial. Credencial: PIN de 6 dígitos o contraseña. Sin tableta válida el oficial no
+  entra aunque la contraseña sea correcta (`device_required`, se audita como intento
+  fallido). En su tableta, el oficial no necesita TOTP: tableta = posesión, PIN = conocimiento.
+- **PIN:** Argon2id sobre HMAC-SHA256(`device-pin/v1`, usuario:PIN); se rechazan dígitos
+  repetidos, secuencias y patrones; 5 fallos seguidos lo bloquean (alerta `ACCOUNT_LOCKED`)
+  hasta que el oficial defina otro con su contraseña o el administrador lo restablezca. Un
+  PIN solo se acepta junto con una prueba de tableta válida.
+- **Contadores (cumple D-S12):** con prueba de tableta válida no aplica el contador por
+  usuario, para que alguien fuera de la caseta no pueda bloquear a los oficiales; siguen
+  aplicando usuario+IP, IP y el del PIN.
+- **Revocación:** marca la tableta, cierra todas sus sesiones (`device_revoked`), genera
+  alerta `DEVICE_REVOKED` y deja de aceptar inicios y sincronizaciones.
+- **Cola cifrada:** resumen y payload se cifran con AES-GCM-256 (IV aleatorio, AAD con id,
+  usuario, tipo y hora). La llave = HMAC(`offline-queue/v1`, usuario:tableta), entregada solo
+  a sesiones abiertas desde esa tableta e importada como CryptoKey **no extraíble**. Se borra
+  al salir, al vencer por inactividad y al abrir el login; como se deriva en el servidor, el
+  mismo oficial recupera la misma llave al volver a entrar en la misma tableta y la cola no se
+  pierde. Los registros de otro oficial se ven solo como «registro cifrado de X».
+- **Sincronización firmada:** `/api/caseta/sync` exige sesión ligada a una tableta activa y
+  encabezados `x-sca-device`, `x-sca-ts` (±5 min) y `x-sca-signature` (ECDSA sobre propósito,
+  tableta, hora, método, ruta y cuerpo exacto).
+- **Hora de captura (D-S03):** la tableta envía un latido cada minuto (no cuenta como
+  actividad de la sesión). Más de 3 min sin contacto se registra como corte
+  (`device_outages`). Un registro con más de 2 min de retraso solo se acepta si su hora de
+  captura cae dentro de un corte real de esa tableta (±1 min); si no, conflicto y auditoría.
+  Más de 15 min de retraso genera alerta `OFFLINE_SYNC_REVIEW` para el supervisor. Máximo 72 h
+  (regla existente). **Riesgo residual aceptado:** un oficial que desconecte la tableta a
+  propósito puede elegir horas dentro de ese corte; queda acotado al corte, auditado y, si
+  pasa de 15 min, revisado.
+- **Navegadores:** requiere WebCrypto + IndexedDB por HTTPS (o `localhost`). Sin soporte la
+  pantalla de registro lo indica.

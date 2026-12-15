@@ -10,9 +10,9 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-002 | Alta | Corregido | `src/lib/config-check.ts` + `instrumentation.ts` (el proceso termina en producción) | `tests/unit/config-check.test.ts` |
 | SEC-003 | Media (P1) | Corregido | Triggers de inmutabilidad y `TRUNCATE`, rol `sca_app` sin privilegios, verificación horaria de la cadena, exportación firmada Ed25519 + `scripts/verificar-bitacora.mjs` | `tests/security/db-integrity.test.ts` |
 | SEC-004 | Alta | Abierto | Ola 1.9 | — |
-| SEC-005 | Media (P1) | Abierto | Ola 1.7 | — |
+| SEC-005 | Media (P1) | Corregido | Tabletas registradas con llave ECDSA P-256 no extraíble (`src/lib/auth/devices.ts`, Administración → Tabletas de caseta); oficiales solo entran desde su tableta con PIN o contraseña, reto firmado de un solo uso; revocación cierra sesiones y alerta; PIN Argon2id+HMAC con bloqueo a 5 intentos (D-S01, D-S15) | `tests/security/devices.test.ts`, E2E (todos los recorridos de caseta registran la tableta) |
 | SEC-006 | Media | Corregido | Sesiones en `user_sessions` con `sid` en el JWT, expiración absoluta 12 h, revocación (salir, contraseña, rol, baja, 2FA, administrador, «cerrar las demás»), panel de sesiones, cookies `__Host-` + `SameSite=Strict` (D-S14) | `tests/security/sessions.test.ts`, `tests/e2e/sesiones.spec.ts` |
-| SEC-007 | Alta | Corregido (guardias: ola 1.7) | MFA obligatorio por rol con inscripción forzada; TOTP anti-repetición; passkeys WebAuthn; códigos de recuperación HMAC; TOTP en autorizaciones de caseta (D-S13) | `tests/security/mfa.test.ts`, `tests/e2e/mfa.spec.ts`, `tests/unit/auth.test.ts` |
+| SEC-007 | Alta | Corregido | MFA obligatorio por rol con inscripción forzada; TOTP anti-repetición; passkeys WebAuthn; códigos de recuperación HMAC; TOTP en autorizaciones de caseta (D-S13) | `tests/security/mfa.test.ts`, `tests/e2e/mfa.spec.ts`, `tests/unit/auth.test.ts` |
 | SEC-008 | Media | Corregido | Política NIST (`src/lib/validation/password.ts`), lista local + HIBP opcional (`src/lib/auth/password-policy.ts`), NFKC (D-S12) | `tests/unit/password-policy.test.ts`, `tests/unit/identifiers.test.ts` |
 | SEC-009 | Media | Corregido | Mensaje genérico y Argon2 ficticio (`src/lib/auth/login.ts`, `burnPasswordCheck`); también en la autorización de supervisor | `tests/security/auth-bruteforce.test.ts` (código y tiempo) |
 | SEC-010 | Media | Corregido | Bloqueo progresivo por IP+usuario, usuario e IP con alertas (`src/lib/auth/throttle.ts`); IP desde el proxy de confianza | `tests/unit/throttle.test.ts`, `tests/security/auth-bruteforce.test.ts` |
@@ -27,7 +27,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-019 | Media | Abierto | Ola 2 | — |
 | SEC-020 | Media (P1) | Corregido | Roles `sca_owner`/`sca_app`/`sca_readonly` (`prisma/sql/roles.sql`, `deploy/postgres-init/`), RLS por sitio (`withSiteScope`). TLS a BD y pgaudit: ola 2 | `tests/security/db-integrity.test.ts` |
 | SEC-021 | Media | Abierto | Ola 2 | — |
-| SEC-022 | Media | Abierto | Ola 1.7 | — |
+| SEC-022 | Media | Corregido | Cola sin conexión cifrada AES-GCM con llave no extraíble por usuario+tableta (derivada en servidor, borrada al salir); sync solo desde tableta registrada con petición firmada; hora de captura retrasada solo dentro de un corte real registrado (latido); revisión del supervisor si > 15 min (D-S03, D-S15) | `tests/security/devices.test.ts`, `tests/e2e/sin-conexion.spec.ts` |
 | SEC-023 | Baja | Abierto | Ola 3 | — |
 | SEC-024 | Baja | Corregido | `authTagLength: 16` en `src/lib/crypto.ts` | `tests/unit/crypto.test.ts` |
 | SEC-025 | Baja | Corregido | Llaves HKDF por propósito (`src/lib/keys.ts`); `.env.example` sin secretos | `tests/unit/keys.test.ts` |

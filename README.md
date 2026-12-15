@@ -84,8 +84,14 @@ usuarios de esos roles comparten un secreto de ejemplo: el código vigente apare
 pantalla de inicio de sesión (con `SCA_DEMO_HINTS=1`, que `iniciar-demo.sh` deja activado) o
 con `npm run demo:codigo`. También puede agregar el secreto `KNBUCRDFNVXTEMBSGZKE6VCQ` a su app
 de autenticación. Cada código sirve **una sola vez**; si lo acaba de usar, espere el
-siguiente (30 s). Guardias y anfitriones solo usan contraseña (los guardias tendrán tableta
-registrada + PIN).
+siguiente (30 s). Anfitriones solo usan contraseña.
+
+**Oficiales de caseta (SEC-005, D-S15): solo desde una tableta registrada.** Antes de entrar
+como `guardia.*` registre su navegador como tableta: entre como el supervisor del sitio (p. ej.
+`supervisor.mxl` + código 2FA) → **Administración → Tabletas de caseta** → elija la caseta →
+**Registrar esta tableta** → Salir. Después el oficial entra con su contraseña o con el PIN de
+demo **`582047`**. Para probar otro sitio, registre otra vez con el supervisor de ese sitio
+(cada navegador guarda una tableta; *Olvidarla* la quita).
 
 | Rol | Usuario(s) | Alcance |
 |---|---|---|

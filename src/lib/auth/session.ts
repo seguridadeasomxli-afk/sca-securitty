@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import { auth } from "./auth";
 import { loadUser, type CurrentUser } from "./load-user";
-import { validateSession } from "./sessions";
+import { checkSession } from "./sessions";
 
 export type { CurrentUser } from "./load-user";
 export { loadUser } from "./load-user";
@@ -20,9 +20,10 @@ export const getSessionUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth();
   if (!session?.user?.id) return null;
   // SEC-006: el JWT debe apuntar a una sesión del servidor vigente (revocable)
-  if (!(await validateSession(session.user.sid, session.user.id))) return null;
+  const s = await checkSession(session.user.sid, session.user.id);
+  if (!s) return null;
   const user = await loadUser(session.user.id, session.user.idleMinutes);
-  return user ? { ...user, sid: session.user.sid } : null;
+  return user ? { ...user, sid: s.id, deviceId: s.deviceId } : null;
 });
 
 /** Ruta de inscripción obligatoria del segundo factor. */

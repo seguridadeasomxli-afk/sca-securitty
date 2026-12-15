@@ -22,11 +22,11 @@ import {
   UserCog,
   UserRound,
   Users,
-  X,
-} from "lucide-react";
+  X, Tablet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ConnectionIndicator, OfflineProvider } from "./offline";
+import { purgeQueueKeys } from "@/lib/offline/device";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavItem } from "./nav";
 
@@ -48,6 +48,7 @@ const ICONS = {
   analytics: BarChart3,
   reports: CalendarClock,
   privacy: ShieldCheck,
+  tablet: Tablet,
 } as const;
 
 interface Props {
@@ -175,6 +176,8 @@ export function AppShell({
             <form
               action={logout}
               onSubmit={() => {
+                // La cola sin conexión queda cifrada e ilegible sin la llave del usuario (SEC-022)
+                void purgeQueueKeys();
                 // Las páginas guardadas para uso sin conexión no deben quedar para el siguiente usuario
                 navigator.serviceWorker?.controller?.postMessage({
                   type: "clear-pages",

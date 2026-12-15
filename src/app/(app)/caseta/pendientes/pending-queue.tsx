@@ -39,6 +39,7 @@ export function PendingQueue() {
           </Alert>
         )}
         {s.needsLogin && <Alert variant="warning">Tu sesión expiró: inicia sesión de nuevo para enviar los pendientes.</Alert>}
+        {s.deviceProblem && <Alert variant="destructive">{s.deviceProblem}</Alert>}
         <Button size="lg" onClick={s.syncNow} disabled={!s.online || s.syncing}>
           <RefreshCw className={s.syncing ? "animate-spin" : ""} /> Sincronizar ahora
         </Button>
@@ -83,7 +84,7 @@ export function PendingQueue() {
 
       {others.length > 0 && (
         <Alert variant="warning">
-          Hay {others.length} registro(s) capturados por {[...new Set(others.map((o) => o.userName))].join(", ")}. Se enviarán cuando esa persona inicie sesión en esta tableta.
+          Hay {others.length} registro(s) cifrados capturados por {[...new Set(others.map((o) => o.userName))].join(", ")}. Solo esa persona puede verlos y enviarlos al iniciar sesión en esta tableta.
         </Alert>
       )}
     </div>

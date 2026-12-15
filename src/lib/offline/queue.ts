@@ -1,9 +1,16 @@
 "use client";
 import type { OfflineKind } from "./rules";
 
+import { b64url, fromB64url, getQueueKey, signedHeaders } from "./device";
+import { queueItemAad } from "./device-messages";
+
 /**
  * Cola de registros de caseta capturados sin conexión (IndexedDB, D-048). Cada elemento
  * lleva el clientId del registro: reenviarlo no duplica (el servidor es idempotente).
+ *
+ * SEC-022 (D-S15): el resumen y el payload (nombres, identificaciones, fotos) se guardan
+ * cifrados con AES-GCM usando la llave no extraíble del usuario en esta tableta. Sin esa llave
+ * (sesión cerrada o vencida) los elementos siguen ahí pero no se pueden leer.
  */
 export interface QueueItem {
   id: string; // clientId del registro
@@ -16,6 +23,22 @@ export interface QueueItem {
   status: "pending" | "conflict";
   error?: string;
   attempts: number;
+  /** true si no hay llave para descifrarlo en esta sesión. */
+  locked?: boolean;
+}
+
+/** Forma guardada en IndexedDB. */
+interface StoredItem {
+  id: string;
+  kind: OfflineKind;
+  userId: string;
+  userName: string;
+  capturedAt: string;
+  status: "pending" | "conflict";
+  error?: string;
+  attempts: number;
+  iv: string;
+  data: string; // AES-GCM({ summary, payload })
 }
 
 const DB = "sca-offline";
@@ -46,18 +69,80 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 
 const changed = () => window.dispatchEvent(new Event(QUEUE_EVENT));
 
-export async function enqueue(item: Omit<QueueItem, "status" | "attempts">): Promise<void> {
-  await tx("readwrite", (s) => s.put({ ...item, status: "pending", attempts: 0 }));
+export class QueueUnavailableError extends Error {
+  constructor() {
+    super("Este equipo no es una tableta registrada (o la sesión no tiene llave de cifrado): sin conexión no se puede guardar el registro.");
+    this.name = "QueueUnavailableError";
+  }
+}
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+export async function enqueue(item: Omit<QueueItem, "status" | "attempts" | "locked">): Promise<void> {
+  const key = await getQueueKey(item.userId);
+  if (!key) throw new QueueUnavailableError();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: enc.encode(queueItemAad(item)), tagLength: 128 },
+    key,
+    enc.encode(JSON.stringify({ summary: item.summary, payload: item.payload })),
+  );
+  const stored: StoredItem = {
+    id: item.id,
+    kind: item.kind,
+    userId: item.userId,
+    userName: item.userName,
+    capturedAt: item.capturedAt,
+    status: "pending",
+    attempts: 0,
+    iv: b64url(iv.buffer),
+    data: b64url(ct),
+  };
+  await tx("readwrite", (s) => s.put(stored));
   changed();
 }
 
-export async function listQueue(): Promise<QueueItem[]> {
-  const all = await tx<QueueItem[]>("readonly", (s) => s.getAll() as IDBRequest<QueueItem[]>);
-  return all.sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+async function decryptItem(s: StoredItem & { summary?: string; payload?: Record<string, unknown> }, keys: Map<string, CryptoKey | null>): Promise<QueueItem> {
+  const base = { id: s.id, kind: s.kind, userId: s.userId, userName: s.userName, capturedAt: s.capturedAt, status: s.status, error: s.error, attempts: s.attempts };
+  if (!s.data && s.payload) return { ...base, summary: s.summary ?? "", payload: s.payload }; // versión anterior sin cifrar
+  if (!keys.has(s.userId)) keys.set(s.userId, await getQueueKey(s.userId));
+  const key = keys.get(s.userId);
+  if (key) {
+    try {
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64url(s.iv), additionalData: enc.encode(queueItemAad(s)), tagLength: 128 }, key, fromB64url(s.data));
+      const { summary, payload } = JSON.parse(dec.decode(pt)) as { summary: string; payload: Record<string, unknown> };
+      return { ...base, summary, payload };
+    } catch {
+      /* llave de otra tableta/usuario o dato alterado */
+    }
+  }
+  return { ...base, summary: `Registro cifrado de ${s.userName}`, payload: {}, locked: true };
 }
 
-export async function updateItem(item: QueueItem): Promise<void> {
-  await tx("readwrite", (s) => s.put(item));
+export async function listQueue(): Promise<QueueItem[]> {
+  const all = await tx<StoredItem[]>("readonly", (s) => s.getAll() as IDBRequest<StoredItem[]>);
+  const keys = new Map<string, CryptoKey | null>();
+  const items = await Promise.all(all.map((i) => decryptItem(i, keys)));
+  return items.sort((a, b) => a.capturedAt.localeCompare(b.capturedAt));
+}
+
+/** Cambia solo el estado de un elemento (el contenido cifrado no se toca). */
+export async function updateItem(item: Pick<QueueItem, "id" | "status" | "error" | "attempts">): Promise<void> {
+  const db = await open();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction(STORE, "readwrite");
+    const st = t.objectStore(STORE);
+    const g = st.get(item.id);
+    g.onsuccess = () => {
+      if (g.result) st.put({ ...g.result, status: item.status, error: item.error, attempts: item.attempts });
+    };
+    t.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    t.onerror = () => reject(t.error);
+  });
   changed();
 }
 
@@ -76,7 +161,7 @@ export function isNetworkError(e: unknown): boolean {
 export interface SyncReport {
   synced: number;
   conflicts: number;
-  stopped?: "offline" | "auth";
+  stopped?: "offline" | "auth" | "device";
 }
 
 let running: Promise<SyncReport> | null = null;
@@ -88,12 +173,18 @@ export function syncQueue(userId: string): Promise<SyncReport> {
     const report: SyncReport = { synced: 0, conflicts: 0 };
     for (const item of await listQueue()) {
       if (item.status !== "pending" || item.userId !== userId) continue;
+      if (item.locked) {
+        report.stopped = "auth";
+        break;
+      }
       let res: Response;
       try {
+        // Firmada con la llave no extraíble de la tableta (SEC-022)
+        const body = JSON.stringify({ kind: item.kind, userId: item.userId, capturedAt: item.capturedAt, payload: item.payload });
         res = await fetch("/api/caseta/sync", {
           method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ kind: item.kind, userId: item.userId, capturedAt: item.capturedAt, payload: item.payload }),
+          headers: { "content-type": "application/json", ...(await signedHeaders("POST", "/api/caseta/sync", body)) },
+          body,
         });
       } catch {
         report.stopped = "offline";
@@ -102,6 +193,11 @@ export function syncQueue(userId: string): Promise<SyncReport> {
       const body = (await res.json().catch(() => ({}))) as { status?: string; error?: string };
       if (res.status === 401) {
         report.stopped = "auth";
+        break;
+      }
+      if (body.status === "device") {
+        await updateItem({ ...item, attempts: item.attempts + 1, error: body.error });
+        report.stopped = "device";
         break;
       }
       if (body.status === "ok") {

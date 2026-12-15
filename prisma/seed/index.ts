@@ -10,7 +10,8 @@ import { computeAuditHash } from "../../src/lib/audit-core";
 import { hashPassword } from "../../src/lib/auth/password";
 import { mfaRequiredForRole } from "../../src/lib/auth/mfa-policy";
 import { encrypt } from "../../src/lib/crypto";
-import { DEMO_PASSWORD, DEMO_TOTP_SECRET } from "./demo-credentials";
+import { DEMO_GUARD_PIN, DEMO_PASSWORD, DEMO_TOTP_SECRET } from "./demo-credentials";
+import { hashPin } from "../../src/lib/auth/pin";
 import { PERMISSIONS } from "../../src/lib/rbac/permissions";
 import { DEFAULT_ROLES } from "../../src/lib/rbac/roles";
 import { localToUtc, siteHourAndWeekday, siteYmd } from "../../src/lib/time";
@@ -637,6 +638,10 @@ async function main() {
   await prisma.user.createMany({ data: userRows });
   await prisma.userSite.createMany({ data: userSites });
   await prisma.userCheckpoint.createMany({ data: userCps });
+  // Oficiales demo con PIN de caseta (solo vale en una tableta registrada, D-S01)
+  for (const ids of guardsByCp.values()) {
+    for (const id of ids) await prisma.user.update({ where: { id }, data: { pinHash: await hashPin(id, DEMO_GUARD_PIN), pinSetAt: NOW } });
+  }
   console.log(`  · usuarios: ${userRows.length}`);
 
   // ---------------- Lista restringida ----------------
@@ -1526,6 +1531,7 @@ async function main() {
 
   console.log(`\nListo en ${((Date.now() - t0) / 1000).toFixed(1)} s. Contraseña de todos los usuarios demo: ${DEMO_PASSWORD}`);
   console.log("Administradores, seguridad, supervisores y auditor piden código 2FA: npm run demo:codigo");
+  console.log(`Oficiales: solo desde una tableta registrada (Administración → Tabletas de caseta), con PIN ${DEMO_GUARD_PIN} o la contraseña`);
   console.log("Usuarios: superadmin, seguridad, auditor, supervisor.{mxl,tij,ens,cua}, guardia.mxl1…, anfitrion.mxl…");
 }
 
