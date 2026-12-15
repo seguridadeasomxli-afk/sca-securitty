@@ -36,7 +36,12 @@ aparece solo si el rol tiene el permiso indicado entre paréntesis.
 - **Contraseñas:** mínimo 12 caracteres, sin reglas de mayúsculas/símbolos (se recomiendan
   frases), sin caducidad periódica. Se rechazan contraseñas filtradas o comunes y las que
   contienen el nombre o usuario. Cámbiela solo si sospecha que se comprometió.
-- El cierre por inactividad se define por rol (Oficial de caseta: 15 min; por defecto 30 min).
+- El cierre por inactividad se define por rol (Oficial de caseta: 15 min; por defecto 30 min);
+  toda sesión vence a las **12 horas** de iniciada, aunque se esté usando.
+- **Sesiones:** cada persona ve sus equipos con sesión abierta en *Mi perfil › Sesiones
+  activas* y puede cerrarlos. En **Usuarios › (persona) › Cerrar sesiones** el administrador
+  expulsa a alguien de inmediato (p. ej. tableta extraviada). Cambiar contraseña, rol, dar de
+  baja o restablecer 2FA también cierra sus sesiones.
 - **Segundo factor obligatorio** para Superadministrador, Responsable de Seguridad,
   Supervisor, Auditor y cualquier rol nuevo; quien no lo tenga solo puede ver la pantalla de
   inscripción. Opcional para Anfitrión; los guardias usarán tableta registrada + PIN.

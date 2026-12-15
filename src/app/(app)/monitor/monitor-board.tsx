@@ -110,6 +110,11 @@ export function MonitorBoard({ initial, siteKey, sites, multi, canManage, canMus
     const es = new EventSource(`/api/live${ids}`);
     es.onopen = () => setConn("live");
     es.onerror = () => setConn("connecting");
+    // SEC-015: el servidor cerró el flujo porque la sesión o los permisos cambiaron
+    es.addEventListener("revoked", () => {
+      es.close();
+      window.location.reload();
+    });
     es.addEventListener("change", () => {
       if (timer.current) return;
       timer.current = window.setTimeout(() => {

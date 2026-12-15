@@ -7,6 +7,7 @@ import { raiseSecurityAlert } from "@/lib/security/alerts";
 import { DEFAULT_IDLE_MINUTES } from "./auth.config";
 import { consumeRecoveryCode, consumeTotp, hasStrongFactor, mfaStatus, webauthnVerifyLogin } from "./mfa";
 import { burnPasswordCheck, hashPassword, needsRehash, verifyPassword } from "./password";
+import { createSession } from "./sessions";
 import { backoffSeconds, LOGIN_RULES, retryAfter } from "./throttle";
 
 /**
@@ -41,6 +42,8 @@ export interface LoginResult {
   email: string;
   role: string;
   idleMinutes: number;
+  /** Id de la sesión del servidor (SEC-006), viaja cifrado dentro del JWT. */
+  sid: string;
 }
 
 export async function authenticateCredentials(raw: unknown, headers: { get(name: string): string | null }): Promise<LoginResult> {
@@ -158,11 +161,8 @@ export async function authenticateCredentials(raw: unknown, headers: { get(name:
     await writeAudit({ userId: user.id, action: "MFA_RECOVERY_USED", entityType: "User", entityId: user.id, after: { remaining: mfa.recoveryRemaining - 1 }, ip, userAgent });
   }
 
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role.key,
-    idleMinutes: user.role.idleTimeoutMinutes ?? DEFAULT_IDLE_MINUTES,
-  };
+  const idleMinutes = user.role.idleTimeoutMinutes ?? DEFAULT_IDLE_MINUTES;
+  // Sesión nueva en cada inicio de sesión: el id nunca se reutiliza (sin fijación de sesión)
+  const { sid } = await createSession({ userId: user.id, idleMinutes, ip, userAgent, mfaMethod: totp ? "totp" : webauthn ? "webauthn" : recovery ? "recovery" : "none" });
+  return { id: user.id, name: user.name, email: user.email, role: user.role.key, idleMinutes, sid };
 }

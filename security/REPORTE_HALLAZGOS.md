@@ -11,7 +11,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-003 | Media (P1) | Corregido | Triggers de inmutabilidad y `TRUNCATE`, rol `sca_app` sin privilegios, verificación horaria de la cadena, exportación firmada Ed25519 + `scripts/verificar-bitacora.mjs` | `tests/security/db-integrity.test.ts` |
 | SEC-004 | Alta | Abierto | Ola 1.9 | — |
 | SEC-005 | Media (P1) | Abierto | Ola 1.7 | — |
-| SEC-006 | Media | Abierto | Ola 1.6 | — |
+| SEC-006 | Media | Corregido | Sesiones en `user_sessions` con `sid` en el JWT, expiración absoluta 12 h, revocación (salir, contraseña, rol, baja, 2FA, administrador, «cerrar las demás»), panel de sesiones, cookies `__Host-` + `SameSite=Strict` (D-S14) | `tests/security/sessions.test.ts`, `tests/e2e/sesiones.spec.ts` |
 | SEC-007 | Alta | Corregido (guardias: ola 1.7) | MFA obligatorio por rol con inscripción forzada; TOTP anti-repetición; passkeys WebAuthn; códigos de recuperación HMAC; TOTP en autorizaciones de caseta (D-S13) | `tests/security/mfa.test.ts`, `tests/e2e/mfa.spec.ts`, `tests/unit/auth.test.ts` |
 | SEC-008 | Media | Corregido | Política NIST (`src/lib/validation/password.ts`), lista local + HIBP opcional (`src/lib/auth/password-policy.ts`), NFKC (D-S12) | `tests/unit/password-policy.test.ts`, `tests/unit/identifiers.test.ts` |
 | SEC-009 | Media | Corregido | Mensaje genérico y Argon2 ficticio (`src/lib/auth/login.ts`, `burnPasswordCheck`); también en la autorización de supervisor | `tests/security/auth-bruteforce.test.ts` (código y tiempo) |
@@ -20,7 +20,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-012 | Media | Abierto | Ola 2 | — |
 | SEC-013 | Media (P1) | Abierto | Ola 1.8 | — |
 | SEC-014 | Baja | Abierto | Ola 2 | — |
-| SEC-015 | Baja | Abierto | Ola 1.6 | — |
+| SEC-015 | Baja | Corregido | El SSE revalida sesión, permisos y alcance cada 30 s y cierra con `revoked` | `tests/security/sessions.test.ts` (validación de sesión) |
 | SEC-016 | Baja | Abierto | Ola 2 | — |
 | SEC-017 | Baja | En curso | `read_only`, `cap_drop: ALL`, `no-new-privileges`, `HEALTHCHECK` (ola 1.1); digest, escaneo, SBOM y firma en ola 2 | — |
 | SEC-018 | Media | Abierto | Ola 2 | — |
@@ -33,3 +33,9 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-025 | Baja | Corregido | Llaves HKDF por propósito (`src/lib/keys.ts`); `.env.example` sin secretos | `tests/unit/keys.test.ts` |
 | SEC-026 | Info | Abierto | Ola 3 | — |
 | SEC-027 | Media | Abierto | Ola 2 | — |
+
+## Hallazgos adicionales durante la remediación
+
+| ID | Severidad | Estado | Descripción / control | Prueba |
+|---|---|---|---|---|
+| SEC-028 | Media | Corregido | IDOR / escalamiento: las operaciones de administrador sobre usuarios no verificaban el alcance por sitio y un administrador limitado podía asignar un rol organizacional (`src/lib/users/service.ts`) | `tests/security/sessions.test.ts` › alcance de administradores |

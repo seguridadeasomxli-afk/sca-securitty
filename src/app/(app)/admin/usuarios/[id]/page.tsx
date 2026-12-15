@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { KeyRound, LockOpen, UserX } from "lucide-react";
+import { KeyRound, LockOpen, LogOut, UserX } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { RecordHistory } from "@/components/app/record-history";
 import { UserForm } from "@/components/app/user-form";
@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
+import { activeSessions } from "@/lib/auth/sessions";
 import { prisma } from "@/lib/db";
 import { loadUserFormData } from "@/lib/users/form-data";
 import { saveUserAction, userOpAction } from "../actions";
@@ -16,6 +17,7 @@ export const metadata = { title: "Editar usuario" };
 const DONE: Record<string, string> = {
   unlock: "Cuenta desbloqueada.",
   reset2fa: "2FA restablecido: el usuario deberá configurarlo de nuevo.",
+  signout: "Se cerraron todas las sesiones del usuario.",
 };
 
 export default async function EditUserPage({
@@ -30,11 +32,12 @@ export default async function EditUserPage({
   const sp = await searchParams;
   const user = await prisma.user.findFirst({
     where: { id, deletedAt: null, ...(actor.siteIds ? { sites: { some: { siteId: { in: actor.siteIds } } } } : {}) },
-    include: { sites: true, checkpoints: true },
+    include: { sites: true, checkpoints: true, _count: { select: { webauthnCredentials: true } } },
   });
   if (!user) notFound();
   const data = await loadUserFormData(actor);
   const locked = !!user.lockedUntil && user.lockedUntil > new Date();
+  const sessions = await activeSessions(id);
 
   return (
     <>
@@ -50,7 +53,14 @@ export default async function EditUserPage({
                 </Button>
               </form>
             )}
-            {user.totpEnabled && (
+            {sessions.length > 0 && (
+              <form action={userOpAction.bind(null, id, "signout")}>
+                <Button variant="outline" type="submit">
+                  <LogOut /> Cerrar sesiones ({sessions.length})
+                </Button>
+              </form>
+            )}
+            {(user.totpEnabled || user._count.webauthnCredentials > 0) && (
               <form action={userOpAction.bind(null, id, "reset2fa")}>
                 <Button variant="outline" type="submit">
                   <KeyRound /> Restablecer 2FA

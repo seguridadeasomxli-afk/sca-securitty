@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
-import { auth } from "@/lib/auth/auth";
+import { getSessionUser } from "@/lib/auth/session";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { LoginForm } from "./login-form";
@@ -13,8 +13,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ callbackUrl?: string; motivo?: string }>;
 }) {
-  const session = await auth();
-  if (session?.user) redirect("/");
+  // Solo una sesión vigente del servidor redirige (un JWT revocado no causa un ciclo)
+  if (await getSessionUser()) redirect("/");
   const { callbackUrl, motivo } = await searchParams;
   // Solo se conserva la ruta interna (evita redirecciones abiertas)
   let target = "/";

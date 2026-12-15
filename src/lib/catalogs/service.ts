@@ -4,7 +4,7 @@ import { prisma, type Tx } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { diff } from "@/lib/audit-core";
 import type { CurrentUser } from "@/lib/auth/session";
-import { ForbiddenError } from "@/lib/auth/session";
+import { ForbiddenError } from "@/lib/auth/errors";
 import { buildCatalogSchema, fieldErrors } from "./schema";
 import type { CatalogDef, CatalogValues, FieldDef, Option } from "./types";
 

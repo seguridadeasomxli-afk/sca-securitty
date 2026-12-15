@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, loadUser, type CurrentUser } from "@/lib/auth/session";
+import { validateSession } from "@/lib/auth/sessions";
 import { subscribeLive } from "@/lib/realtime/bus";
 
 export const runtime = "nodejs";
@@ -9,12 +10,14 @@ export const dynamic = "force-dynamic";
  * Flujo SSE de cambios por sitio: el cliente recibe solo «qué cambió» y vuelve a pedir su
  * vista (snapshot) con sus propios permisos. `?sitios=a,b` limita a esos sitios.
  */
+const LIVE_RECHECK_MS = 30_000;
+
+const canStream = (u: CurrentUser) => (["monitor.view", "inside.view", "alerts.view", "muster.run"] as const).some((p) => u.permissions.has(p));
+
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (!(["monitor.view", "inside.view", "alerts.view", "muster.run"] as const).some((p) => user.permissions.has(p))) {
-    return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
-  }
+  if (!canStream(user)) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
   const allowed = user.siteIds;
   const requested = (req.nextUrl.searchParams.get("sitios") ?? "").split(",").filter(Boolean);
   const sites = requested.length ? requested.filter((s) => !allowed || allowed.includes(s)) : allowed;
@@ -37,8 +40,24 @@ export async function GET(req: NextRequest) {
         send(`event: change\ndata: ${JSON.stringify({ action: e.action, entityType: e.entityType, siteId: e.siteId, at: e.at })}\n\n`);
       });
       const ping = setInterval(() => send(`: ping\n\n`), 20_000);
+      // SEC-015: la conexión no conserva permisos viejos. Se revalida la sesión del servidor,
+      // el usuario y su alcance; si cambió algo, se cierra (el cliente reconecta y se evalúa de nuevo).
+      const recheck = setInterval(async () => {
+        const fresh = (await validateSession(user.sid, user.id)) ? await loadUser(user.id) : null;
+        const sameScope = fresh && JSON.stringify(fresh.siteIds) === JSON.stringify(user.siteIds);
+        if (!fresh || fresh.mfaPending || !canStream(fresh) || !sameScope) {
+          send(`event: revoked\ndata: {}\n\n`);
+          cleanup();
+          try {
+            controller.close();
+          } catch {
+            /* ya cerrado */
+          }
+        }
+      }, LIVE_RECHECK_MS);
       cleanup = () => {
         clearInterval(ping);
+        clearInterval(recheck);
         unsub();
       };
       req.signal.addEventListener("abort", () => {

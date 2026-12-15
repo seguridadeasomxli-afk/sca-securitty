@@ -164,6 +164,7 @@ export const AUDIT_ACTION: LabelMap = {
   WEBAUTHN_ADD: "Passkey registrada",
   WEBAUTHN_REMOVE: "Passkey eliminada",
   RECOVERY_CODES_REGENERATE: "Códigos de recuperación generados",
+  SESSIONS_REVOKE: "Sesiones cerradas",
   EXIT_BLOCKED: "Salida bloqueada",
   EXIT_RELEASED: "Salida liberada por supervisor",
   DOCK_UPDATE: "Movimiento de andén",

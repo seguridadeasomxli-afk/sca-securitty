@@ -4,12 +4,14 @@ import { prisma } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { diff } from "@/lib/audit-core";
 import { hashPassword } from "@/lib/auth/password";
-import { ForbiddenError, type CurrentUser } from "@/lib/auth/session";
+import { ForbiddenError } from "@/lib/auth/errors";
+import type { CurrentUser } from "@/lib/auth/session";
 import { fieldErrors } from "@/lib/catalogs/schema";
 import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
 import { userInputSchema } from "@/lib/validation/users";
 import { checkNewPassword } from "@/lib/auth/password-policy";
 import { clearFailures } from "@/lib/rate-limit";
+import { revokeUserSessions, type RevokeReason } from "@/lib/auth/sessions";
 import { raiseSecurityAlert } from "@/lib/security/alerts";
 
 export type UserSaveResult = { ok: true; id: string } | { ok: false; message: string; errors?: Record<string, string> };
@@ -53,6 +55,13 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
   if (actor.siteIds !== null && siteIds.some((s) => !actor.siteIds!.includes(s))) {
     throw new ForbiddenError("No puedes asignar sitios fuera de tu alcance.");
   }
+  // Un administrador con sitios limitados no puede crear cuentas de alcance organizacional
+  // ni editar usuarios de otros sitios (escalamiento de privilegios / IDOR)
+  if (actor.siteIds !== null && ORG_WIDE_ROLES.has(role.key)) throw new ForbiddenError("No puedes asignar un rol de alcance organizacional.");
+  if (id && actor.siteIds !== null) {
+    const inScope = await prisma.user.count({ where: { id, sites: { some: { siteId: { in: actor.siteIds } } } } });
+    if (!inScope) throw new ForbiddenError("El usuario no existe o está fuera de tu alcance.");
+  }
   const checkpoints = v.checkpointIds.length
     ? await prisma.checkpoint.findMany({ where: { id: { in: v.checkpointIds } }, select: { id: true, siteId: true } })
     : [];
@@ -72,6 +81,8 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
     active: v.active,
   };
 
+  let revoke: RevokeReason | null = null;
+  let roleChanged = false;
   try {
     const userId = await prisma.$transaction(async (tx) => {
       if (id) {
@@ -94,6 +105,8 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
         const changes = diff(beforeFlat, afterFlat);
         if (v.password) changes.after.password = "[REDACTADO]";
         await writeAudit({ userId: actor.id, action: "UPDATE", entityType: "User", entityId: id, ...changes }, tx);
+        revoke = v.password ? "password_change" : before.roleId !== v.roleId ? "role_change" : before.active && !v.active ? "deactivated" : null;
+        roleChanged = before.roleId !== v.roleId;
         return id;
       }
       const created = await tx.user.create({
@@ -112,6 +125,17 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
       );
       return created.id;
     });
+    // SEC-006: contraseña, rol o baja cambian → se cierran sus sesiones (nuevo id al volver a entrar)
+    if (id && revoke) await revokeUserSessions(id, revoke);
+    if (id && roleChanged) {
+      await raiseSecurityAlert({
+        type: "PRIVILEGE_CHANGE",
+        severity: "MEDIUM",
+        title: `Cambio de rol del usuario ${v.username} a ${role.name}`,
+        details: { userId: id, by: actor.username, role: role.key },
+        dedupeKey: `role:${id}:${Date.now()}`,
+      });
+    }
     return { ok: true, id: userId };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
@@ -123,9 +147,20 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
   }
 }
 
-export async function adminUserAction(actor: CurrentUser, id: string, op: "unlock" | "reset2fa" | "deactivate") {
+export async function adminUserAction(actor: CurrentUser, id: string, op: "unlock" | "reset2fa" | "deactivate" | "signout") {
   if (!actor.permissions.has("users.manage")) throw new ForbiddenError();
   if (id === actor.id && op === "deactivate") throw new ForbiddenError("No puedes dar de baja tu propia cuenta.");
+  // Alcance: un administrador con sitios limitados solo opera usuarios de sus sitios (IDOR)
+  const target = await prisma.user.findFirst({
+    where: { id, deletedAt: null, ...(actor.siteIds ? { sites: { some: { siteId: { in: actor.siteIds } } } } : {}) },
+    select: { id: true },
+  });
+  if (!target) throw new ForbiddenError("El usuario no existe o está fuera de tu alcance.");
+  if (op === "signout") {
+    const n = await revokeUserSessions(id, "admin");
+    await writeAudit({ userId: actor.id, action: "SESSIONS_REVOKE", entityType: "User", entityId: id, after: { count: n } });
+    return;
+  }
   const data =
     op === "unlock"
       ? { failedLoginCount: 0, lockedUntil: null }
@@ -144,6 +179,7 @@ export async function adminUserAction(actor: CurrentUser, id: string, op: "unloc
       tx,
     );
   });
+  if (op === "reset2fa" || op === "deactivate") await revokeUserSessions(id, op === "reset2fa" ? "reset2fa" : "deactivated");
   if (op === "reset2fa") {
     await raiseSecurityAlert({
       type: "PRIVILEGE_CHANGE",

@@ -10,7 +10,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 - Next.js 15 (App Router, Server Actions) + TypeScript estricto
 - Tailwind CSS 3 + componentes estilo shadcn/ui (`src/components/ui`) + lucide-react
 - PostgreSQL 16 + Prisma 6 (`prisma/schema.prisma`)
-- Auth.js v5 (credenciales + TOTP), Argon2id, sesiones JWT con inactividad; lógica de login en `src/lib/auth/login.ts`
+- Auth.js v5 (credenciales + TOTP/passkeys), Argon2id, sesiones del servidor (`user_sessions`, id en el JWT); lógica de login en `src/lib/auth/login.ts`
 - Zod (cliente y servidor), date-fns + @date-fns/tz
 - Redis (rate limit, candados del programador, cola BullMQ de reportes)
 - Tiempo real: PostgreSQL LISTEN/NOTIFY (`pg`) + SSE; PDF con pdfkit; Excel con exceljs; gráficas Apache ECharts
@@ -123,6 +123,9 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   o `getCurrentUser` (devuelven nada si falta inscribir el segundo factor). `getSessionUser` y
   `requireSessionUser` solo para la inscripción y la propia cuenta. TOTP siempre con
   `consumeTotp()` (anti-repetición), nunca `verifyTotp` para autenticar.
+- **Sesiones (D-S14):** nunca confiar solo en el JWT; `getSessionUser` valida `user_sessions`.
+  Todo cambio de contraseña, rol, baja o factores llama a `revokeUserSessions()`. Un flujo
+  largo (SSE) debe revalidar con `validateSession()` periódicamente.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación

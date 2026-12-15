@@ -36,6 +36,11 @@ export function RollCall({ initial }: { initial: MusterDetail }) {
   useEffect(() => {
     if (closed) return;
     const es = new EventSource(`/api/live?sitios=${data.site.id}`);
+    // SEC-015: el servidor cerró el flujo porque la sesión o los permisos cambiaron
+    es.addEventListener("revoked", () => {
+      es.close();
+      window.location.reload();
+    });
     es.addEventListener("change", () => {
       if (timer.current) return;
       timer.current = window.setTimeout(() => {

@@ -1,5 +1,6 @@
 import { MfaPanel } from "@/components/app/mfa/mfa-panel";
 import { PageHeader } from "@/components/app/page-header";
+import { SessionsPanel } from "@/components/app/sessions-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
@@ -8,7 +9,7 @@ import { PasswordForm } from "./password-form";
 
 export const metadata = { title: "Mi perfil" };
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ "2fa"?: string; error?: string; passkey?: string }> }) {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ "2fa"?: string; error?: string; passkey?: string; sesiones?: string }> }) {
   const user = await requirePagePermission();
   const sp = await searchParams;
   const record = await prisma.user.findUniqueOrThrow({
@@ -54,6 +55,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <PasswordForm />
           </CardContent>
         </Card>
+      </div>
+      <div className="mt-6">
+        <SessionsPanel userId={user.id} currentSid={user.sid} timezone={record.sites[0]?.site.timezone ?? DEFAULT_TIMEZONE} notice={sp.sesiones} />
       </div>
       <h2 className="mb-3 mt-8 text-lg font-semibold" id="segundo-factor">
         Verificación en dos pasos

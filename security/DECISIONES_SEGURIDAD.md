@@ -7,7 +7,7 @@ aceptado y el control compensatorio. Las decisiones funcionales generales están
 | ID | Estado | Fecha |
 |---|---|---|
 | D-S01 … D-S06 | Aprobadas por el responsable del sistema | 2026-12-15 |
-| D-S09 … D-S13 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
+| D-S09 … D-S14 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
 
 ## D-S01 — Segundo factor de los guardias
 **Decisión:** el guardia se autentica con usuario + contraseña desde una **tableta registrada
@@ -137,3 +137,29 @@ búsqueda parcial queda disponible por nombre.
   iniciar sesión (migración transparente).
 - **Pendiente (ola 3):** recuperación de contraseña por correo, aviso de inicio de sesión desde
   dispositivo nuevo y SSO (OIDC/SAML).
+
+## D-S14 — Sesiones del lado del servidor (SEC-006, SEC-015)
+- **Modelo:** Auth.js sigue emitiendo un JWT cifrado, pero solo como transporte del id de
+  sesión (`sid`, 256 bits aleatorios). La tabla `user_sessions` es la fuente de verdad y se
+  valida en cada petición (`getSessionUser`). Id nuevo en cada inicio de sesión (sin fijación).
+- **Expiración:** absoluta de 12 h desde el inicio de sesión (JWT `authTime` y `expiresAt` en
+  BD, sin renovación por uso) + inactividad por rol (caseta 15, admin 30 min) en el navegador,
+  en el JWT y en el servidor (`lastSeenAt`, margen de 1 min).
+- **Revocación:** cerrar sesión, «cerrar» por equipo y «cerrar todas las demás» (Mi perfil),
+  cambio de contraseña (propio: las demás; por el administrador: todas), cambio de rol, baja,
+  restablecimiento de 2FA y «Cerrar sesiones» del administrador.
+- **Elevación de privilegios:** los permisos se leen de BD en cada petición (D-007), así que
+  agregar o quitar permisos a un rol aplica de inmediato sin reutilizar privilegios viejos;
+  reasignar el rol de una persona revoca sus sesiones (nuevo id al volver a entrar) y genera
+  alerta `PRIVILEGE_CHANGE`.
+- **Cookies:** HttpOnly, `SameSite=Strict`, y con HTTPS prefijo `__Host-` (Secure, Path=/, sin
+  Domain). En la demo local por http se usa `sca.session` sin Secure (los navegadores no
+  guardan cookies Secure por http en todos los casos). **Compromiso:** con Strict, un enlace
+  desde un correo abre la pantalla de inicio de sesión aunque haya sesión; tras entrar, la
+  app continúa normalmente. Se acepta a cambio de eliminar CSRF por navegación entre sitios.
+- **Tiempo real (SEC-015):** el flujo SSE revalida cada 30 s la sesión del servidor, el
+  usuario, sus permisos y su alcance; si cambian, envía `revoked` y cierra (el monitor recarga
+  y vuelve a evaluar permisos).
+- **Alcance de administradores (hallazgo adicional):** las operaciones sobre usuarios
+  (desbloquear, 2FA, baja, cerrar sesiones, editar) verifican que el usuario esté en los sitios
+  del administrador, y un administrador limitado no puede asignar roles organizacionales.

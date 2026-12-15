@@ -19,6 +19,8 @@ export interface CurrentUser {
   /** null = todos los sitios (rol de alcance organizacional) */
   siteIds: string[] | null;
   checkpointIds: string[];
+  /** Id de la sesión del servidor de la petición actual (no existe en tareas de fondo). */
+  sid?: string;
 }
 
 /** Usuario activo por id con permisos y alcance vigentes (también para tareas en segundo plano). */

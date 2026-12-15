@@ -45,7 +45,7 @@ export async function saveUserAction(id: string | null, prev: UserFormState, for
   redirect("/admin/usuarios?guardado=1");
 }
 
-export async function userOpAction(id: string, op: "unlock" | "reset2fa" | "deactivate") {
+export async function userOpAction(id: string, op: "unlock" | "reset2fa" | "deactivate" | "signout") {
   const actor = await requirePermission("users.manage");
   try {
     await adminUserAction(actor, id, op);

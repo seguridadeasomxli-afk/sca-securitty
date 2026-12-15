@@ -461,6 +461,7 @@ model User {
   auditLogs         AuditLog[]
   securityAlertsAck SecurityAlert[]          @relation("SecurityAlertAckBy")
   webauthnCredentials WebAuthnCredential[]
+  sessions          UserSession[]
   recoveryCodes     MfaRecoveryCode[]
   visitsCreated     Visit[]                  @relation("VisitCreatedBy")
   restrictedAdded   RestrictedEntry[]        @relation("RestrictedCreatedBy")
@@ -1522,4 +1523,25 @@ model AuthChallenge {
 
   @@index([expiresAt])
   @@map("auth_challenges")
+}
+
+/** Sesión del lado del servidor (SEC-006): el JWT solo lleva su id; revocar aquí la invalida. */
+model UserSession {
+  id            String    @id // aleatorio, 32 bytes base64url
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  lastSeenAt    DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime  @db.Timestamptz(3) // absoluta: inicio + 12 h
+  idleMinutes   Int
+  ip            String?
+  userAgent     String?
+  mfaMethod     String? // totp | webauthn | recovery | none
+  deviceId      String? // tableta de caseta registrada (ola 1.7)
+  revokedAt     DateTime? @db.Timestamptz(3)
+  revokedReason String? // logout | idle | password_change | admin | user | role_change | deactivated | reset2fa
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("user_sessions")
 }

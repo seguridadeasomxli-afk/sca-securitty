@@ -4,16 +4,13 @@ import { redirect } from "next/navigation";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import { auth } from "./auth";
 import { loadUser, type CurrentUser } from "./load-user";
+import { validateSession } from "./sessions";
 
 export type { CurrentUser } from "./load-user";
 export { loadUser } from "./load-user";
 
-export class ForbiddenError extends Error {
-  constructor(message = "No tienes permiso para realizar esta acción.") {
-    super(message);
-    this.name = "ForbiddenError";
-  }
-}
+import { ForbiddenError } from "./errors";
+export { ForbiddenError };
 
 /**
  * Usuario actual cargado desde BD en cada petición (D-007): permisos y alcance
@@ -22,7 +19,10 @@ export class ForbiddenError extends Error {
 export const getSessionUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth();
   if (!session?.user?.id) return null;
-  return loadUser(session.user.id, session.user.idleMinutes);
+  // SEC-006: el JWT debe apuntar a una sesión del servidor vigente (revocable)
+  if (!(await validateSession(session.user.sid, session.user.id))) return null;
+  const user = await loadUser(session.user.id, session.user.idleMinutes);
+  return user ? { ...user, sid: session.user.sid } : null;
 });
 
 /** Ruta de inscripción obligatoria del segundo factor. */

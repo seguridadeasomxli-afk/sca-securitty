@@ -2,6 +2,7 @@
 import { writeAudit } from "@/lib/audit";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { checkNewPassword } from "@/lib/auth/password-policy";
+import { revokeUserSessions } from "@/lib/auth/sessions";
 import { requirePermission } from "@/lib/auth/session";
 import { fieldErrors } from "@/lib/catalogs/schema";
 import { prisma } from "@/lib/db";
@@ -30,5 +31,7 @@ export async function changePasswordAction(_prev: PasswordState, formData: FormD
     });
     await writeAudit({ userId: user.id, action: "PASSWORD_CHANGE", entityType: "User", entityId: user.id }, tx);
   });
-  return { ok: true, message: "Contraseña actualizada." };
+  // SEC-006: cierra las demás sesiones (un atacante con la contraseña anterior queda fuera)
+  const closed = await revokeUserSessions(user.id, "password_change", user.sid);
+  return { ok: true, message: closed ? `Contraseña actualizada. Se cerraron ${closed} sesiones en otros equipos.` : "Contraseña actualizada." };
 }
