@@ -1,0 +1,464 @@
+openapi: 3.1.0
+info:
+  title: SCA · API HTTP
+  version: "1.0.0"
+  description: |
+    Endpoints HTTP del Sistema de Vigilancia y Control de Accesos (SCA).
+
+    La mayor parte de la funcionalidad se ejecuta con **Server Actions** de Next.js (formularios
+    de la aplicación), que no son una API pública y no se documentan aquí. Este documento cubre
+    los *route handlers* bajo `/api`.
+
+    **Autenticación.** Cookie de sesión de Auth.js (`authjs.session-token`, o
+    `__Secure-authjs.session-token` con HTTPS), obtenida al iniciar sesión en `/login`.
+    Cada endpoint verifica además el permiso indicado (RBAC) y filtra por los sitios del usuario.
+    Las tareas internas (`/api/tareas/{job}`) usan en su lugar el encabezado `x-sca-task`.
+
+    **Auditoría.** Toda exportación queda en la bitácora encadenada (acción `EXPORT`).
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo / demo
+security:
+  - session: []
+tags:
+  - name: Sistema
+  - name: Caseta
+  - name: Tiempo real
+  - name: Evidencias
+  - name: Analítica
+  - name: Catálogos
+  - name: Privacidad
+  - name: Tareas internas
+
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      tags: [Sistema]
+      summary: Estado del servicio y de la base de datos
+      security: []
+      responses:
+        "200":
+          description: Servicio sano
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+                  db: { type: string, const: ok }
+                  time: { type: string, format: date-time }
+        "503":
+          description: Base de datos no disponible
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: degraded }
+                  db: { type: string, const: error }
+
+  /api/auth/{nextauth}:
+    get:
+      operationId: authGet
+      tags: [Sistema]
+      summary: Rutas de Auth.js (sesión, CSRF, cierre de sesión)
+      description: Gestionadas por Auth.js v5. El inicio de sesión se hace desde la pantalla `/login`.
+      security: []
+      parameters:
+        - { name: nextauth, in: path, required: true, schema: { type: string }, example: session }
+      responses:
+        "200": { description: Respuesta de Auth.js }
+    post:
+      operationId: authPost
+      tags: [Sistema]
+      summary: Rutas de Auth.js (callback de credenciales, signout)
+      security: []
+      parameters:
+        - { name: nextauth, in: path, required: true, schema: { type: string }, example: signout }
+      responses:
+        "200": { description: Respuesta de Auth.js }
+        "302": { description: Redirección }
+
+  /api/caseta/sync:
+    post:
+      operationId: syncOfflineRecord
+      tags: [Caseta]
+      summary: Sincroniza un registro capturado sin conexión (D-048)
+      description: |
+        La caseta guarda en IndexedDB los registros capturados sin internet y los envía uno por
+        uno, en orden, al reconectar. **Idempotente** por `payload.clientId`: reenviar el mismo
+        registro devuelve el resultado original sin duplicar.
+
+        - `capturedAt` debe tener como máximo 72 h de antigüedad y no más de 5 min en el futuro.
+        - Solo el usuario que capturó el registro puede sincronizarlo (`userId`).
+        - Permisos: `access.entry.create` (entradas) o `access.exit.create` (salidas).
+        - Requiere el mismo origen (`Origin`/`Sec-Fetch-Site`), protección CSRF.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SyncEnvelope" }
+            examples:
+              entradaEmpleado:
+                value:
+                  kind: employeeEntry
+                  userId: clx0guardia000000000000
+                  capturedAt: "2026-12-15T14:03:00.000Z"
+                  payload:
+                    clientId: 5f0c8a8e-3c1e-4d55-9b1c-0f3b5a1b2c3d
+                    checkpointId: clx0caseta000000000000
+                    code: EMP-00123
+      responses:
+        "200":
+          description: Aplicado (`ok`) o no aplicable (`conflict`, lo revisa el guardia en Pendientes)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/SyncOk"
+                  - $ref: "#/components/schemas/SyncConflict"
+        "401":
+          description: Sesión vencida; el registro sigue pendiente hasta iniciar sesión
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SyncStatus" }
+              example: { status: auth, error: Inicia sesión para sincronizar. }
+        "403":
+          description: Origen no permitido (CSRF)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SyncConflict" }
+        "409":
+          description: El registro lo capturó otro usuario
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SyncStatus" }
+              example: { status: user, error: El registro lo capturó otro usuario. }
+        "503":
+          description: Error temporal; el cliente reintenta
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SyncStatus" }
+              example: { status: retry, error: Error temporal del servidor. }
+
+  /api/live:
+    get:
+      operationId: liveStream
+      tags: [Tiempo real]
+      summary: Flujo SSE de cambios por sitio (monitor en vivo)
+      description: |
+        Server-Sent Events. Emite `event: change` con `{action, entityType, siteId, at}` cada vez
+        que se audita un cambio en los sitios solicitados, y un comentario `: ping` cada 20 s.
+        Permiso: cualquiera de `monitor.view`, `inside.view`, `alerts.view` o `muster.run`.
+      parameters:
+        - name: sitios
+          in: query
+          description: IDs de sitio separados por coma (se recortan al alcance del usuario)
+          schema: { type: string }
+      responses:
+        "200":
+          description: Flujo de eventos
+          content:
+            text/event-stream:
+              schema: { type: string }
+              example: |
+                event: change
+                data: {"action":"CREATE","entityType":"AccessRecord","siteId":"clx…","at":"2026-12-15T14:03:00.000Z"}
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/monitor:
+    get:
+      operationId: getMonitorSnapshot
+      tags: [Tiempo real]
+      summary: Instantánea del monitor (ocupación, alertas, patio)
+      description: Permiso `monitor.view`.
+      parameters:
+        - { name: sitio, in: query, description: ID del sitio (por defecto el primero del alcance), schema: { type: string } }
+      responses:
+        "200":
+          description: Instantánea en JSON
+          content: { application/json: { schema: { type: object } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/evacuacion/{id}/pdf:
+    get:
+      operationId: getMusterPdf
+      tags: [Tiempo real]
+      summary: Reporte de evacuación (pase de lista) en PDF
+      description: Permiso `muster.run`; el sitio debe estar en el alcance del usuario.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: PDF
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/evidencias/{id}:
+    get:
+      operationId: getEvidence
+      tags: [Evidencias]
+      summary: Descarga una evidencia (foto, firma) con URL firmada
+      description: |
+        Las URLs las genera el servidor al mostrar un registro (`e` = expiración en segundos
+        Unix, `s` = firma HMAC); vencen según `S3_SIGNED_URL_TTL`. Requiere además sesión.
+        Las evidencias purgadas por retención (D-049) responden 404.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: e, in: query, required: true, schema: { type: integer } }
+        - { name: s, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Archivo (image/jpeg, image/png, image/webp)
+          content: { image/*: { schema: { type: string, format: binary } } }
+        "401": { description: Sin sesión }
+        "403": { description: Enlace vencido o inválido }
+        "404": { description: No encontrado o purgado }
+
+  /api/analitica/exportar:
+    get:
+      operationId: exportDashboard
+      tags: [Analítica]
+      summary: Dashboard de analítica en Excel o PDF
+      description: Permisos `analytics.view` y `reports.export`. Usa los mismos filtros que la URL del dashboard.
+      parameters:
+        - $ref: "#/components/parameters/formato"
+        - $ref: "#/components/parameters/desde"
+        - $ref: "#/components/parameters/hasta"
+        - $ref: "#/components/parameters/sitio"
+        - $ref: "#/components/parameters/caseta"
+        - $ref: "#/components/parameters/tipo"
+        - $ref: "#/components/parameters/gran"
+      responses:
+        "200": { $ref: "#/components/responses/File" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/analitica/detalle:
+    get:
+      operationId: exportDetail
+      tags: [Analítica]
+      summary: Listado de drill-down en Excel (≤ 20 000) o PDF (≤ 5 000 renglones)
+      description: |
+        Permisos `analytics.view` y `reports.export`. Acepta todos los filtros del dashboard y del drill-down
+        (`hora`, `dia`, `guardia`, `estatus`, `mov`, `alerta`, `atendida`, `insp`, `gafete`,
+        `empresa`, `operacion`, `vehiculo`, `estMin`, `estMax`, `turno`).
+      parameters:
+        - name: vista
+          in: query
+          schema: { type: string, enum: [personas, vehiculos, carga, alertas], default: personas }
+        - $ref: "#/components/parameters/formato"
+        - $ref: "#/components/parameters/desde"
+        - $ref: "#/components/parameters/hasta"
+        - $ref: "#/components/parameters/sitio"
+        - $ref: "#/components/parameters/caseta"
+        - $ref: "#/components/parameters/tipo"
+      responses:
+        "200": { $ref: "#/components/responses/File" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/catalogos/empleados/plantilla:
+    get:
+      operationId: getEmployeeTemplate
+      tags: [Catálogos]
+      summary: Plantilla Excel para importar empleados
+      description: Permiso `employees.import`.
+      responses:
+        "200":
+          description: Archivo .xlsx
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "403": { description: Sin permiso }
+
+  /api/privacidad/{id}:
+    get:
+      operationId: exportPersonData
+      tags: [Privacidad]
+      summary: Exporta los datos personales de una persona (derecho de acceso ARCO, D-050)
+      description: Permiso `privacy.manage`. JSON con datos de la persona, registros y evidencias (sin archivos). Se audita como `EXPORT`.
+      parameters:
+        - { name: id, in: path, required: true, description: ID de la persona, schema: { type: string } }
+      responses:
+        "200":
+          description: Descarga JSON
+          content: { application/json: { schema: { type: object } } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/tareas/{job}:
+    post:
+      operationId: runTask
+      tags: [Tareas internas]
+      summary: Ejecuta una tarea programada (uso interno del programador)
+      description: |
+        Las invoca el programador interno (`src/instrumentation.ts`, D-036) o un cron externo.
+        Con varias instancias, un candado en Redis garantiza que corra una a la vez.
+
+        | job | Frecuencia | Qué hace |
+        |---|---|---|
+        | `avisos` | 10 s | envía correos de alertas pendientes |
+        | `alertas` | 1 min | alertas por tiempo (estadía excedida, gafetes, utilitarios) |
+        | `reportes` | 1 min | encola reportes programados vencidos (BullMQ) |
+        | `retencion` | 1 h | purga fotos y anonimiza registros vencidos (D-049) |
+      security:
+        - taskToken: []
+      parameters:
+        - name: job
+          in: path
+          required: true
+          schema: { type: string, enum: [avisos, alertas, reportes, retencion] }
+      responses:
+        "200":
+          description: Resultado de la tarea (o `skipped` si otra instancia la está corriendo)
+          content: { application/json: { schema: { type: object } } }
+        "401": { description: Token inválido }
+        "404": { description: Tarea desconocida }
+        "500": { description: Falló la tarea }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: authjs.session-token
+      description: Cookie de sesión de Auth.js (con HTTPS se llama `__Secure-authjs.session-token`).
+    taskToken:
+      type: apiKey
+      in: header
+      name: x-sca-task
+      description: Token interno derivado de `AUTH_SECRET`; nunca se expone al navegador.
+
+  parameters:
+    formato: { name: formato, in: query, schema: { type: string, enum: [xlsx, pdf], default: xlsx } }
+    desde: { name: desde, in: query, description: Fecha inicial AAAA-MM-DD (por defecto hace 29 días), schema: { type: string, format: date } }
+    hasta: { name: hasta, in: query, description: Fecha final AAAA-MM-DD (por defecto hoy), schema: { type: string, format: date } }
+    sitio: { name: sitio, in: query, schema: { type: string } }
+    caseta: { name: caseta, in: query, schema: { type: string } }
+    tipo: { name: tipo, in: query, schema: { type: string, enum: [EMPLOYEE, VISITOR, CONTRACTOR, SUPPLIER, DRIVER] } }
+    gran: { name: gran, in: query, schema: { type: string, enum: [day, week, month] } }
+
+  responses:
+    Unauthenticated:
+      description: Sin sesión
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Forbidden:
+      description: Sin permiso
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: No encontrado o fuera del alcance de sitios del usuario
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    File:
+      description: Archivo descargable
+      content:
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        application/pdf: { schema: { type: string, format: binary } }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+    SyncEnvelope:
+      type: object
+      required: [kind, userId, capturedAt, payload]
+      properties:
+        kind: { type: string, enum: [employeeEntry, employeeExit, externalEntry, exit] }
+        userId: { type: string, description: Usuario que capturó el registro }
+        capturedAt: { type: string, format: date-time, description: Hora real de captura en el dispositivo }
+        payload:
+          oneOf:
+            - $ref: "#/components/schemas/EmployeeEntryPayload"
+            - $ref: "#/components/schemas/EmployeeExitPayload"
+            - $ref: "#/components/schemas/ExternalEntryPayload"
+            - $ref: "#/components/schemas/ExitPayload"
+
+    EmployeeEntryPayload:
+      type: object
+      description: "kind = employeeEntry"
+      required: [clientId, checkpointId, code]
+      properties:
+        clientId: { type: string, format: uuid }
+        checkpointId: { type: string }
+        code: { type: string, description: Gafete o número de empleado }
+
+    EmployeeExitPayload:
+      type: object
+      description: "kind = employeeExit (salida por gafete, sin conocer el registro)"
+      required: [clientId, checkpointId, code]
+      properties:
+        clientId: { type: string, format: uuid }
+        checkpointId: { type: string }
+        code: { type: string }
+
+    ExternalEntryPayload:
+      type: object
+      description: "kind = externalEntry (visitante, contratista o proveedor). Las fotos y la firma van como data URL."
+      required: [clientId, checkpointId, personType, fullName, idTypeId, idNumber, hostEmployeeId, authorizedBy, badgeId, personPhoto, idPhoto, signature, privacyAccepted]
+      properties:
+        clientId: { type: string, format: uuid }
+        checkpointId: { type: string }
+        personType: { type: string, enum: [VISITOR, CONTRACTOR, SUPPLIER] }
+        visitId: { type: [string, "null"] }
+        personId: { type: [string, "null"] }
+        fullName: { type: string, minLength: 5 }
+        idTypeId: { type: string }
+        idNumber: { type: string }
+        companyId: { type: [string, "null"] }
+        companyName: { type: [string, "null"] }
+        hostEmployeeId: { type: string }
+        reasonId: { type: [string, "null"] }
+        reasonText: { type: [string, "null"] }
+        authorizedBy: { type: string }
+        badgeId: { type: string }
+        items:
+          type: array
+          items: { type: object, properties: { description: { type: string }, serialNumber: { type: [string, "null"] } } }
+        notes: { type: [string, "null"] }
+        personPhoto: { type: string, description: "data:image/jpeg;base64,…" }
+        idPhoto: { type: string }
+        signature: { type: string }
+        privacyAccepted: { type: boolean, const: true }
+
+    ExitPayload:
+      type: object
+      description: "kind = exit (salida de un registro conocido)"
+      required: [clientId, checkpointId, recordId, badgeReturned]
+      properties:
+        clientId: { type: string, format: uuid, description: Se guarda como exitClientId (idempotencia) }
+        checkpointId: { type: string }
+        recordId: { type: string }
+        badgeReturned: { type: [boolean, "null"] }
+        verifiedItemIds: { type: array, items: { type: string } }
+        exitNotes: { type: [string, "null"] }
+
+    SyncStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, conflict, auth, user, retry] }
+        error: { type: string }
+
+    SyncOk:
+      type: object
+      properties:
+        status: { type: string, const: ok }
+        message: { type: string }
+        warnings: { type: array, items: { type: string } }
+        recordId: { type: string }
+
+    SyncConflict:
+      type: object
+      properties:
+        status: { type: string, const: conflict }
+        error: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }

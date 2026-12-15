@@ -38,6 +38,25 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
+  # Respaldo automático de la BD (D-053): pg_dump comprimido cada BACKUP_INTERVAL_HOURS,
+  # conserva BACKUP_KEEP_DAYS días en el volumen "respaldos". Ver README › Respaldos.
+  backup:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: sca
+      PGPASSWORD: sca
+      PGDATABASE: sca
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - respaldos:/backups
+      - ./scripts/respaldo-loop.sh:/respaldo-loop.sh:ro
+    entrypoint: ["sh", "/respaldo-loop.sh"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
   # Herramientas: docker compose run --rm tools npm run db:seed
   tools:
     build: { context: ., target: builder }
@@ -53,3 +72,4 @@ volumes:
   pgdata:
   redisdata:
   evidencias:
+  respaldos:
