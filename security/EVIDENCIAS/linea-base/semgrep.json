@@ -1,0 +1,104 @@
+{
+  "herramienta": "semgrep 1.189.0 + semgrep-rules (javascript, typescript, dockerfile, docker-compose)",
+  "nota": "Se omiten 594 hallazgos INFO de estilo (i18n de JSX, template strings, props spreading).",
+  "resultados": [
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.dockerfile.audit.dockerfile-source-not-pinned",
+      "severidad": "INFO",
+      "archivo": "Dockerfile",
+      "linea": 2,
+      "mensaje": "To ensure reproducible builds, pin Dockerfile `FROM` commands to a specific hash. You can find the hash by running `docker pull node` and then  specify it with `node:22-bookworm-slim@sha256:<hash goes here>`"
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.dockerfile.best-practice.remove-package-cache",
+      "severidad": "WARNING",
+      "archivo": "Dockerfile",
+      "linea": 3,
+      "mensaje": "The package cache was not deleted after running 'apt-get update', which increases the size of the image. Remove the package cache by appending '&& apt-get clean' at the end of apt-get command chain."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.dockerfile.best-practice.missing-image-version",
+      "severidad": "WARNING",
+      "archivo": "Dockerfile",
+      "linea": 6,
+      "mensaje": "Detected docker image with no explicit version attached. Images should be tagged with an explicit version to produce deterministic container images -- attach a version when using  `FROM <image>`."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.dockerfile.best-practice.missing-image-version",
+      "severidad": "WARNING",
+      "archivo": "Dockerfile",
+      "linea": 11,
+      "mensaje": "Detected docker image with no explicit version attached. Images should be tagged with an explicit version to produce deterministic container images -- attach a version when using  `FROM <image>`."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.dockerfile.best-practice.missing-image-version",
+      "severidad": "WARNING",
+      "archivo": "Dockerfile",
+      "linea": 17,
+      "mensaje": "Detected docker image with no explicit version attached. Images should be tagged with an explicit version to produce deterministic container images -- attach a version when using  `FROM <image>`."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.lang.security.html-in-template-string",
+      "severidad": "WARNING",
+      "archivo": "src/app/(app)/analitica/dashboard-view.tsx",
+      "linea": 92,
+      "mensaje": "This template literal looks like HTML and has interpolated variables. These variables are not HTML-encoded by default. If the variables contain HTML tags, these may be interpreted by the browser, resulting in cross-site scripting (XSS)."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.lang.best-practice.javascript-confirm",
+      "severidad": "WARNING",
+      "archivo": "src/app/(app)/visitas/[id]/cancel-button.tsx",
+      "linea": 24,
+      "mensaje": "found confirm() call; should this be in production code?"
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.lang.security.audit.unsafe-formatstring",
+      "severidad": "INFO",
+      "archivo": "src/app/api/tareas/[job]/route.ts",
+      "linea": 55,
+      "mensaje": "Detected string concatenation with a non-literal variable in a util.format / console.log function. If an attacker injects a format specifier in the string, it will forge the log message. Try to use constant values for the format string."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.typescript.lang.correctness.useless-ternary",
+      "severidad": "ERROR",
+      "archivo": "src/lib/analytics/export.ts",
+      "linea": 222,
+      "mensaje": "It looks like no matter how i === 0 is evaluated, this expression returns \"left\". This is probably a copy-paste error."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.lang.security.audit.unsafe-formatstring",
+      "severidad": "INFO",
+      "archivo": "src/lib/analytics/report-queue.ts",
+      "linea": 57,
+      "mensaje": "Detected string concatenation with a non-literal variable in a util.format / console.log function. If an attacker injects a format specifier in the string, it will forge the log message. Try to use constant values for the format string."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.lang.security.audit.unsafe-formatstring",
+      "severidad": "INFO",
+      "archivo": "src/lib/analytics/report-queue.ts",
+      "linea": 83,
+      "mensaje": "Detected string concatenation with a non-literal variable in a util.format / console.log function. If an attacker injects a format specifier in the string, it will forge the log message. Try to use constant values for the format string."
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.node-crypto.security.gcm-no-tag-length",
+      "severidad": "ERROR",
+      "archivo": "src/lib/crypto.ts",
+      "linea": 23,
+      "mensaje": "The call to 'createDecipheriv' with the Galois Counter Mode (GCM) mode of operation is missing an expected authentication tag length. If the expected authentication tag length is not specified or otherwise checked, the application might be tricked into verifying a shorter-than-expected authenticatio"
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.lang.security.audit.detect-redos",
+      "severidad": "WARNING",
+      "archivo": "src/lib/mail.ts",
+      "linea": 46,
+      "mensaje": "Detected the use of a regular expression `@([a-z0-9-]+\\.)*example(\\.[a-z]+)?$` which appears to be vulnerable to a Regular expression Denial-of-Service (ReDoS). For this reason, it is recommended to review the regex and ensure it is not vulnerable to catastrophic backtracking, and if possible use a "
+    },
+    {
+      "regla": "tmp.claude-0.s.201402295853.scratchpad.tools.semgrep-rules.javascript.lang.security.html-in-template-string",
+      "severidad": "WARNING",
+      "archivo": "src/lib/visits/service.ts",
+      "linea": 109,
+      "mensaje": "This template literal looks like HTML and has interpolated variables. These variables are not HTML-encoded by default. If the variables contain HTML tags, these may be interpreted by the browser, resulting in cross-site scripting (XSS)."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+SELECT current_user, (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS superusuario;
+ current_user | superusuario 
+--------------+--------------
+ sca          | f
+(1 row)
+
+BEGIN;
+BEGIN
+DELETE FROM audit_logs WHERE id = (SELECT min(id) FROM audit_logs);
+ERROR:  audit_logs es de solo inserción (operación DELETE no permitida)
+CONTEXT:  PL/pgSQL function audit_logs_immutable() line 3 at RAISE
+ROLLBACK;
+ROLLBACK
+BEGIN;
+BEGIN
+TRUNCATE audit_logs;
+TRUNCATE TABLE
+SELECT count(*) AS filas_tras_truncate FROM audit_logs;
+ filas_tras_truncate 
+---------------------
+                   0
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+BEGIN;
+BEGIN
+ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_no_update_delete;
+ALTER TABLE
+UPDATE audit_logs SET action = 'LOGIN' WHERE id = (SELECT min(id) FROM audit_logs);
+UPDATE 1
+ROLLBACK;
+ROLLBACK
