@@ -249,6 +249,17 @@ erDiagram
     User ||--o{ Notification : ""
     User ||--o{ ScheduledReport : ""
 
+    ScheduledReport {
+        enum frequency "DAILY|WEEKLY|MONTHLY"
+        string format "xlsx|pdf"
+        json filters "solo filtros base (D-047)"
+        string[] recipients
+        int hour "hora local 0-23"
+        string timezone
+        datetime nextRunAt
+        string lastStatus "OK|ERROR"
+        datetime deletedAt
+    }
     Alert {
         enum type
         enum severity "CRITICAL|HIGH|MEDIUM|LOW"

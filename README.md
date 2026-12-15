@@ -159,11 +159,25 @@ Las alertas por tiempo (sobreestancia, visitante sin anfitrión, utilitario atra
 vencido) las genera el programador interno cada minuto; los avisos por correo solo salen si
 configuras `SMTP_HOST`.
 
-## Pruebas
+## Probar analítica y reportes (Fase 5)
+Entra como `seguridad` (o `auditor`, solo lectura) → *Analítica*.
+
+1. **Filtros (criterio de la fase):** elige sitio, caseta y fechas → *Aplicar*. Los indicadores
+   y todas las gráficas cambian; la URL se puede compartir. Turno, tipo de persona, tipo de
+   vehículo, empresa y operación también filtran.
+2. **Drill-down:** clic en un indicador, una barra, un punto de la tendencia o una celda del mapa
+   de calor → listado de registros con esos filtros → clic en un registro → detalle con fotos.
+   Cada gráfica tiene *Ver tabla*.
+3. **Exportar:** botones *Excel* y *PDF* en el dashboard y en cada listado de detalle.
+4. **Reportes programados:** *Programar envío* (toma los filtros actuales) o *Reportes
+   programados* → *Nuevo reporte*: frecuencia, hora, formato y destinatarios. *Enviar ahora*
+   genera el periodo anterior y lo manda por correo. Sin `SMTP_HOST` solo se registra en la
+   consola; los destinatarios `@…example.mx` de la demo nunca se envían.
+
 ```bash
 npm run typecheck && npm run lint
 npm test                    # unitarias (Vitest)
-npm run test:integration    # contra la BD con seed: auditoría, índices únicos, entradas/salidas, lista restringida, vehículos y carga
+npm run test:integration    # contra la BD con seed: auditoría, índices únicos, entradas/salidas, lista restringida, vehículos y carga, tiempo real, analítica y reportes
 npm run db:seed             # las pruebas de integración crean registros; vuelva a sembrar si quiere la demo limpia
 ```
 

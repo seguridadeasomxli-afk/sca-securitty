@@ -12,8 +12,8 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 - PostgreSQL 16 + Prisma 6 (`prisma/schema.prisma`)
 - Auth.js v5 (credenciales + TOTP), Argon2id, sesiones JWT con inactividad
 - Zod (cliente y servidor), date-fns + @date-fns/tz
-- Redis (rate limit, candados del programador; BullMQ en fase 5)
-- Tiempo real: PostgreSQL LISTEN/NOTIFY (`pg`) + SSE; PDF con pdfkit
+- Redis (rate limit, candados del programador, cola BullMQ de reportes)
+- Tiempo real: PostgreSQL LISTEN/NOTIFY (`pg`) + SSE; PDF con pdfkit; Excel con exceljs; gráficas Apache ECharts
 - Evidencias en disco local o S3 (`src/lib/storage.ts`, URLs firmadas, D-023)
 - nodemailer (SMTP opcional), qrcode, @zxing/browser (lector QR/código de barras con cámara)
 - Vitest (unitarias), Playwright (E2E, fase 6)
@@ -52,10 +52,12 @@ src/app/           rutas App Router
     alertas/       lista, detalle, atender/resolver, liberación remota
     caseta/novedades, caseta/turno  bitácora del turno y entrega firmada
     catalogos/     motor genérico de catálogos ([catalog]/...)
+    analitica/     dashboard (ECharts), detalle/ (drill-down) y reportes/ (programados)
     perfil/        contraseña y 2FA
   api/             route handlers (auth, evidencias firmadas, exportaciones)
     live/          SSE (cambios por sitio) · monitor/ snapshot · tareas/[job] programador
     evacuacion/[id]/pdf  reporte PDF
+    analitica/exportar · analitica/detalle  Excel/PDF del dashboard y del listado
 src/lib/           dominio y utilidades de servidor
   auth/            config Auth.js (edge-safe y node), sesión, inactividad
   rbac/            permisos, roles por defecto, guardas (requirePermission)
@@ -69,6 +71,8 @@ src/lib/           dominio y utilidades de servidor
   monitor/         alcance de sitios y snapshot del monitor
   muster/          evacuación (servicio, consulta, PDF)
   shift/           reglas de turno (puras), resumen y entrega, novedades
+  analytics/       filtros (puros), SQL por zona del sitio, dashboard, detalle, exportación,
+                   reportes programados (BullMQ: report-queue.ts)
   storage.ts       evidencias (local|s3), validación por bytes, URL firmada
   mail.ts          correo en segundo plano (sin SMTP_HOST solo registra en log)
   audit.ts         bitácora encadenada (hash)
@@ -76,7 +80,7 @@ src/lib/           dominio y utilidades de servidor
 src/components/    ui/ (shadcn-style), app/ y caseta/ (cámara, firma, lector QR, buscador,
                    sellos, inspección de 17 puntos, autorización de supervisor)
 tests/unit/        Vitest (unitarias)
-tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/salida, vehículos y carga)
+tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/salida, vehículos y carga, analítica)
 docs/              ERD, DECISIONES, manuales
 ```
 
@@ -108,13 +112,19 @@ Contraseña para todos: `Demo2026!` — ver README para la lista completa.
    sellos, inspección de 17 puntos, inventario de patio.
 4. **Fase 4 – Tiempo real** ✅ monitor en vivo (SSE), alertas (atención, aviso, liberación
    remota), reporte de evacuación con pase de lista y PDF, novedades y entrega de turno.
-5. **Fase 5 – Analítica:** dashboard, drill-down, exportaciones, reportes programados.
+5. **Fase 5 – Analítica** ✅ dashboard, drill-down, exportaciones, reportes programados.
 6. **Fase 6 – Endurecimiento:** PWA offline, auditoría completa, retención de datos,
    E2E, OpenAPI, documentación de despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Fases 1–4 completas (86 unitarias + 30 de integración + recorridos E2E con Playwright).
-  Siguiente: Fase 5 (analítica, exportaciones, reportes programados con BullMQ).
+- Fases 1–5 completas (104 unitarias + 39 de integración + recorridos E2E con Playwright).
+  Siguiente: Fase 6 (PWA offline, retención, E2E en repo, OpenAPI, manuales).
+- Analítica: todo SQL agregado pasa por `where()` de `src/lib/analytics/sql.ts` (alcance, zona
+  del sitio, filtros que no aplican se ignoran: D-043 a D-045). El drill-down usa las mismas
+  condiciones; si agregas un indicador, agrega su parámetro de drill-down.
+- Reportes programados: `/api/tareas/reportes` + BullMQ (D-047); corren con los permisos
+  vigentes del creador. `loadUser()` (`src/lib/auth/load-user.ts`) carga usuarios fuera de una
+  petición.
 - Tiempo real: no publicar a mano; `writeAudit()` ya emite `pg_notify` (D-035). Para cambios
   sin auditoría usar `notifyLive(tx, …)`. El bus debe conocer el tipo de entidad para
   resolver su sitio (`src/lib/realtime/bus.ts`).

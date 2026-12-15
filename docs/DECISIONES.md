@@ -294,3 +294,47 @@ firmada y en la auditoría. Si se requiere, se puede agregar como alerta en una 
 El monitor respeta la inactividad del rol (se cierra la sesión). Para una pantalla de pared
 se recomienda un rol dedicado con `monitor.view` y tiempo de inactividad amplio; la conexión
 SSE y el sondeo cada 30 s mantienen los datos aunque nadie interactúe.
+
+## D-043 · Analítica con SQL agregado en la zona del sitio
+El dashboard (`src/lib/analytics`) agrega con SQL directo (`$queryRaw` + `Prisma.sql`, sin
+interpolar texto) sobre las tablas operativas, sin tablas de resumen: con los índices actuales
+30 días de los 4 sitios demo responden en ~300 ms. Día, hora y día de la semana se calculan con
+`AT TIME ZONE s.timezone` del sitio de cada registro; el rango de fechas filtra primero con un
+margen UTC (usa índices) y luego por fecha local exacta. Rango máximo 366 días; granularidad
+automática (día ≤ 45 días, semana ≤ 120, mes). Si el volumen crece, el siguiente paso es una vista
+materializada diaria por sitio/caseta, sin cambiar la interfaz.
+
+## D-044 · Filtros que no aplican se ignoran
+Cada conjunto (personas, vehículos ligeros, carga, alertas, patio) aplica solo los filtros que
+tiene: tipo de persona y empresa a personas, tipo de vehículo a vehículos, empresa
+transportista y operación a carga y patio, caseta y turno donde existe caseta/hora. Así un filtro
+de «Visitante» no deja la sección de carga en cero. La barra de filtros lo dice explícitamente.
+El turno se filtra por **nombre** (Matutino/Vespertino/Nocturno) con su horario de cada sitio,
+incluidos turnos que cruzan medianoche.
+
+## D-045 · Drill-down con las mismas condiciones
+El listado de detalle (`/analitica/detalle`) usa el mismo constructor `where()` que las gráficas,
+más los parámetros de drill-down (hora, día, permanencia, guardia, estatus, movimiento, tipo de
+alerta, atendida, sin inspección, gafete no devuelto). Los indicadores de accesos excluyen los
+rechazos (`DENIED`); los listados los incluyen (se filtran con «Estatus: Negado»). Cada fila
+lleva al detalle del registro con sus evidencias (URLs firmadas, D-023).
+
+## D-046 · Exportación a Excel y PDF
+Excel con exceljs (hoja «Resumen» con filtros, indicadores, cumplimiento y ciclo, y una hoja por
+tabla con encabezado fijo y autofiltro); PDF con pdfkit (tablas con barras en línea, sin
+imágenes de gráficas). Requieren `analytics.view` + `reports.export`, se auditan como `EXPORT` con
+el filtro y respetan el alcance de sitios. Límite: 20 000 renglones en Excel y 5 000 en PDF
+(el archivo indica si se truncó). Gráficas con Apache ECharts (importación modular, canvas) con
+vista de tabla y clic para drill-down.
+
+## D-047 · Reportes programados con BullMQ
+`ScheduledReport` guarda frecuencia, hora local y zona (la del sitio del filtro), formato,
+destinatarios y solo los filtros base. El programador interno (D-036) llama cada minuto a
+`/api/tareas/reportes`: reclama los vencidos avanzando `nextRunAt` con un `updateMany`
+condicional (una sola instancia gana) y encola en BullMQ (`sca-reports`, jobId reporte+hora,
+3 intentos con espera exponencial). El trabajador corre en el proceso del servidor; sin Redis se
+genera en línea. Periodo: diario = ayer, semanal = lunes a domingo anteriores, mensual = mes
+anterior (zona del reporte). Se genera con los permisos **vigentes** de quien lo creó: si ya no
+tiene `analytics.view` + `reports.export` o está inactivo, queda en error sin reintentos. Los
+dominios reservados (`example.*`, `.test`) nunca se envían (datos demo). Cada envío se audita.
+Solo el creador administra sus reportes, salvo roles de alcance organizacional.
