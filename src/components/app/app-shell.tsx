@@ -6,9 +6,11 @@ import {
   Activity,
   AlertTriangle,
   Ban,
+  BarChart3,
   Bell,
   BookOpen,
   CalendarCheck,
+  CalendarClock,
   ClipboardList,
   DoorOpen,
   Home,
@@ -42,6 +44,8 @@ const ICONS = {
   bell: Bell,
   monitor: Activity,
   alerts: AlertTriangle,
+  analytics: BarChart3,
+  reports: CalendarClock,
 } as const;
 
 interface Props {
