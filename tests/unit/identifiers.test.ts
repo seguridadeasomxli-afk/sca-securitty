@@ -24,11 +24,11 @@ describe("identificadores", () => {
   });
 });
 
-describe("política de contraseñas", () => {
-  it("exige longitud y complejidad", () => {
-    expect(passwordIssues("Demo2026!")).toEqual(["al menos 10 caracteres"]);
-    expect(passwordIssues("Seguridad#2026")).toEqual([]);
-    expect(passwordMessage("abcdefghij")).toContain("una mayúscula");
-    expect(passwordMessage("ABCDEFGHIJ1!")).toContain("una minúscula");
+describe("política de contraseñas (NIST 800-63B, SEC-008)", () => {
+  it("exige 12 caracteres y no impone composición", () => {
+    expect(passwordIssues("Demo2026!")).toContain("debe tener al menos 12 caracteres");
+    expect(passwordIssues("caballo bateria grapa")).toEqual([]);
+    expect(passwordIssues("solominusculaslargas")).toEqual([]);
+    expect(passwordMessage("corta")).toContain("al menos 12");
   });
 });

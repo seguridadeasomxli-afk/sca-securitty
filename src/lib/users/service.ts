@@ -8,6 +8,8 @@ import { ForbiddenError, type CurrentUser } from "@/lib/auth/session";
 import { fieldErrors } from "@/lib/catalogs/schema";
 import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
 import { userInputSchema } from "@/lib/validation/users";
+import { checkNewPassword } from "@/lib/auth/password-policy";
+import { clearFailures } from "@/lib/rate-limit";
 
 export type UserSaveResult = { ok: true; id: string } | { ok: false; message: string; errors?: Record<string, string> };
 
@@ -28,6 +30,10 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
   const v = parsed.data;
 
   if (!id && !v.password) return { ok: false, message: "Revisa los campos marcados.", errors: { password: "La contraseña inicial es obligatoria" } };
+  if (v.password) {
+    const issue = await checkNewPassword(v.password, { username: v.username, email: v.email, name: v.name });
+    if (issue) return { ok: false, message: "Revisa los campos marcados.", errors: { password: issue } };
+  }
 
   const role = await prisma.role.findUnique({ where: { id: v.roleId } });
   if (!role) return { ok: false, message: "Rol inválido.", errors: { roleId: "Rol inválido" } };
@@ -132,4 +138,9 @@ export async function adminUserAction(actor: CurrentUser, id: string, op: "unloc
       tx,
     );
   });
+  if (op === "unlock") {
+    // El bloqueo progresivo vive en Redis por nombre de usuario y correo (SEC-010)
+    const u = await prisma.user.findUnique({ where: { id }, select: { username: true, email: true } });
+    if (u) await Promise.all([clearFailures(`login:user:${u.username}`), clearFailures(`login:user:${u.email}`)]);
+  }
 }

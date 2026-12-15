@@ -1,4 +1,5 @@
 "use client";
+import { PASSWORD_HINT } from "@/lib/validation/password";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Save } from "lucide-react";
@@ -71,7 +72,7 @@ export function UserForm({ action, roles, orgWideRoleIds, sites, employees, init
           id="password"
           label={isNew ? "Contraseña inicial" : "Nueva contraseña (opcional)"}
           error={e.password}
-          help="Mínimo 10 caracteres con mayúscula, minúscula, número y símbolo."
+          help={PASSWORD_HINT}
         >
           <Input id="password" name="password" type="password" autoComplete="new-password" aria-invalid={!!e.password} />
         </Field>

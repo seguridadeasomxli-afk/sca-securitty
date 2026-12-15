@@ -1,4 +1,5 @@
 "use client";
+import { PASSWORD_HINT } from "@/lib/validation/password";
 import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function PasswordForm() {
           {e[name] && <p className="text-sm font-medium text-destructive">{e[name]}</p>}
         </div>
       ))}
-      <p className="text-xs text-muted-foreground">Mínimo 10 caracteres con mayúscula, minúscula, número y símbolo.</p>
+      <p className="text-xs text-muted-foreground">{PASSWORD_HINT}</p>
       <Button type="submit" disabled={pending}>
         {pending ? "Guardando…" : "Cambiar contraseña"}
       </Button>

@@ -7,7 +7,7 @@ aceptado y el control compensatorio. Las decisiones funcionales generales están
 | ID | Estado | Fecha |
 |---|---|---|
 | D-S01 … D-S06 | Aprobadas por el responsable del sistema | 2026-12-15 |
-| D-S09 … D-S11 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
+| D-S09 … D-S12 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
 
 ## D-S01 — Segundo factor de los guardias
 **Decisión:** el guardia se autentica con usuario + contraseña desde una **tableta registrada
@@ -80,3 +80,32 @@ búsqueda parcial queda disponible por nombre.
   bitácora.
 - Rotación: ver `security/` (procedimiento en la ola 2). Cambiar `AUTH_SECRET` cierra todas
   las sesiones; cambiar `ENCRYPTION_KEY` requiere recifrar (envoltura de llaves, ola 1.8).
+
+## D-S12 — Contraseñas y bloqueo progresivo (SEC-008, SEC-009, SEC-010)
+- **Contraseñas (NIST 800-63B):** mínimo 12, máximo 128 caracteres, cualquier Unicode
+  (normalizado NFKC), sin reglas de composición ni expiración periódica. Se rechazan
+  repeticiones/secuencias, el nombre o usuario de la persona, palabras del sistema y ~204 000
+  contraseñas comunes o filtradas (`data/compromised-passwords.txt.gz`, sin red).
+  Have I Been Pwned por k-anonimato es **opcional** (`PASSWORD_BREACH_CHECK=hibp`): requiere
+  salida a `api.pwnedpasswords.com`; si no responde en 2 s se usa solo la lista local.
+  Las contraseñas existentes siguen siendo válidas; la política aplica al crear o cambiar.
+- **Sin enumeración:** mismo mensaje para usuario inexistente, inactivo, bloqueado o con
+  contraseña incorrecta; Argon2 se calcula siempre (cuenta ficticia) para igualar el tiempo;
+  los contadores se indexan por el texto recibido, exista o no la cuenta.
+- **Bloqueo progresivo** (retraso exponencial, contadores en Redis):
+
+  | Clave | Umbral | Espera inicial → máx. | Alerta |
+  |---|---|---|---|
+  | IP + usuario | 5 fallos | 30 s → 15 min | — |
+  | Usuario (cualquier IP) | 10 fallos | 1 min → 30 min | `ACCOUNT_LOCKED` |
+  | IP (cualquier usuario) | 20 fallos | 1 min → 1 h | `BRUTE_FORCE` |
+
+  Los fallos de TOTP cuentan igual que los de contraseña. Desbloquear desde
+  Administración › Usuarios limpia el contador por usuario.
+- **Riesgo aceptado:** un atacante con muchas IPs aún puede retrasar (no bloquear de forma
+  permanente) la cuenta de un guardia. **Compensación:** alerta al administrador, desbloqueo
+  manual y, en la ola 1.7, los inicios de sesión desde una tableta registrada de la caseta no
+  se ven afectados por el contador por usuario.
+- **IP del cliente:** se toma el **último** valor de `X-Forwarded-For` (lo agrega el proxy de
+  confianza; Caddy descarta los valores enviados por el cliente). Sin proxy delante, la app
+  no debe exponerse directamente (ver `docker-compose.prod.yml`).

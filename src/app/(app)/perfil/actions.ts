@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { writeAudit } from "@/lib/audit";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { checkNewPassword } from "@/lib/auth/password-policy";
 import { requirePermission } from "@/lib/auth/session";
 import { generateTotpSecret, verifyTotp } from "@/lib/auth/totp";
 import { fieldErrors } from "@/lib/catalogs/schema";
@@ -24,6 +25,8 @@ export async function changePasswordAction(_prev: PasswordState, formData: FormD
   if (!(await verifyPassword(record.passwordHash, parsed.data.currentPassword))) {
     return { message: "La contraseña actual es incorrecta.", errors: { currentPassword: "Incorrecta" } };
   }
+  const issue = await checkNewPassword(parsed.data.newPassword, { username: record.username, email: record.email, name: record.name });
+  if (issue) return { message: "Revisa los campos marcados.", errors: { newPassword: issue } };
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: user.id },

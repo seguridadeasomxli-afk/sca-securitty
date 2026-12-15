@@ -27,8 +27,16 @@ aparece solo si el rol tiene el permiso indicado entre paréntesis.
   Responsable de Seguridad, Supervisor de turno, Oficial de caseta, Anfitrión, Auditor. Puede
   crear roles nuevos combinando permisos; los cambios aplican en la siguiente petición del
   usuario.
-- Tras **5 intentos fallidos** la cuenta se bloquea 15 minutos. El cierre por inactividad se
-  define por rol (Oficial de caseta: 15 min; por defecto 30 min).
+- **Bloqueo progresivo:** tras 5 intentos fallidos desde un mismo equipo hay que esperar 30 s,
+  y la espera se duplica con cada fallo (máx. 15 min). Con 10 fallos desde cualquier equipo
+  la cuenta queda en espera (máx. 30 min) y los superadministradores reciben la alerta de
+  seguridad «Cuenta bloqueada»; con 20 fallos de una misma IP contra distintos usuarios se
+  alerta «Posible fuerza bruta». **Desbloquear** en Usuarios elimina la espera. El mensaje
+  de error es siempre el mismo para no revelar qué usuarios existen.
+- **Contraseñas:** mínimo 12 caracteres, sin reglas de mayúsculas/símbolos (se recomiendan
+  frases), sin caducidad periódica. Se rechazan contraseñas filtradas o comunes y las que
+  contienen el nombre o usuario. Cámbiela solo si sospecha que se comprometió.
+- El cierre por inactividad se define por rol (Oficial de caseta: 15 min; por defecto 30 min).
 - Recomendación: 2FA obligatorio para roles administrativos; un usuario por persona.
 
 ## 3. Catálogos (`catalogs.view` / `catalogs.manage`)

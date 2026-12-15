@@ -11,10 +11,10 @@
  * Uso: ADMIN_USERNAME=admin ADMIN_EMAIL=admin@empresa.mx ADMIN_PASSWORD='…' npm run db:bootstrap
  */
 import { Prisma, PrismaClient } from "@prisma/client";
-import { hash } from "@node-rs/argon2";
 import { PERMISSIONS, ALL_PERMISSION_KEYS } from "../src/lib/rbac/permissions";
 import { DEFAULT_ROLES } from "../src/lib/rbac/roles";
-import { passwordMessage } from "../src/lib/validation/password";
+import { hashPassword } from "../src/lib/auth/password";
+import { checkNewPassword } from "../src/lib/auth/password-policy";
 import { computeAuditHash } from "../src/lib/audit-core";
 import { ID_TYPES, VISIT_REASONS } from "./seed/data";
 
@@ -115,14 +115,14 @@ async function main() {
     if (!username || !email || !password) {
       throw new Error("No hay superadministrador. Define ADMIN_USERNAME, ADMIN_EMAIL y ADMIN_PASSWORD y vuelve a correr.");
     }
-    const issue = passwordMessage(password);
+    const issue = await checkNewPassword(password, { username, email, name: process.env.ADMIN_NAME });
     if (issue) throw new Error(`ADMIN_PASSWORD no cumple la política: ${issue}`);
     const user = await prisma.user.create({
       data: {
         username,
         email,
         name: process.env.ADMIN_NAME?.trim() || "Superadministrador",
-        passwordHash: await hash(password, { memoryCost: 19456, timeCost: 2, parallelism: 1 }),
+        passwordHash: await hashPassword(password),
         roleId: superRole.id,
         passwordChangedAt: new Date(),
       },

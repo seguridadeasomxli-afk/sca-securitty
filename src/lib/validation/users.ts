@@ -15,13 +15,13 @@ export const userInputSchema = z
     roleId: z.string().min(1, "Selecciona un rol"),
     employeeId: z.preprocess((v) => (v === "" ? undefined : v), z.string().optional()),
     active: z.preprocess((v) => v === "on" || v === true, z.boolean()),
-    password: z.preprocess((v) => (v === "" ? undefined : v), z.string().max(200).optional()),
+    password: z.preprocess((v) => (v === "" ? undefined : v), z.string().max(512).optional()),
     siteIds: ids,
     checkpointIds: ids,
   })
   .superRefine((v, ctx) => {
     if (v.password) {
-      const msg = passwordMessage(v.password);
+      const msg = passwordMessage(v.password, { username: v.username, email: v.email, name: v.name });
       if (msg) ctx.addIssue({ code: "custom", path: ["password"], message: msg });
     }
   });
@@ -31,7 +31,7 @@ export type UserInput = z.infer<typeof userInputSchema>;
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Ingresa tu contraseña actual"),
-    newPassword: z.string().max(200),
+    newPassword: z.string().max(512),
     confirmPassword: z.string(),
   })
   .superRefine((v, ctx) => {

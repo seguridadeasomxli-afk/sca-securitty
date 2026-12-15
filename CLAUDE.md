@@ -10,7 +10,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 - Next.js 15 (App Router, Server Actions) + TypeScript estricto
 - Tailwind CSS 3 + componentes estilo shadcn/ui (`src/components/ui`) + lucide-react
 - PostgreSQL 16 + Prisma 6 (`prisma/schema.prisma`)
-- Auth.js v5 (credenciales + TOTP), Argon2id, sesiones JWT con inactividad
+- Auth.js v5 (credenciales + TOTP), Argon2id, sesiones JWT con inactividad; lógica de login en `src/lib/auth/login.ts`
 - Zod (cliente y servidor), date-fns + @date-fns/tz
 - Redis (rate limit, candados del programador, cola BullMQ de reportes)
 - Tiempo real: PostgreSQL LISTEN/NOTIFY (`pg`) + SSE; PDF con pdfkit; Excel con exceljs; gráficas Apache ECharts
@@ -115,6 +115,9 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Secretos:** nunca valores por defecto ni en el repo; toda variable nueva sensible se valida
   en `src/lib/config-check.ts`. Cada uso criptográfico nuevo deriva su llave con
   `deriveKey("<propósito>/v1")` (`src/lib/keys.ts`); no reutilizar `AUTH_SECRET`.
+- **Autenticación:** contraseñas nuevas pasan por `checkNewPassword()`; todo flujo que
+  verifique credenciales usa mensaje genérico, `burnPasswordCheck()` si la cuenta no existe y
+  contadores de `src/lib/auth/throttle.ts`. IP del cliente: `clientIpFromHeaders()`.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación

@@ -4,7 +4,7 @@ import { Prisma, type AlertSeverity, type AlertType, type PersonType } from "@pr
 import { prisma, type Tx } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { decrypt } from "@/lib/crypto";
-import { verifyPassword } from "@/lib/auth/password";
+import { burnPasswordCheck, verifyPassword } from "@/lib/auth/password";
 import { verifyTotp } from "@/lib/auth/totp";
 import type { CurrentUser } from "@/lib/auth/session";
 import { canAccessSite } from "@/lib/rbac/scope";
@@ -109,9 +109,11 @@ export async function verifySupervisor(
     where: { OR: [{ username }, { email: username }], deletedAt: null, active: true },
     include: { role: { include: { permissions: { include: { permission: true } } } }, sites: true },
   });
+  // Siempre se calcula Argon2 para que el tiempo no revele cuentas (SEC-009)
+  const valid = u ? await verifyPassword(u.passwordHash, sup.password) : await burnPasswordCheck(sup.password);
   if (!u) return fail("unknown_user");
   if (u.lockedUntil && u.lockedUntil > new Date()) return fail("locked", u.id);
-  if (!(await verifyPassword(u.passwordHash, sup.password))) return fail("bad_password", u.id);
+  if (!valid) return fail("bad_password", u.id);
   if (u.totpEnabled && u.totpSecret) {
     if (!sup.totp || !verifyTotp(decrypt(u.totpSecret), sup.totp)) return fail("bad_totp", u.id);
   }

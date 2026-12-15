@@ -16,6 +16,22 @@ function client(): Redis | null {
   return redis;
 }
 
+/** Cliente listo; espera hasta 500 ms a que termine de conectar (evita alternar memoria/Redis). */
+async function readyClient(): Promise<Redis | null> {
+  const r = client();
+  if (!r) return null;
+  if (r.status === "connecting" || r.status === "connect" || r.status === "wait") {
+    await new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, 500);
+      r.once("ready", () => {
+        clearTimeout(t);
+        resolve();
+      });
+    });
+  }
+  return r.status === "ready" ? r : null;
+}
+
 const memory = new Map<string, { count: number; resetAt: number }>();
 
 export interface RateLimitResult {
@@ -25,8 +41,8 @@ export interface RateLimitResult {
 }
 
 export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
-  const r = client();
-  if (r && r.status === "ready") {
+  const r = await readyClient();
+  if (r) {
     try {
       const k = `rl:${key}`;
       const count = await r.incr(k);
@@ -54,6 +70,54 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
 /** Reinicia el contador (p. ej., tras una autenticación correcta: solo cuentan los intentos fallidos seguidos). */
 export async function rateLimitReset(key: string): Promise<void> {
   memory.delete(key);
-  const r = client();
-  if (r && r.status === "ready") await r.del(`rl:${key}`).catch(() => undefined);
+  const r = await readyClient();
+  if (r) await r.del(`rl:${key}`).catch(() => undefined);
+}
+
+// --- Contadores de fallos con retraso exponencial (SEC-010) -------------------------------
+
+export interface FailureState {
+  count: number;
+  lastAt: number; // epoch ms del último fallo (0 si no hay)
+}
+
+const memoryFailures = new Map<string, FailureState & { expiresAt: number }>();
+
+export async function getFailures(key: string): Promise<FailureState> {
+  const r = await readyClient();
+  if (r) {
+    try {
+      const h = await r.hgetall(`fail:${key}`);
+      return { count: Number(h.count ?? 0), lastAt: Number(h.lastAt ?? 0) };
+    } catch {
+      /* respaldo en memoria */
+    }
+  }
+  const e = memoryFailures.get(key);
+  if (!e || e.expiresAt <= Date.now()) return { count: 0, lastAt: 0 };
+  return { count: e.count, lastAt: e.lastAt };
+}
+
+/** Suma un fallo; el contador expira `windowSeconds` después del último fallo. */
+export async function recordFailure(key: string, windowSeconds: number, now = Date.now()): Promise<FailureState> {
+  const r = await readyClient();
+  if (r) {
+    try {
+      const k = `fail:${key}`;
+      const [[, count]] = (await r.multi().hincrby(k, "count", 1).hset(k, "lastAt", now).expire(k, windowSeconds).exec()) as [[unknown, number]];
+      return { count: Number(count), lastAt: now };
+    } catch {
+      /* respaldo en memoria */
+    }
+  }
+  const prev = await getFailures(key);
+  const next = { count: prev.count + 1, lastAt: now, expiresAt: now + windowSeconds * 1000 };
+  memoryFailures.set(key, next);
+  return { count: next.count, lastAt: now };
+}
+
+export async function clearFailures(key: string): Promise<void> {
+  memoryFailures.delete(key);
+  const r = await readyClient();
+  if (r) await r.del(`fail:${key}`).catch(() => undefined);
 }

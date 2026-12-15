@@ -31,7 +31,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2", "bullmq", "exceljs", "pg", "pdfkit"],
   // pdfkit lee sus métricas de fuente (AFM) desde disco en tiempo de ejecución
-  outputFileTracingIncludes: { "/**": ["./node_modules/pdfkit/js/data/**"] },
+  // y la lista de contraseñas comprometidas se lee de data/ (SEC-008)
+  outputFileTracingIncludes: { "/**": ["./node_modules/pdfkit/js/data/**", "./data/compromised-passwords.txt.gz"] },
   experimental: {
     serverActions: { bodySizeLimit: "10mb" },
   },
