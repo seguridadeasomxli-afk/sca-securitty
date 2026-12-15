@@ -19,10 +19,22 @@ export class ForbiddenError extends Error {
  * Usuario actual cargado desde BD en cada petición (D-007): permisos y alcance
  * siempre vigentes aunque el JWT siga activo.
  */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+export const getSessionUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth();
   if (!session?.user?.id) return null;
   return loadUser(session.user.id, session.user.idleMinutes);
+});
+
+/** Ruta de inscripción obligatoria del segundo factor. */
+export const MFA_ENROLL_PATH = "/seguridad/inscripcion";
+
+/**
+ * Usuario con acceso completo. Devuelve null si el rol exige segundo factor y aún no lo
+ * inscribió (SEC-007): toda API y Server Action queda bloqueada hasta la inscripción.
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const user = await getSessionUser();
+  return user && !user.mfaPending ? user : null;
 });
 
 export function can(user: CurrentUser | null, permission: PermissionKey): boolean {
@@ -31,16 +43,25 @@ export function can(user: CurrentUser | null, permission: PermissionKey): boolea
 
 /** Para páginas: redirige a login o a "sin acceso". */
 export async function requirePagePermission(permission?: PermissionKey): Promise<CurrentUser> {
-  const user = await getCurrentUser();
+  const user = await getSessionUser();
   if (!user) redirect("/login");
+  if (user.mfaPending) redirect(MFA_ENROLL_PATH);
   if (permission && !user.permissions.has(permission)) redirect("/sin-acceso");
   return user;
 }
 
 /** Para Server Actions y route handlers: lanza ForbiddenError. */
 export async function requirePermission(permission?: PermissionKey): Promise<CurrentUser> {
-  const user = await getCurrentUser();
+  const user = await getSessionUser();
   if (!user) throw new ForbiddenError("Tu sesión expiró. Inicia sesión de nuevo.");
+  if (user.mfaPending) throw new ForbiddenError("Configura la verificación en dos pasos para continuar.");
   if (permission && !user.permissions.has(permission)) throw new ForbiddenError();
+  return user;
+}
+
+/** Solo para la inscripción del segundo factor y la gestión de la propia cuenta. */
+export async function requireSessionUser(): Promise<CurrentUser> {
+  const user = await getSessionUser();
+  if (!user) throw new ForbiddenError("Tu sesión expiró. Inicia sesión de nuevo.");
   return user;
 }

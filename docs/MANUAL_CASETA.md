@@ -8,7 +8,7 @@ Ante cualquier duda de seguridad, **llame a su supervisor antes de dejar pasar a
 ## 1. Iniciar el turno
 
 1. Abra **SCA** desde el ícono de la pantalla de inicio (o el navegador) e inicie sesión con
-   su usuario y contraseña. Si tiene 2FA, capture el código de 6 dígitos.
+   su usuario, su contraseña y el código de 6 dígitos de su app de autenticación (obligatorio; cada código sirve una sola vez).
 2. Si tiene más de una caseta asignada, elija la caseta donde está.
 3. Revise arriba a la derecha el **indicador de conexión**:
    - 🟢 **En línea**: todo normal.

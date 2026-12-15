@@ -83,5 +83,7 @@ export function checkConfig(env: Record<string, string | undefined>): ConfigIssu
   }
   if (deployment && env.REDIS_URL && !/^rediss?:\/\/[^@]*:[^@]+@/.test(env.REDIS_URL))
     issues.push({ level: "error", key: "REDIS_URL", message: "Redis debe requerir contraseña (redis://:contraseña@host:6379)." });
+  if (env.SCA_DEMO_HINTS === "1" && (prod || deployment))
+    issues.push({ level: sev(deployment), key: "SCA_DEMO_HINTS", message: "Es solo para la demo local (en producción se ignora); quítala." });
   return issues;
 }

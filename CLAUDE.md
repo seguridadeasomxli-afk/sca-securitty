@@ -27,6 +27,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Migrar (dev) | `npm run db:migrate` |
 | Migrar (prod) | `npm run db:deploy` |
 | Seed demo (90 días) | `npm run db:seed` |
+| Código 2FA de los usuarios demo | `npm run demo:codigo` |
 | Reiniciar BD + seed | `npm run db:reset` |
 | Pruebas unitarias | `npm test` |
 | Pruebas de integración (requiere BD con seed) | `npm run test:integration` |
@@ -118,6 +119,10 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Autenticación:** contraseñas nuevas pasan por `checkNewPassword()`; todo flujo que
   verifique credenciales usa mensaje genérico, `burnPasswordCheck()` si la cuenta no existe y
   contadores de `src/lib/auth/throttle.ts`. IP del cliente: `clientIpFromHeaders()`.
+- **MFA (D-S13):** páginas con `requirePagePermission`, acciones/APIs con `requirePermission`
+  o `getCurrentUser` (devuelven nada si falta inscribir el segundo factor). `getSessionUser` y
+  `requireSessionUser` solo para la inscripción y la propia cuenta. TOTP siempre con
+  `consumeTotp()` (anti-repetición), nunca `verifyTotp` para autenticar.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación
@@ -141,7 +146,9 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - Commits pequeños por funcionalidad, mensaje en inglés en imperativo.
 
 ## Usuarios demo (seed)
-Contraseña para todos: `Demo2026!` — ver README para la lista completa.
+Contraseña para todos: `Demo2026!` — ver README para la lista completa. Superadmin, seguridad,
+supervisores y auditor piden TOTP (secreto en `prisma/seed/demo-credentials.ts`;
+`npm run demo:codigo`). En pruebas: `demoTotp()` (integración y E2E) reinicia la anti-repetición.
 `superadmin`, `seguridad`, `supervisor.mxl`, `guardia.mxl1`, `anfitrion.mxl`, `auditor`.
 
 ## Plan por fases

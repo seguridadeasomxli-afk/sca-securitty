@@ -20,6 +20,12 @@ export async function verifyPassword(hashed: string, plain: string): Promise<boo
   }
 }
 
+/** true si el hash no es Argon2id con los parámetros vigentes (se rehace al iniciar sesión). */
+export function needsRehash(hashed: string): boolean {
+  const { memoryCost: m, timeCost: t, parallelism: p } = OPTIONS;
+  return !hashed.startsWith(`$argon2id$v=19$m=${m},t=${t},p=${p}$`);
+}
+
 let dummyHash: Promise<string> | null = null;
 
 /**

@@ -28,6 +28,7 @@ export async function loadUser(username: string): Promise<CurrentUser> {
     roleName: u.role.name,
     idleMinutes: 15,
     totpEnabled: u.totpEnabled,
+    mfaPending: false,
     permissions: new Set(u.role.permissions.map((rp) => rp.permission.key as PermissionKey)),
     siteIds: ORG_WIDE_ROLES.has(u.role.key) ? null : u.sites.map((s) => s.siteId),
     checkpointIds: u.checkpoints.map((c) => c.checkpointId),
@@ -37,4 +38,12 @@ export async function loadUser(username: string): Promise<CurrentUser> {
 /** Sufijo aleatorio en mayúsculas para placas, económicos y sellos únicos por corrida. */
 export function rnd(len = 6): string {
   return Math.random().toString(36).slice(2, 2 + len).toUpperCase().padEnd(len, "X");
+}
+
+/** Código TOTP vigente del usuario demo; reinicia su anti-repetición para poder usarlo de nuevo en la prueba. */
+export async function demoTotp(username: string): Promise<string> {
+  const { currentTotp } = await import("@/lib/auth/totp");
+  const { DEMO_TOTP_SECRET } = await import("../../prisma/seed/demo-credentials");
+  await prisma.user.update({ where: { username }, data: { totpLastStep: null } });
+  return currentTotp(DEMO_TOTP_SECRET);
 }

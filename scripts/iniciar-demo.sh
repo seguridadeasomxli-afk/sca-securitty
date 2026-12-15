@@ -34,11 +34,15 @@ if [ -f .env ]; then
       fs.writeFileSync(".env",s);'
     echo ".env actualizado: la aplicación ahora entra con el rol sca_app (mínimo privilegio)."
   fi
+  if ! grep -q '^SCA_DEMO_HINTS=' .env; then
+    printf '\n# Demo: muestra el código 2FA de los usuarios de ejemplo en el login\nSCA_DEMO_HINTS=1\n' >> .env
+  fi
 else
   secreto() { node -e 'console.log(require("crypto").randomBytes(32).toString("base64"))'; }
   AUTH=$(secreto); ENC=$(secreto)
   sed -e "s|^AUTH_SECRET=.*|AUTH_SECRET=\"$AUTH\"|" \
-      -e "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=\"$ENC\"|" .env.example > .env
+      -e "s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=\"$ENC\"|" \
+      -e "s|^SCA_DEMO_HINTS=.*|SCA_DEMO_HINTS=1|" .env.example > .env
   echo ".env creado con secretos nuevos."
 fi
 
@@ -70,5 +74,6 @@ if [ "${NO_START:-0}" = "1" ]; then exit 0; fi
 paso "6/6 Arrancando el sistema"
 printf '\n\033[1;32mAbre http://localhost:3000 en tu navegador.\033[0m\n'
 echo "Usuario: superadmin   Contraseña: Demo2026!"
+echo "El login pide un código 2FA: en la demo aparece en pantalla (o corre: npm run demo:codigo)."
 echo "Para detenerlo presiona Ctrl + C en esta ventana."
 npm run dev

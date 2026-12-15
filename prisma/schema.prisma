@@ -446,6 +446,7 @@ model User {
   active            Boolean   @default(true)
   totpSecret        String? // cifrado AES-256-GCM
   totpEnabled       Boolean   @default(false)
+  totpLastStep      Int? // último periodo TOTP aceptado (anti-repetición, SEC-007)
   failedLoginCount  Int       @default(0)
   lockedUntil       DateTime? @db.Timestamptz(3)
   lastLoginAt       DateTime? @db.Timestamptz(3)
@@ -459,6 +460,8 @@ model User {
   notifications     Notification[]
   auditLogs         AuditLog[]
   securityAlertsAck SecurityAlert[]          @relation("SecurityAlertAckBy")
+  webauthnCredentials WebAuthnCredential[]
+  recoveryCodes     MfaRecoveryCode[]
   visitsCreated     Visit[]                  @relation("VisitCreatedBy")
   restrictedAdded   RestrictedEntry[]        @relation("RestrictedCreatedBy")
   accessEntries     AccessRecord[]           @relation("AccessEntryUser")
@@ -1472,4 +1475,51 @@ model SecurityAlert {
   @@index([acknowledgedAt, createdAt])
   @@index([dedupeKey])
   @@map("security_alerts")
+}
+
+// --- MFA (SEC-007) ---------------------------------------------------------------------
+
+/** Passkey / llave de seguridad FIDO2 registrada por un usuario. */
+model WebAuthnCredential {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String    @unique // base64url
+  publicKey    Bytes // COSE
+  counter      BigInt    @default(0)
+  transports   String[]
+  deviceType   String // singleDevice | multiDevice
+  backedUp     Boolean   @default(false)
+  name         String
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  lastUsedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("webauthn_credentials")
+}
+
+/** Códigos de recuperación de un solo uso (solo se guarda su HMAC). */
+model MfaRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+}
+
+/** Retos de un solo uso (WebAuthn) con expiración corta. */
+model AuthChallenge {
+  id        String   @id @default(cuid())
+  purpose   String // webauthn-register | webauthn-login
+  userId    String?
+  challenge String
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("auth_challenges")
 }

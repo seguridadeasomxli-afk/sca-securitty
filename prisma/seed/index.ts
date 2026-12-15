@@ -8,6 +8,9 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { computeAuditHash } from "../../src/lib/audit-core";
 import { hashPassword } from "../../src/lib/auth/password";
+import { mfaRequiredForRole } from "../../src/lib/auth/mfa-policy";
+import { encrypt } from "../../src/lib/crypto";
+import { DEMO_PASSWORD, DEMO_TOTP_SECRET } from "./demo-credentials";
 import { PERMISSIONS } from "../../src/lib/rbac/permissions";
 import { DEFAULT_ROLES } from "../../src/lib/rbac/roles";
 import { localToUtc, siteHourAndWeekday, siteYmd } from "../../src/lib/time";
@@ -38,7 +41,6 @@ import { Rng } from "./random";
 const prisma = new PrismaClient();
 const rng = new Rng(Number(process.env.SEED_RANDOM ?? 20260101));
 const DAYS = 90;
-const DEMO_PASSWORD = "Demo2026!";
 const NOW = new Date();
 const NOW_MS = NOW.getTime();
 const MIN = 60_000;
@@ -605,7 +607,9 @@ async function main() {
   const userCps: Prisma.UserCheckpointCreateManyInput[] = [];
   const addUser = (username: string, name: string, roleKey: string, siteIds: string[] = [], cpIds: string[] = [], employeeId?: string) => {
     const id = `usr_${username.replace(/[^a-z0-9]/g, "_")}`;
-    userRows.push({ id, username, name, email: `${username}@demo-logistica.example.mx`, passwordHash, roleId: roleIds[roleKey]!, employeeId, passwordChangedAt: NOW });
+    // Roles que exigen MFA quedan inscritos con el TOTP de demo (npm run demo:codigo)
+    const mfa = mfaRequiredForRole(roleKey) ? { totpEnabled: true, totpSecret: encrypt(DEMO_TOTP_SECRET) } : {};
+    userRows.push({ id, username, name, email: `${username}@demo-logistica.example.mx`, passwordHash, roleId: roleIds[roleKey]!, employeeId, passwordChangedAt: NOW, ...mfa });
     siteIds.forEach((siteId) => userSites.push({ userId: id, siteId }));
     cpIds.forEach((checkpointId) => userCps.push({ userId: id, checkpointId }));
     return id;
@@ -1521,6 +1525,7 @@ async function main() {
   await prisma.auditLog.create({ data: { ...auditRow, before: Prisma.JsonNull, hash: computeAuditHash(auditRow) } });
 
   console.log(`\nListo en ${((Date.now() - t0) / 1000).toFixed(1)} s. Contraseña de todos los usuarios demo: ${DEMO_PASSWORD}`);
+  console.log("Administradores, seguridad, supervisores y auditor piden código 2FA: npm run demo:codigo");
   console.log("Usuarios: superadmin, seguridad, auditor, supervisor.{mxl,tij,ens,cua}, guardia.mxl1…, anfitrion.mxl…");
 }
 

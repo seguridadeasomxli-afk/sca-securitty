@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { Client } from "pg";
+import { Secret, TOTP } from "otpauth";
+import { DEMO_TOTP_SECRET } from "../../prisma/seed/demo-credentials";
 
 export const PASSWORD = "Demo2026!";
 export const rnd = (n: number) => Math.random().toString(36).slice(2, 2 + n).toUpperCase().padEnd(n, "X");
@@ -9,7 +11,15 @@ export async function login(page: Page, user: string) {
   await page.fill("#username", user);
   await page.fill("#password", PASSWORD);
   await page.click("main button[type=submit]");
-  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  // Roles con MFA obligatorio (SEC-007): segundo paso con el TOTP de demo
+  const mfa = page.getByTestId("mfa-step");
+  await Promise.race([page.waitForURL((u) => !u.pathname.startsWith("/login")), mfa.waitFor()]);
+  if (await mfa.isVisible()) {
+    await sql(`UPDATE users SET "totpLastStep" = NULL WHERE username = $1`, [user]);
+    await page.fill("#totp", demoTotp());
+    await page.click("main button[type=submit]");
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  }
   await page.waitForLoadState("networkidle");
   if (await page.locator("text=Elige la caseta").count()) {
     await page.locator("main button").first().click();
@@ -77,4 +87,9 @@ export async function visitorEntry(page: Page, opts: { fullName?: string; idNumb
   await sign(page);
   await page.locator("main button[type=submit]", { hasText: "Registrar entrada" }).click();
   return fullName;
+}
+
+/** Código vigente del secreto TOTP de demo. */
+export function demoTotp(): string {
+  return new TOTP({ issuer: "SCA Control de Accesos", secret: Secret.fromBase32(DEMO_TOTP_SECRET) }).generate();
 }

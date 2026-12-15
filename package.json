@@ -23,7 +23,8 @@
     "db:studio": "prisma studio",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:security": "vitest run --config vitest.security.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "demo:codigo": "node scripts/codigo-demo.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed/index.ts"
@@ -33,6 +34,8 @@
     "@date-fns/tz": "^1.5.0",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.0",
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "bullmq": "^6.7.14",
@@ -77,5 +80,15 @@
     "typescript": "^5.9.3",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "next-auth": {
+      "@simplewebauthn/browser": "$@simplewebauthn/browser",
+      "@simplewebauthn/server": "$@simplewebauthn/server"
+    },
+    "@auth/core": {
+      "@simplewebauthn/browser": "$@simplewebauthn/browser",
+      "@simplewebauthn/server": "$@simplewebauthn/server"
+    }
   }
 }

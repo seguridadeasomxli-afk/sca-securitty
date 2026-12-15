@@ -26,3 +26,15 @@ describe("TOTP (2FA)", () => {
     expect(totpUri(generateTotpSecret(), "guardia.mxl1")).toMatch(/^otpauth:\/\/totp\/SCA%20Control%20de%20Accesos:guardia\.mxl1\?/);
   });
 });
+
+describe("periodo TOTP para anti-repetición (SEC-007)", () => {
+  it("devuelve el periodo del código, tolera ±30 s y rechaza más", async () => {
+    const { totpStep } = await import("@/lib/auth/totp");
+    const secret = generateTotpSecret();
+    const now = 1_800_000_000_000;
+    const step = Math.floor(now / 30_000);
+    expect(totpStep(secret, currentTotp(secret, now), now)).toBe(step);
+    expect(totpStep(secret, currentTotp(secret, now - 30_000), now)).toBe(step - 1);
+    expect(totpStep(secret, currentTotp(secret, now - 90_000), now)).toBeNull();
+  });
+});

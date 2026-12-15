@@ -32,6 +32,8 @@ async function attempt(username: string, password: string, ip: string, xff?: str
     await authenticateCredentials({ username, password, totp: "" }, headers(ip, xff));
     return "ok";
   } catch (err) {
+    // La contraseña fue correcta y la cuenta tiene segundo factor: para estas pruebas equivale a "entró"
+    if (err instanceof LoginError && err.code === "mfa_required") return "ok";
     if (err instanceof LoginError) return err.code;
     throw err;
   }
@@ -142,7 +144,7 @@ describe("fuerza bruta y bloqueo progresivo (SEC-010)", () => {
         try {
           await authenticateCredentials({ username: "anfitrion.mxl", password: PASSWORD, totp: "000000" }, headers(ip));
         } catch (e) {
-          expect((e as LoginError).code).toBe("totp_invalid");
+          expect((e as LoginError).code).toBe("mfa_invalid");
         }
       }
       expect(await attempt("anfitrion.mxl", PASSWORD, ip)).toBe("rate_limited");

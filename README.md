@@ -78,6 +78,15 @@ El seed se niega a correr con `NODE_ENV=production` salvo que se defina `SEED_FO
 ## Usuarios de demo
 Contraseña para todos: **`Demo2026!`**. Todos los datos son ficticios.
 
+**Verificación en dos pasos (obligatoria para Superadministrador, Seguridad, Supervisores y
+Auditor, SEC-007).** Tras la contraseña se pide un código de 6 dígitos. En la demo los
+usuarios de esos roles comparten un secreto de ejemplo: el código vigente aparece en la propia
+pantalla de inicio de sesión (con `SCA_DEMO_HINTS=1`, que `iniciar-demo.sh` deja activado) o
+con `npm run demo:codigo`. También puede agregar el secreto `KNBUCRDFNVXTEMBSGZKE6VCQ` a su app
+de autenticación. Cada código sirve **una sola vez**; si lo acaba de usar, espere el
+siguiente (30 s). Guardias y anfitriones solo usan contraseña (los guardias tendrán tableta
+registrada + PIN).
+
 | Rol | Usuario(s) | Alcance |
 |---|---|---|
 | Superadministrador | `superadmin` | Todo; roles y configuración |
@@ -97,8 +106,10 @@ Oficiales de caseta — en cada caseta, el primer número es del turno matutino
 | Ensenada (ENS) | Principal: `guardia.ens1–3` | Carga: `guardia.ens4–6` | — |
 | Cuautitlán (CUA) | Peatonal y vehicular: `guardia.cua1–3` | Entrada de carga: `guardia.cua4–6` | Salida de carga: `guardia.cua7–9` |
 
-Tras 5 intentos fallidos la cuenta se bloquea 15 minutos. El 2FA (TOTP) se activa desde
-**Mi perfil y seguridad** (opcional, recomendado para roles administrativos).
+Los intentos fallidos aplican una espera creciente (ver
+[manual de administración](docs/MANUAL_ADMIN.md)). En **Mi perfil y seguridad** cada quien
+administra su app de autenticación, sus passkeys (huella, rostro o llave FIDO2) y sus códigos
+de recuperación.
 
 ## Probar la caseta de personas (Fase 2)
 Todo en Mexicali; contraseña `Demo2026!`. Pensado para tableta (también funciona en PC).

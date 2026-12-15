@@ -14,7 +14,7 @@ aparece solo si el rol tiene el permiso indicado entre paréntesis.
    docker compose run --rm -e ADMIN_USERNAME=admin -e ADMIN_EMAIL=admin@su-empresa.mx \
      -e ADMIN_PASSWORD='Contraseña-Segura-1' tools npm run db:bootstrap
    ```
-   Inicie sesión y **active 2FA** en *Mi perfil y seguridad*. (En la demo use `superadmin`.)
+   Inicie sesión: el sistema le pedirá **inscribir un segundo factor** (app de autenticación o passkey) y generar sus códigos de recuperación antes de continuar. (En la demo use `superadmin`; el código aparece en pantalla.)
 3. Configure, en este orden: **Sitios → Zonas → Andenes → Casetas → Dispositivos → Turnos**
    (en *Catálogos*), luego **Usuarios**, **Empleados**, **Empresas**, **Gafetes** y
    **Configuración** (§6).
@@ -37,7 +37,15 @@ aparece solo si el rol tiene el permiso indicado entre paréntesis.
   frases), sin caducidad periódica. Se rechazan contraseñas filtradas o comunes y las que
   contienen el nombre o usuario. Cámbiela solo si sospecha que se comprometió.
 - El cierre por inactividad se define por rol (Oficial de caseta: 15 min; por defecto 30 min).
-- Recomendación: 2FA obligatorio para roles administrativos; un usuario por persona.
+- **Segundo factor obligatorio** para Superadministrador, Responsable de Seguridad,
+  Supervisor, Auditor y cualquier rol nuevo; quien no lo tenga solo puede ver la pantalla de
+  inscripción. Opcional para Anfitrión; los guardias usarán tableta registrada + PIN.
+  Métodos: app TOTP (cada código sirve una vez), passkeys/llaves FIDO2 y 10 códigos de
+  recuperación de un solo uso. Los supervisores necesitan la **app TOTP** para autorizar en
+  caseta (la passkey no funciona en la tableta del guardia).
+- Si alguien pierde su teléfono y sus códigos: **Usuarios › Restablecer 2FA** borra todos sus
+  factores (genera alerta de seguridad) y al entrar deberá inscribirse de nuevo.
+- Un usuario por persona.
 
 ## 3. Catálogos (`catalogs.view` / `catalogs.manage`)
 

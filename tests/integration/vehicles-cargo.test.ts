@@ -7,7 +7,7 @@ import { registerUtilityDeparture, registerUtilityReturn, registerVehicleEntry, 
 import { dockAction, registerCargoEntry, registerCargoExit } from "@/lib/cargo/service";
 import type { CargoEntryInput, InspectionInput, SealInput } from "@/lib/cargo/schemas";
 import type { VehicleEntryInput } from "@/lib/vehicles/schemas";
-import { PNG, loadUser, rnd } from "./helpers";
+import { PNG, demoTotp, loadUser, rnd } from "./helpers";
 
 let vGuard: CurrentUser; // caseta vehicular MXL
 let cGuard: CurrentUser; // caseta de carga MXL
@@ -186,10 +186,10 @@ describe("transporte de carga", () => {
     expect(b2.status === "blocked" && b2.alertId).toBe(b1.alertId);
     expect(await prisma.seal.count({ where: { cargoAccessId: id, phase: "EXIT" } })).toBe(2);
     // Supervisor de otro sitio o contraseña incorrecta: no libera
-    await expect(registerCargoExit(cGuard, { ...exit, supervisor: { ...SUP, username: "supervisor.tij" } })).rejects.toBeInstanceOf(AccessError);
+    await expect(registerCargoExit(cGuard, { ...exit, supervisor: { ...SUP, username: "supervisor.tij", totp: await demoTotp("supervisor.tij") } })).rejects.toBeInstanceOf(AccessError);
     await expect(registerCargoExit(cGuard, { ...exit, supervisor: { ...SUP, password: "x" } })).rejects.toBeInstanceOf(AccessError);
     // Supervisor del sitio: libera y la unidad sale
-    const ok = await registerCargoExit(cGuard, { ...exit, supervisor: SUP });
+    const ok = await registerCargoExit(cGuard, { ...exit, supervisor: { ...SUP, totp: await demoTotp("supervisor.mxl") } });
     expect(ok.status).toBe("ok");
     const closed = await prisma.cargoAccess.findUniqueOrThrow({ where: { id } });
     expect(closed.status).toBe("CLOSED");

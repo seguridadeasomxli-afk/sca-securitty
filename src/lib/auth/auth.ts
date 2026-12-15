@@ -21,12 +21,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   providers: [
     Credentials({
-      credentials: { username: {}, password: {}, totp: {} },
+      credentials: { username: {}, password: {}, totp: {}, recovery: {}, webauthn: {}, challengeId: {} },
       async authorize(raw, request) {
         try {
           return await authenticateCredentials(raw, request.headers);
         } catch (err) {
-          if (err instanceof LoginError) throw new LoginFailed(err.code);
+          if (err instanceof LoginError) throw new LoginFailed(err.methods.length ? `${err.code}:${err.methods.join(",")}` : err.code);
           throw err;
         }
       },

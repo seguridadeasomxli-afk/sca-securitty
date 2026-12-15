@@ -10,6 +10,7 @@ import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
 import { userInputSchema } from "@/lib/validation/users";
 import { checkNewPassword } from "@/lib/auth/password-policy";
 import { clearFailures } from "@/lib/rate-limit";
+import { raiseSecurityAlert } from "@/lib/security/alerts";
 
 export type UserSaveResult = { ok: true; id: string } | { ok: false; message: string; errors?: Record<string, string> };
 
@@ -129,15 +130,29 @@ export async function adminUserAction(actor: CurrentUser, id: string, op: "unloc
     op === "unlock"
       ? { failedLoginCount: 0, lockedUntil: null }
       : op === "reset2fa"
-        ? { totpEnabled: false, totpSecret: null }
+        ? { totpEnabled: false, totpSecret: null, totpLastStep: null }
         : { active: false, deletedAt: new Date() };
   await prisma.$transaction(async (tx) => {
     await tx.user.update({ where: { id }, data });
+    if (op === "reset2fa") {
+      // Todos los factores: la persona deberá inscribirse de nuevo al entrar (SEC-007)
+      await tx.webAuthnCredential.deleteMany({ where: { userId: id } });
+      await tx.mfaRecoveryCode.deleteMany({ where: { userId: id } });
+    }
     await writeAudit(
       { userId: actor.id, action: op === "deactivate" ? "DELETE" : op === "reset2fa" ? "TOTP_DISABLE" : "UPDATE", entityType: "User", entityId: id, after: { op } },
       tx,
     );
   });
+  if (op === "reset2fa") {
+    await raiseSecurityAlert({
+      type: "PRIVILEGE_CHANGE",
+      severity: "MEDIUM",
+      title: `Se restableció el segundo factor de un usuario`,
+      details: { userId: id, by: actor.username },
+      dedupeKey: `reset2fa:${id}:${Date.now()}`,
+    });
+  }
   if (op === "unlock") {
     // El bloqueo progresivo vive en Redis por nombre de usuario y correo (SEC-010)
     const u = await prisma.user.findUnique({ where: { id }, select: { username: true, email: true } });

@@ -12,7 +12,7 @@ import {
 } from "@/lib/access/service";
 import { resolveScan } from "@/lib/access/queries";
 import type { ExternalEntryInput } from "@/lib/access/schemas";
-import { PNG, loadUser } from "./helpers";
+import { PNG, demoTotp, loadUser } from "./helpers";
 
 let guard: CurrentUser;
 let cpId: string;
@@ -144,13 +144,13 @@ describe("caseta: visitantes", () => {
     ).rejects.toBeInstanceOf(AccessError);
     // Un supervisor de otro sitio no puede autorizar
     await expect(
-      registerExternalEntry(guard, { ...input, alertId: first.alertId, supervisor: { username: "supervisor.tij", password: "Demo2026!", justification: "Autorizado por gerencia del sitio" } }),
+      registerExternalEntry(guard, { ...input, alertId: first.alertId, supervisor: { username: "supervisor.tij", password: "Demo2026!", totp: await demoTotp("supervisor.tij"), justification: "Autorizado por gerencia del sitio" } }),
     ).rejects.toBeInstanceOf(AccessError);
 
     const ok = await registerExternalEntry(guard, {
       ...input,
       alertId: first.alertId,
-      supervisor: { username: "supervisor.mxl", password: "Demo2026!", justification: "Autorizado por gerencia del sitio" },
+      supervisor: { username: "supervisor.mxl", password: "Demo2026!", totp: await demoTotp("supervisor.mxl"), justification: "Autorizado por gerencia del sitio" },
     });
     expect(ok.status).toBe("ok");
     if (ok.status !== "ok") return;

@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
+import { mfaRequiredForRole } from "./mfa-policy";
 
 export interface CurrentUser {
   id: string;
@@ -12,6 +13,8 @@ export interface CurrentUser {
   roleName: string;
   idleMinutes: number;
   totpEnabled: boolean;
+  /** El rol exige segundo factor y aún no hay TOTP ni passkey: solo puede inscribirse (SEC-007). */
+  mfaPending: boolean;
   permissions: Set<PermissionKey>;
   /** null = todos los sitios (rol de alcance organizacional) */
   siteIds: string[] | null;
@@ -26,6 +29,7 @@ export async function loadUser(id: string, idleMinutes = 0): Promise<CurrentUser
       role: { include: { permissions: { include: { permission: true } } } },
       sites: true,
       checkpoints: true,
+      _count: { select: { webauthnCredentials: true } },
     },
   });
   if (!user) return null;
@@ -38,6 +42,7 @@ export async function loadUser(id: string, idleMinutes = 0): Promise<CurrentUser
     roleName: user.role.name,
     idleMinutes,
     totpEnabled: user.totpEnabled,
+    mfaPending: mfaRequiredForRole(user.role.key) && !(user.totpEnabled && user.totpSecret) && user._count.webauthnCredentials === 0,
     permissions: new Set(user.role.permissions.map((rp) => rp.permission.key as PermissionKey)),
     siteIds: ORG_WIDE_ROLES.has(user.role.key) ? null : user.sites.map((s) => s.siteId),
     checkpointIds: user.checkpoints.map((c) => c.checkpointId),

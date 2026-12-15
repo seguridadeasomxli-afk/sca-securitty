@@ -7,7 +7,7 @@ aceptado y el control compensatorio. Las decisiones funcionales generales están
 | ID | Estado | Fecha |
 |---|---|---|
 | D-S01 … D-S06 | Aprobadas por el responsable del sistema | 2026-12-15 |
-| D-S09 … D-S12 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
+| D-S09 … D-S13 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
 
 ## D-S01 — Segundo factor de los guardias
 **Decisión:** el guardia se autentica con usuario + contraseña desde una **tableta registrada
@@ -109,3 +109,31 @@ búsqueda parcial queda disponible por nombre.
 - **IP del cliente:** se toma el **último** valor de `X-Forwarded-For` (lo agrega el proxy de
   confianza; Caddy descarta los valores enviados por el cliente). Sin proxy delante, la app
   no debe exponerse directamente (ver `docker-compose.prod.yml`).
+
+## D-S13 — Segundo factor obligatorio (SEC-007)
+- **Roles:** obligatorio para todos salvo `GUARD` (tableta registrada + PIN, D-S01, ola 1.7) y
+  `HOST` (opcional). La lista está en código (`src/lib/auth/mfa-policy.ts`) para que no se
+  pueda relajar desde la interfaz; los roles nuevos quedan obligados.
+- **Inscripción forzada:** sin factor, `requirePagePermission` redirige a
+  `/seguridad/inscripcion` y `getCurrentUser`/`requirePermission` bloquean toda API y Server
+  Action. Solo funcionan las acciones de la propia cuenta (`requireSessionUser`).
+- **TOTP:** ventana ±30 s, anti-repetición atómica (`totpLastStep`, UPDATE condicional): un
+  código no sirve dos veces ni en peticiones simultáneas. Los fallos cuentan para el bloqueo
+  progresivo (D-S12).
+- **Passkeys (WebAuthn):** `residentKey: required` y `userVerification: required`; el reto de
+  inicio de sesión no lista credenciales (no revela qué cuentas tienen passkeys); retos de un
+  solo uso de 5 min en `auth_challenges`, separados por propósito; origen y RP ID se toman de
+  `APP_URL`. Sin atestación (no se restringe el modelo de llave).
+- **Códigos de recuperación:** 10 códigos de 50 bits, se guarda solo su HMAC-SHA256 con llave
+  dedicada (`recovery-code/v1`); uso atómico; cada uso se audita (`MFA_RECOVERY_USED`).
+  Regenerar exige contraseña.
+- **Quitar factores:** exige contraseña (+ código para TOTP) y nunca deja sin factor a un rol
+  obligatorio. El restablecimiento por el administrador borra todos los factores y genera alerta.
+- **Caseta:** el supervisor que autoriza en la tableta del guardia debe tener TOTP (la passkey
+  está ligada a su propio equipo). Un rol obligatorio sin TOTP no autoriza.
+- **Demo:** los usuarios de roles obligatorios se inscriben con un secreto TOTP ficticio
+  documentado; `SCA_DEMO_HINTS=1` lo muestra en el login solo fuera de producción.
+- **Hashes:** Argon2id (m=19 MiB, t=2, p=1, OWASP); un hash con otros parámetros se rehace al
+  iniciar sesión (migración transparente).
+- **Pendiente (ola 3):** recuperación de contraseña por correo, aviso de inicio de sesión desde
+  dispositivo nuevo y SSO (OIDC/SAML).

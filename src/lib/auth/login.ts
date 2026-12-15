@@ -1,23 +1,26 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
-import { decrypt } from "@/lib/crypto";
 import { clearFailures, getFailures, recordFailure } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/request-meta";
 import { raiseSecurityAlert } from "@/lib/security/alerts";
 import { DEFAULT_IDLE_MINUTES } from "./auth.config";
-import { burnPasswordCheck, verifyPassword } from "./password";
+import { consumeRecoveryCode, consumeTotp, hasStrongFactor, mfaStatus, webauthnVerifyLogin } from "./mfa";
+import { burnPasswordCheck, hashPassword, needsRehash, verifyPassword } from "./password";
 import { backoffSeconds, LOGIN_RULES, retryAfter } from "./throttle";
-import { verifyTotp } from "./totp";
 
 /**
  * Autenticación por credenciales (sin dependencia de Auth.js, para poder probarla).
  * Errores: siempre `LoginError` con un código; el mensaje al usuario es genérico (SEC-009).
  */
-export type LoginErrorCode = "invalid" | "totp_required" | "totp_invalid" | "rate_limited";
+export type LoginErrorCode = "invalid" | "mfa_required" | "mfa_invalid" | "rate_limited";
+export type MfaMethod = "totp" | "webauthn" | "recovery";
 
 export class LoginError extends Error {
-  constructor(public readonly code: LoginErrorCode) {
+  constructor(
+    public readonly code: LoginErrorCode,
+    public readonly methods: MfaMethod[] = [],
+  ) {
     super(code);
     this.name = "LoginError";
   }
@@ -27,6 +30,9 @@ const credentialsSchema = z.object({
   username: z.string().trim().toLowerCase().min(1).max(120),
   password: z.string().min(1).max(512),
   totp: z.string().trim().max(10).optional().or(z.literal("")),
+  recovery: z.string().trim().max(20).optional().or(z.literal("")),
+  webauthn: z.string().max(8000).optional().or(z.literal("")), // AuthenticationResponseJSON
+  challengeId: z.string().max(64).optional().or(z.literal("")),
 });
 
 export interface LoginResult {
@@ -40,7 +46,7 @@ export interface LoginResult {
 export async function authenticateCredentials(raw: unknown, headers: { get(name: string): string | null }): Promise<LoginResult> {
   const parsed = credentialsSchema.safeParse(raw);
   if (!parsed.success) throw new LoginError("invalid");
-  const { username, password, totp } = parsed.data;
+  const { username, password, totp, recovery, webauthn, challengeId } = parsed.data;
   const ip = clientIpFromHeaders(headers);
   const userAgent = headers.get("user-agent")?.slice(0, 500) ?? null;
   const now = Date.now();
@@ -104,16 +110,30 @@ export async function authenticateCredentials(raw: unknown, headers: { get(name:
         dedupeKey: `ip:${ip}`,
       });
     }
-    throw reason === "bad_totp" ? new LoginError("totp_invalid") : new LoginError("invalid");
+    throw reason === "bad_mfa" ? new LoginError("mfa_invalid") : new LoginError("invalid");
   };
 
   if (!user) return fail("unknown_user");
   if (!user.active) return fail("inactive");
   if (!valid) return fail("bad_password");
 
-  if (user.totpEnabled && user.totpSecret) {
-    if (!totp) throw new LoginError("totp_required");
-    if (!verifyTotp(decrypt(user.totpSecret), totp)) return fail("bad_totp");
+  // 3) Segundo factor (SEC-007). Sin factor inscrito, la sesión queda limitada a la
+  //    inscripción si el rol lo exige (ver mfa-policy y session.ts).
+  const mfa = await mfaStatus(user.id);
+  let usedRecovery = false;
+  if (hasStrongFactor(mfa)) {
+    const methods: MfaMethod[] = [...(mfa.totp ? (["totp"] as const) : []), ...(mfa.webauthn ? (["webauthn"] as const) : []), ...(mfa.recoveryRemaining ? (["recovery"] as const) : [])];
+    let ok: boolean;
+    if (totp) ok = mfa.totp && (await consumeTotp(user, totp, now));
+    else if (webauthn && challengeId) {
+      try {
+        ok = mfa.webauthn > 0 && (await webauthnVerifyLogin(user.id, challengeId, JSON.parse(webauthn)));
+      } catch {
+        ok = false;
+      }
+    } else if (recovery) ok = usedRecovery = await consumeRecoveryCode(user.id, recovery);
+    else throw new LoginError("mfa_required", methods);
+    if (!ok) return fail("bad_mfa");
   }
 
   await Promise.all([clearFailures(keys.pair), clearFailures(keys.user)]);
@@ -121,7 +141,22 @@ export async function authenticateCredentials(raw: unknown, headers: { get(name:
     where: { id: user.id },
     data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() },
   });
-  await writeAudit({ userId: user.id, action: "LOGIN", entityType: "User", entityId: user.id, ip, userAgent });
+  // Migración transparente de hashes con parámetros anteriores
+  if (needsRehash(user.passwordHash)) {
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
+  }
+  await writeAudit({
+    userId: user.id,
+    action: "LOGIN",
+    entityType: "User",
+    entityId: user.id,
+    after: { mfa: totp ? "totp" : webauthn ? "webauthn" : recovery ? "recovery" : "none" },
+    ip,
+    userAgent,
+  });
+  if (usedRecovery) {
+    await writeAudit({ userId: user.id, action: "MFA_RECOVERY_USED", entityType: "User", entityId: user.id, after: { remaining: mfa.recoveryRemaining - 1 }, ip, userAgent });
+  }
 
   return {
     id: user.id,

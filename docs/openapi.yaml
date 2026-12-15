@@ -28,6 +28,7 @@ tags:
   - name: Analítica
   - name: Catálogos
   - name: Privacidad
+  - name: Auditoría
   - name: Tareas internas
 
 paths:
@@ -79,6 +80,47 @@ paths:
       responses:
         "200": { description: Respuesta de Auth.js }
         "302": { description: Redirección }
+
+  /api/auth/webauthn/opciones:
+    post:
+      operationId: webauthnLoginOptions
+      tags: [Sistema]
+      summary: Reto para iniciar sesión con passkey (segundo factor, SEC-007)
+      description: |
+        Devuelve opciones WebAuthn con `allowCredentials` vacío (no revela qué cuentas tienen
+        passkeys) y un `challengeId` de un solo uso que vence en 5 min. Exige mismo origen;
+        límite de 30 por IP cada 5 min.
+      security: []
+      responses:
+        "200":
+          description: Opciones para `navigator.credentials.get`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  options: { type: object, description: PublicKeyCredentialRequestOptionsJSON }
+                  challengeId: { type: string }
+        "403": { description: Origen no permitido }
+        "429": { description: Demasiadas solicitudes }
+
+  /api/auditoria/exportar:
+    get:
+      operationId: exportSignedAudit
+      tags: [Auditoría]
+      summary: Exportación firmada de la bitácora (SEC-003)
+      description: |
+        JSON con `manifiesto` (formato `sca-bitacora/v1`, periodo, número de renglones, SHA-256 de
+        los renglones, llave pública Ed25519), `firma` (Ed25519 sobre el manifiesto canónico) y
+        `filas`. Se verifica sin acceso al sistema con `node scripts/verificar-bitacora.mjs`.
+        Permiso `audit.view`; máximo 100 000 renglones; la exportación queda auditada.
+      parameters:
+        - { name: desde, in: query, required: true, schema: { type: string, format: date } }
+        - { name: hasta, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200": { description: Exportación firmada, content: { application/json: { schema: { type: object } } } }
+        "400": { description: Periodo inválido }
+        "403": { description: Sin permiso }
 
   /api/caseta/sync:
     post:

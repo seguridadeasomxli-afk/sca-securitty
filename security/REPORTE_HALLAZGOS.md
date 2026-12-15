@@ -12,7 +12,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-004 | Alta | Abierto | Ola 1.9 | — |
 | SEC-005 | Media (P1) | Abierto | Ola 1.7 | — |
 | SEC-006 | Media | Abierto | Ola 1.6 | — |
-| SEC-007 | Alta | Abierto | Ola 1.5 | — |
+| SEC-007 | Alta | Corregido (guardias: ola 1.7) | MFA obligatorio por rol con inscripción forzada; TOTP anti-repetición; passkeys WebAuthn; códigos de recuperación HMAC; TOTP en autorizaciones de caseta (D-S13) | `tests/security/mfa.test.ts`, `tests/e2e/mfa.spec.ts`, `tests/unit/auth.test.ts` |
 | SEC-008 | Media | Corregido | Política NIST (`src/lib/validation/password.ts`), lista local + HIBP opcional (`src/lib/auth/password-policy.ts`), NFKC (D-S12) | `tests/unit/password-policy.test.ts`, `tests/unit/identifiers.test.ts` |
 | SEC-009 | Media | Corregido | Mensaje genérico y Argon2 ficticio (`src/lib/auth/login.ts`, `burnPasswordCheck`); también en la autorización de supervisor | `tests/security/auth-bruteforce.test.ts` (código y tiempo) |
 | SEC-010 | Media | Corregido | Bloqueo progresivo por IP+usuario, usuario e IP con alertas (`src/lib/auth/throttle.ts`); IP desde el proxy de confianza | `tests/unit/throttle.test.ts`, `tests/security/auth-bruteforce.test.ts` |

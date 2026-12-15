@@ -3,9 +3,9 @@ import { notifyLive } from "@/lib/realtime/notify";
 import { Prisma, type AlertSeverity, type AlertType, type PersonType } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
-import { decrypt } from "@/lib/crypto";
 import { burnPasswordCheck, verifyPassword } from "@/lib/auth/password";
-import { verifyTotp } from "@/lib/auth/totp";
+import { consumeTotp } from "@/lib/auth/mfa";
+import { mfaRequiredForRole } from "@/lib/auth/mfa-policy";
 import type { CurrentUser } from "@/lib/auth/session";
 import { canAccessSite } from "@/lib/rbac/scope";
 import { ORG_WIDE_ROLES } from "@/lib/rbac/roles";
@@ -114,8 +114,12 @@ export async function verifySupervisor(
   if (!u) return fail("unknown_user");
   if (u.lockedUntil && u.lockedUntil > new Date()) return fail("locked", u.id);
   if (!valid) return fail("bad_password", u.id);
+  // Segundo factor (SEC-007): con TOTP inscrito siempre se exige (anti-repetición). Un rol que
+  // exige MFA no autoriza en caseta sin TOTP (la passkey no se puede usar en la tableta ajena).
   if (u.totpEnabled && u.totpSecret) {
-    if (!sup.totp || !verifyTotp(decrypt(u.totpSecret), sup.totp)) return fail("bad_totp", u.id);
+    if (!sup.totp || !(await consumeTotp(u, sup.totp))) return fail("bad_totp", u.id);
+  } else if (mfaRequiredForRole(u.role.key)) {
+    return fail("mfa_not_enrolled", u.id);
   }
   const hasPerm = u.role.permissions.some((rp) => rp.permission.key === permission);
   const inSite = ORG_WIDE_ROLES.has(u.role.key) || u.sites.some((s) => s.siteId === siteId);

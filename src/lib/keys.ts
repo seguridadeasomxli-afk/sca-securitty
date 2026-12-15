@@ -17,7 +17,8 @@ export type KeyPurpose =
   | "field-hmac/v1"
   | "field-kek/v1"
   | "audit-signing/v1"
-  | "device-pin/v1";
+  | "device-pin/v1"
+  | "recovery-code/v1";
 
 const ROOT: Record<KeyPurpose, "AUTH_SECRET" | "ENCRYPTION_KEY"> = {
   "evidence-url/v1": "AUTH_SECRET",
@@ -26,6 +27,7 @@ const ROOT: Record<KeyPurpose, "AUTH_SECRET" | "ENCRYPTION_KEY"> = {
   "field-kek/v1": "ENCRYPTION_KEY",
   "audit-signing/v1": "ENCRYPTION_KEY",
   "device-pin/v1": "ENCRYPTION_KEY",
+  "recovery-code/v1": "ENCRYPTION_KEY",
 };
 
 const cache = new Map<KeyPurpose, Buffer>();
