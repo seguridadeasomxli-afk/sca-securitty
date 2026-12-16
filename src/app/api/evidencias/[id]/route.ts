@@ -2,9 +2,9 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/audit";
 import { onceWithin } from "@/lib/rate-limit";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { watermarkImage } from "@/lib/security/watermark";
 import { getObject, verifyEvidenceSignature } from "@/lib/storage";
+import { deniedText, siteAllowed } from "@/lib/security/anomalies";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,13 +24,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const exp = Number(url.searchParams.get("e"));
   const sig = url.searchParams.get("s") ?? "";
   const user = await getCurrentUser();
-  if (!user) return new Response("No autorizado", { status: 401 });
-  if (!verifyEvidenceSignature(id, user.id, exp, sig)) return new Response("Enlace vencido o inválido", { status: 403 });
+  if (!user) return deniedText(401, "No autorizado");
+  if (!verifyEvidenceSignature(id, user.id, exp, sig)) return deniedText(403, "Enlace vencido o inválido");
 
   const ev = await prisma.evidence.findUnique({ where: { id } });
   if (!ev || ev.purgedAt) return new Response("No encontrado", { status: 404 });
   // Sin sitio solo la ve quien tiene alcance global
-  if (ev.siteId ? !canAccessSite(user, ev.siteId) : user.siteIds !== null) return new Response("No encontrado", { status: 404 });
+  if (ev.siteId ? !(await siteAllowed(user, ev.siteId, "evidence")) : user.siteIds !== null) return new Response("No encontrado", { status: 404 });
 
   let bytes: Uint8Array;
   try {

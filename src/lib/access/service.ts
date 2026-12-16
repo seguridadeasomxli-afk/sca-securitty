@@ -28,6 +28,8 @@ import { clampExitTime } from "@/lib/offline/rules";
 import { maskTail } from "@/lib/mask";
 import { uniqueViolationTarget } from "@/lib/db-errors";
 import type { EmployeeEntryInput, ExitInput, ExternalEntryInput, SupervisorInput } from "./schemas";
+import { recordCrossSiteDenied } from "@/lib/security/anomalies";
+import { log } from "@/lib/log";
 
 export class AccessError extends Error {}
 
@@ -77,7 +79,10 @@ export async function resolveCheckpoint(user: CurrentUser, checkpointId: string)
   });
   if (!cp) throw new AccessError("La caseta no existe o está inactiva.");
   const allowed = user.checkpointIds.length ? user.checkpointIds.includes(cp.id) : canAccessSite(user, cp.siteId);
-  if (!allowed) throw new AccessError("No estás asignado a esta caseta.");
+  if (!allowed) {
+    if (!canAccessSite(user, cp.siteId)) await recordCrossSiteDenied(user, cp.siteId, "checkpoint"); // otro sitio: anomalía
+    throw new AccessError("No estás asignado a esta caseta.");
+  }
   return cp;
 }
 
@@ -597,7 +602,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
     }, TX_OPTIONS);
 
     if (result.denied) return { status: "denied", recordId: result.record.id, reasons: decision.kind === "deny" ? decision.reasons : [] };
-    await notifyHost(result.record.id).catch((e) => console.error("[caseta] notificación al anfitrión", e));
+    await notifyHost(result.record.id).catch((e) => log.error("access.host_notification_failed", { recordId: result.record.id, err: e }));
     return {
       status: "ok",
       recordId: result.record.id,

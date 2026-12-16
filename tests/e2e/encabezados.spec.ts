@@ -47,3 +47,13 @@ test("ataque: cuerpo enorme a una API pequeña recibe 413", async ({ page }) => 
   const sync = await page.request.post("/api/caseta/sync", { data: "x".repeat(3 * 1024 * 1024), headers: { "content-type": "application/json" } });
   expect(sync.status()).toBe(413);
 });
+
+/** SEC-016: cada respuesta lleva su ID de correlación; uno entrante malformado se reemplaza. */
+test("ID de correlación en las respuestas", async ({ request }) => {
+  const a = await request.get("/login");
+  expect(a.headers()["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+  const b = await request.get("/login", { headers: { "x-request-id": "lb-0001.trace" } });
+  expect(b.headers()["x-request-id"]).toBe("lb-0001.trace");
+  const c = await request.get("/login", { headers: { "x-request-id": "x" } });
+  expect(c.headers()["x-request-id"]).not.toBe("x");
+});

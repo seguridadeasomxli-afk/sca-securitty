@@ -12,6 +12,8 @@ import { BODY_LIMITS, quotaResponse, readBodyLimited } from "@/lib/security/limi
 import { writeAudit } from "@/lib/audit";
 import { capturedAtError, OFFLINE_KINDS } from "@/lib/offline/rules";
 import type { PermissionKey } from "@/lib/rbac/permissions";
+import { denied, recordStatus } from "@/lib/security/anomalies";
+import { log } from "@/lib/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,17 +48,17 @@ function conflict(error: string, fields?: Record<string, string>) {
  * de conexión real de esa tableta. Retrasos de más de 15 min generan revisión del supervisor.
  */
 export async function POST(req: NextRequest) {
-  if (!isSameOrigin(req)) return NextResponse.json({ status: "conflict", error: "Origen no permitido." }, { status: 403 });
+  if (!isSameOrigin(req)) return denied(403, { status: "conflict", error: "Origen no permitido." });
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ status: "auth", error: "Inicia sesión para sincronizar." }, { status: 401 });
+  if (!user) return denied(401, { status: "auth", error: "Inicia sesión para sincronizar." });
   const device = await activeDevice(user.deviceId);
-  if (!device) return NextResponse.json({ status: "device", error: "Solo una tableta registrada puede sincronizar registros sin conexión." }, { status: 403 });
+  if (!device) return denied(403, { status: "device", error: "Solo una tableta registrada puede sincronizar registros sin conexión." });
   const limited = await quotaResponse(`device:${device.id}`, "sync");
   if (limited) return limited;
   const raw = await readBodyLimited(req, BODY_LIMITS.sync); // corta el flujo, no lo carga entero
   if (raw === null) return conflict("Registro demasiado grande.");
   if (!verifySignedRequest(device, req.headers, "POST", "/api/caseta/sync", raw)) {
-    return NextResponse.json({ status: "device", error: "Firma de la tableta inválida o vencida." }, { status: 403 });
+    return denied(403, { status: "device", error: "Firma de la tableta inválida o vencida." });
   }
   let json: unknown = null;
   try {
@@ -122,7 +124,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: "ok", message: r.message, warnings: r.warnings, recordId: r.recordId });
   } catch (e) {
     if (e instanceof AccessError || e instanceof ForbiddenError || e instanceof EvidenceError) return conflict(e.message);
-    console.error("[sync]", e);
+    log.error("sync.unexpected", { requestId: req.headers.get("x-request-id") ?? undefined, userId: user.id, deviceId: device.id, kind, err: e });
+    void recordStatus("error");
     return NextResponse.json({ status: "retry", error: "Error temporal del servidor." }, { status: 503 });
   }
 }

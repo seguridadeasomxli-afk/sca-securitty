@@ -4,6 +4,7 @@ import { recentAuthRedirect } from "@/lib/auth/reauth";
 import { quotaResponse } from "@/lib/security/limits";
 import { writeAudit } from "@/lib/audit";
 import { exportPersonData, PrivacyError } from "@/lib/privacy/arco";
+import { denied } from "@/lib/security/anomalies";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,8 +12,8 @@ export const dynamic = "force-dynamic";
 /** Exportación de los datos personales de un titular (derecho de acceso ARCO), en JSON. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (!user.permissions.has("privacy.manage")) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
+  if (!user) return denied(401, { error: "No autenticado" });
+  if (!user.permissions.has("privacy.manage")) return denied(403, { error: "Sin permiso" });
   const stepUp = recentAuthRedirect(user, req);
   if (stepUp) return stepUp;
   const limited = await quotaResponse(user.id, "export");

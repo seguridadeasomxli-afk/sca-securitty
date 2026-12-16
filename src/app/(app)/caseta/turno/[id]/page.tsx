@@ -4,13 +4,13 @@ import { PageHeader } from "@/components/app/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { prisma } from "@/lib/db";
 import type { HandoverSummary } from "@/lib/shift/service";
 import { evidenceUrl } from "@/lib/storage";
 import { formatSiteDateTime } from "@/lib/time";
 import { PrintButton } from "./print-button";
 import { SummaryView } from "../summary-view";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 export const metadata = { title: "Entrega de turno" };
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default async function HandoverDetailPage({ params }: { params: Promise<{
       incomingUser: { select: { id: true, name: true } },
     },
   });
-  if (!h || !canAccessSite(user, h.checkpoint.siteId)) notFound();
+  if (!h || !(await siteAllowed(user, h.checkpoint.siteId, "handover"))) notFound();
   const sigs = await prisma.evidence.findMany({
     where: { entityType: "ShiftHandover", entityId: h.id, kind: "SIGNATURE", purgedAt: null },
     select: { id: true, uploadedById: true },

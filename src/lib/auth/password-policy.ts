@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { normalizePassword, passwordMessage, type PasswordContext } from "../validation/password";
+import { log } from "@/lib/log";
 
 /**
  * Verificación de contraseñas nuevas (SEC-008, NIST SP 800-63B §3.1.1.2):
@@ -19,7 +20,7 @@ function compromisedSet(): Set<string> {
     const file = join(process.cwd(), "data", "compromised-passwords.txt.gz");
     compromised = new Set(gunzipSync(readFileSync(file)).toString("utf8").split("\n").filter(Boolean));
   } catch (err) {
-    console.error("[password-policy] no se pudo cargar la lista de contraseñas comprometidas", (err as Error).message);
+    log.error("password_policy.blocklist_unavailable", { err });
     compromised = new Set();
   }
   return compromised;

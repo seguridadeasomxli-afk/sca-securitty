@@ -3,8 +3,8 @@ import type { MusterCheckStatus } from "@prisma/client";
 import type { CurrentUser } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { AccessError, TX_OPTIONS } from "@/lib/access/service";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 const OPEN = { in: ["OPEN", "EXIT_BLOCKED"] as ("OPEN" | "EXIT_BLOCKED")[] };
 
@@ -14,7 +14,7 @@ const OPEN = { in: ["OPEN", "EXIT_BLOCKED"] as ("OPEN" | "EXIT_BLOCKED")[] };
  * activa, se devuelve esa.
  */
 export async function startMuster(user: CurrentUser, siteId: string): Promise<{ musterId: string; created: boolean }> {
-  if (!canAccessSite(user, siteId)) throw new AccessError("No tienes acceso a este sitio.");
+  if (!(await siteAllowed(user, siteId, "muster-start"))) throw new AccessError("No tienes acceso a este sitio.");
   return prisma.$transaction(async (tx) => {
     // Serializa inicios simultáneos desde dos tabletas
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`muster:${siteId}`}))`;
@@ -31,7 +31,7 @@ export async function startMuster(user: CurrentUser, siteId: string): Promise<{ 
 
 async function loadOpenMuster(user: CurrentUser, musterId: string) {
   const m = await prisma.musterEvent.findUnique({ where: { id: musterId } });
-  if (!m || !canAccessSite(user, m.siteId)) throw new AccessError("La evacuación no existe.");
+  if (!m || !(await siteAllowed(user, m.siteId, "muster"))) throw new AccessError("La evacuación no existe.");
   if (m.closedAt) throw new AccessError("La evacuación ya se cerró.");
   return m;
 }

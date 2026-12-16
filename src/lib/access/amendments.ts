@@ -2,9 +2,9 @@ import "server-only";
 import type { CurrentUser } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { AMENDABLE_FIELDS, diffAmendment, type AmendableState, type Changes } from "./amendment-rules";
 import { AccessError } from "./service";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 function stateOf(r: { entryAt: Date; exitAt: Date | null; badgeReturned: boolean | null; companySnapshot: string | null; notes: string | null }): AmendableState {
   return { entryAt: r.entryAt.toISOString(), exitAt: r.exitAt?.toISOString() ?? null, badgeReturned: r.badgeReturned, companySnapshot: r.companySnapshot, notes: r.notes };
@@ -12,7 +12,7 @@ function stateOf(r: { entryAt: Date; exitAt: Date | null; badgeReturned: boolean
 
 async function closedRecord(user: CurrentUser, id: string) {
   const r = await prisma.accessRecord.findFirst({ where: { id, deletedAt: null }, include: { badge: true } });
-  if (!r || !canAccessSite(user, r.siteId)) throw new AccessError("Registro no encontrado.");
+  if (!r || !(await siteAllowed(user, r.siteId, "amendment"))) throw new AccessError("Registro no encontrado.");
   if (r.status !== "CLOSED") throw new AccessError("Solo los registros cerrados se enmiendan; los abiertos se corrigen registrando la salida.");
   return r;
 }

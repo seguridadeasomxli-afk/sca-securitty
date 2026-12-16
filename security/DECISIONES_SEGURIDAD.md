@@ -367,3 +367,28 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   Migraciones, seed y bootstrap (rol dueño) no tienen límite.
 - **Compromiso aceptado:** Next solo permite un límite global para Server Actions; el límite
   fino por acción lo dan los esquemas Zod (número de fotos) y el tamaño por evidencia.
+
+## D-S22 — Bitácora estructurada, correlación y anomalías (SEC-016)
+- **Formato:** una línea JSON por evento (`ts`, `level`, `event`, `requestId` y campos) en
+  stdout/stderr (`src/lib/log.ts`), lista para el recolector del cliente (Loki, ELK, CloudWatch).
+  `SCA_LOG_FORMAT=pretty` para leerla en desarrollo (predeterminado con `next dev`);
+  `SCA_LOG_LEVEL` filtra. Ya no hay `console.*` en el servidor.
+- **Enmascarado automático:** claves sensibles (contraseña, token, TOTP, PIN, cookie,
+  identificación, licencia, teléfono, foto, firma…) se registran como `[oculto]`; en los
+  textos se enmascaran correos (`j***@e***.mx`), números de 6+ dígitos (solo últimos 4), JWT,
+  `Bearer`, data URLs y cadenas tipo token. Los errores se registran como nombre, mensaje y 8
+  líneas de pila, también enmascarados. Los IDs internos (`userId`, `siteId`, `requestId`…) se
+  conservan para correlacionar.
+- **Correlación:** el proxy asigna `x-request-id` a cada petición (conserva uno entrante solo
+  si está bien formado: evita inyección en la bitácora) y lo devuelve en `X-Request-Id`. Un error
+  inesperado en caseta muestra «ref. xxxxxxxx» (8 primeros caracteres) para encontrarlo.
+  `onRequestError` (instrumentation) registra los errores no atrapados de páginas, acciones y
+  rutas.
+- **Anomalías → `raiseSecurityAlert`:** 3 intentos en 10 min de un usuario sobre otro sitio
+  (`siteAllowed()` / `recordCrossSiteDenied()`: detalle de registros, alertas, entregas de
+  turno, evidencias, casetas, evacuaciones, enmiendas, citas) → `CROSS_SITE_DENIED`. Picos
+  globales en 5 min: más de 200 respuestas 401, 100 de 403 o 25 errores 500 → `TRAFFIC_SPIKE`.
+  Cada alerta se emite una vez por ventana. Fuerza bruta, exportación masiva, cadena rota y
+  dispositivo revocado ya alertaban (olas 1 y 2.4).
+- **Retención de la bitácora de servidor:** la define el recolector del cliente; la bitácora
+  de auditoría (BD) sigue siendo la fuente de verdad de las acciones de usuario.

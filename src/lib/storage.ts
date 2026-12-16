@@ -10,6 +10,7 @@ import { sanitizeImage, type ImageMime } from "./security/image-sanitize";
 import { malwareFailOpen, malwareScanEnabled, scanBytes } from "./security/malware-scan";
 import { raiseSecurityAlert } from "./security/alerts";
 import { enforceQuota, QuotaError } from "./security/limits";
+import { log } from "./log";
 
 /**
  * Almacenamiento de evidencias (D-023).
@@ -94,7 +95,7 @@ export async function purgeEvidences(ids: string[]): Promise<number> {
     try {
       await deleteObject(r.objectKey);
     } catch (e) {
-      console.error("[retención] no se pudo borrar", r.objectKey, e instanceof Error ? e.message : e);
+      log.error("retention.delete_failed", { evidenceId: r.id, err: e });
       continue;
     }
     await prisma.evidence.update({ where: { id: r.id }, data: { purgedAt: new Date() } });

@@ -6,6 +6,8 @@ import { claimDueReports } from "@/lib/analytics/reports";
 import { runRetention } from "@/lib/privacy/retention";
 import { verifyAuditChainJob } from "@/lib/security/audit-chain";
 import { isValidTaskToken } from "@/lib/tasks";
+import { denied } from "@/lib/security/anomalies";
+import { log } from "@/lib/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +25,7 @@ async function runDueReports() {
   ensureReportWorker();
   const claimed = await claimDueReports();
   for (const c of claimed) await enqueueReport(c.id, c.runAt);
-  if (claimed.length) console.info(`[tareas] reportes programados encolados: ${claimed.length}`);
+  if (claimed.length) log.info("tasks.reports_enqueued", { count: claimed.length });
   return { reports: claimed.length };
 }
 
@@ -38,7 +40,7 @@ function lockClient(): Redis | null {
 
 /** Tareas internas: solo con el token del servidor. Con varias instancias corre una a la vez. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ job: string }> }) {
-  if (!(await isValidTaskToken(req.headers.get("x-sca-task")))) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!(await isValidTaskToken(req.headers.get("x-sca-task")))) return denied(401, { error: "No autorizado" });
   const { job } = await params;
   const task = JOBS[job];
   if (!task) return NextResponse.json({ error: "Tarea desconocida" }, { status: 404 });
@@ -50,11 +52,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ job
   try {
     const result = await task.run();
     if (job === "alertas" && result && Object.values(result as Record<string, number>).some((n) => n > 0)) {
-      console.info("[tareas] alertas automáticas:", JSON.stringify(result));
+      log.info("tasks.alert_sweep", { result });
     }
     return NextResponse.json({ ok: true, result });
   } catch (err) {
-    console.error(`[tareas] ${job} falló:`, err instanceof Error ? err.message : err);
+    log.error("tasks.failed", { job, err });
     return NextResponse.json({ error: "Falló la tarea" }, { status: 500 });
   }
 }

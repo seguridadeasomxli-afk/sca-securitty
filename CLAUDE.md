@@ -157,6 +157,10 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Límites (D-S21):** acción de caseta nueva → `requireWithQuota(permiso, "search"|"write")`;
   route handler nuevo que exporte → `quotaResponse(user.id, "export")`; que lea cuerpo →
   `readBodyLimited()` y su límite en `bodyLimitFor()` (`src/lib/security/limits-core.ts`).
+- **Bitácora (D-S22):** en el servidor nunca `console.*`: `log.info/warn/error("area.evento",
+  { requestId: await currentRequestId(), … })` (`src/lib/log.ts`); no pasar objetos de petición
+  ni datos personales a propósito (el enmascarado es la red, no el plan). Al negar por sitio una
+  entidad que existe usar `siteAllowed()`; 401/403 de API con `denied()`.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación
@@ -202,8 +206,8 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
    enmiendas con doble control, CSRF en sync, E2E en repo, OpenAPI, respaldos, despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Las 6 fases están completas; fase de seguridad ola 1 terminada y ola 2 en curso (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites): 171 unitarias, 48 de integración,
-  99 de seguridad y 14 recorridos E2E (Playwright).
+- Las 6 fases están completas; fase de seguridad ola 1 terminada y ola 2 en curso (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora): 179 unitarias, 48 de integración,
+  104 de seguridad y 15 recorridos E2E (Playwright).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

@@ -2,6 +2,7 @@ import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { authConfig } from "./auth.config";
 import { authenticateCredentials, LoginError } from "./login";
+import { log } from "@/lib/log";
 
 class LoginFailed extends CredentialsSignin {
   constructor(code: string) {
@@ -16,7 +17,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // Las credenciales inválidas ya quedan en la bitácora de auditoría; no se imprimen como error
     error(error) {
       if ((error as { type?: string }).type === "CredentialsSignin") return;
-      console.error("[auth]", error);
+      log.error("auth.error", { err: error });
     },
   },
   providers: [

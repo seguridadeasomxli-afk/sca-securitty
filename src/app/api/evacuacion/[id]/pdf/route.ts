@@ -4,6 +4,7 @@ import { writeAudit } from "@/lib/audit";
 import { PERSON_TYPE } from "@/lib/labels";
 import { musterDetail } from "@/lib/muster/queries";
 import { musterPdf } from "@/lib/muster/pdf";
+import { denied } from "@/lib/security/anomalies";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,8 +12,8 @@ export const dynamic = "force-dynamic";
 /** Reporte de evacuación en PDF (lista con estado del pase de lista). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (!user.permissions.has("muster.run")) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
+  if (!user) return denied(401, { error: "No autenticado" });
+  if (!user.permissions.has("muster.run")) return denied(403, { error: "Sin permiso" });
   const { id } = await params;
   const detail = await musterDetail(id);
   if (!detail || (user.siteIds && !user.siteIds.includes(detail.site.id))) return NextResponse.json({ error: "No encontrado" }, { status: 404 });

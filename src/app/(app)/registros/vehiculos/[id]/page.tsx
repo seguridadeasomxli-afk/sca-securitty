@@ -7,10 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
 import { prisma, withSiteScope } from "@/lib/db";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { evidenceUrl } from "@/lib/storage";
 import { ACCESS_STATUS, PERSON_TYPE, VEHICLE_CATEGORY, VEHICLE_CHECK } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function VehicleRecordPage({ params }: { params: Promise<{ 
       alerts: { orderBy: { createdAt: "asc" } },
     },
   }));
-  if (!v || !canAccessSite(user, v.siteId)) notFound();
+  if (!v || !(await siteAllowed(user, v.siteId, "vehicle-record"))) notFound();
   const [evidences, auths] = await Promise.all([
     prisma.evidence.findMany({ where: { entityType: "VehicleAccess", entityId: v.id, purgedAt: null }, orderBy: { createdAt: "asc" } }),
     prisma.exceptionAuthorization.findMany({ where: { entityType: "VehicleAccess", entityId: v.id }, include: { grantedBy: true, requestedBy: true } }),

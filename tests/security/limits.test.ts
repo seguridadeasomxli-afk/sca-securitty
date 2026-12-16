@@ -27,6 +27,7 @@ const subject = (s: string) => {
 };
 async function exhaust(who: string, name: keyof typeof QUOTAS) {
   keys.push(`quota:${name}:${who}`);
+  await rateLimitReset(`quota:${name}:${who}`); // otras pruebas también consumen esta cuota
   for (let i = 0; i < QUOTAS[name].limit; i++) await enforceQuota(who, name);
 }
 

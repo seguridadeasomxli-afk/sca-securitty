@@ -6,13 +6,14 @@
  */
 import { checkConfig } from "./lib/config-check";
 import { taskToken } from "./lib/tasks";
+import { log } from "./lib/log";
 
 export async function registerNode() {
   // SEC-002: en producción no se arranca con secretos de ejemplo o débiles
   const issues = checkConfig(process.env);
-  for (const i of issues) console[i.level === "error" ? "error" : "warn"](`[config] ${i.level === "error" ? "ERROR" : "aviso"} ${i.key}: ${i.message}`);
+  for (const i of issues) log[i.level === "error" ? "error" : "warn"]("config.issue", { setting: i.key, message: i.message });
   if (issues.some((i) => i.level === "error") && process.env.NODE_ENV === "production") {
-    console.error("[config] Configuración insegura: el servidor no arranca. Corrige .env (ver README › Despliegue).");
+    log.error("config.insecure", { message: "Configuración insegura: el servidor no arranca. Corrige .env (ver README › Despliegue)." });
     process.exit(1);
   }
   if (process.env.SCA_SCHEDULER === "off") return;
@@ -36,5 +37,5 @@ export async function registerNode() {
     run("reportes");
     run("retencion");
   }, 15_000).unref();
-  console.info("[tareas] programador iniciado");
+  log.info("tasks.scheduler_started");
 }

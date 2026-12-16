@@ -8,14 +8,15 @@ import { formatSiteDateTime } from "@/lib/time";
 import { describeFilter } from "./describe";
 import type { AnalyticsFilter } from "./filters";
 import { analyticsScope } from "./scope";
+import { denied } from "@/lib/security/anomalies";
 
 export const PDF_MAX_ROWS = 5_000;
 
 /** Autenticación, permisos y alcance comunes a las exportaciones. */
 export async function exportContext(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user) return { error: NextResponse.json({ error: "No autenticado" }, { status: 401 }) };
-  if (!user.permissions.has("analytics.view") || !user.permissions.has("reports.export")) return { error: NextResponse.json({ error: "Sin permiso" }, { status: 403 }) };
+  if (!user) return { error: denied(401, { error: "No autenticado" }) };
+  if (!user.permissions.has("analytics.view") || !user.permissions.has("reports.export")) return { error: denied(403, { error: "Sin permiso" }) };
   const stepUp = recentAuthRedirect(user, req); // SEC-021: exportación masiva → identidad reciente
   if (stepUp) return { error: stepUp };
   const limited = await quotaResponse(user.id, "export"); // SEC-027

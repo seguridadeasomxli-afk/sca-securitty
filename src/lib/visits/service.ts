@@ -6,9 +6,9 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import type { CurrentUser } from "@/lib/auth/session";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { formatSiteDateTime, formatSiteTime, localToUtc } from "@/lib/time";
 import { sendMailInBackground } from "@/lib/mail";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 export class VisitError extends Error {}
 
@@ -62,7 +62,7 @@ export async function createVisit(user: CurrentUser, input: VisitInput) {
 
   const site = await prisma.site.findFirst({ where: { id: input.siteId, deletedAt: null, active: true } });
   if (!site) throw new VisitError("Sitio inválido.");
-  if (any && !canAccessSite(user, site.id)) throw new VisitError("No tienes acceso a ese sitio.");
+  if (any && !(await siteAllowed(user, site.id, "visit"))) throw new VisitError("No tienes acceso a ese sitio.");
   if (!any && host.siteId !== site.id && user.siteIds !== null && !user.siteIds.includes(site.id)) {
     throw new VisitError("Solo puedes recibir visitas en tu sitio.");
   }

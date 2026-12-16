@@ -1,0 +1,6 @@
+# SEC-016: muestra de la bitácora JSON del servidor (build de producción durante E2E y pruebas de seguridad, 2026-12-16).
+# Correos, identificaciones y tokens enmascarados; requestId para correlacionar con la respuesta (X-Request-Id).
+{"ts":"2026-12-16T05:05:16.648Z","level":"warn","event":"config.issue","setting":"DATABASE_URL","message":"Usa una contraseña de base de datos por defecto."}
+{"ts":"2026-12-16T05:05:16.649Z","level":"warn","event":"config.issue","setting":"MIGRATE_DATABASE_URL","message":"Usa una contraseña de base de datos por defecto."}
+{"ts":"2026-12-16T05:05:16.649Z","level":"warn","event":"config.issue","setting":"SCA_DEMO_HINTS","message":"Es solo para la demo local (en producción se ignora); quítala."}
+{"ts":"2026-12-16T05:06:39.914Z","level":"error","event":"mail.failed","to":"s***@d***.mx","err":{"name":"Error","message":"connect ECONNREFUSED 127.0.0.1:1025","errorCode":"ESOCKET","stack":"Error: connect ECONNREFUSED 127.0.0.1:1025\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)"}}

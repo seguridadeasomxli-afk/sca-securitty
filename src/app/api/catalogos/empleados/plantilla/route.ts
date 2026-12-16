@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { requirePermission, ForbiddenError } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { EMPLOYEE_IMPORT_COLUMNS } from "@/lib/import/employees";
+import { deniedText } from "@/lib/security/anomalies";
 
 export const runtime = "nodejs";
 
@@ -9,7 +10,7 @@ export async function GET() {
   try {
     await requirePermission("employees.import");
   } catch (e) {
-    if (e instanceof ForbiddenError) return new Response(e.message, { status: 403 });
+    if (e instanceof ForbiddenError) return deniedText(403, e.message);
     throw e;
   }
   const [sites, levels] = await Promise.all([

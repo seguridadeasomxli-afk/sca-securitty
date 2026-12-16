@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { sendMailInBackground } from "@/lib/mail";
 import { getSettings } from "@/lib/settings";
 import { writeAudit } from "@/lib/audit";
+import { log } from "@/lib/log";
 
 export interface SecurityAlertInput {
   type: SecurityAlertType;
@@ -50,7 +51,7 @@ export async function raiseSecurityAlert(input: SecurityAlertInput): Promise<str
     await prisma.securityAlert.update({ where: { id: alert.id }, data: { notifiedAt: new Date() } });
     return alert.id;
   } catch (e) {
-    console.error("[seguridad] no se pudo registrar la alerta:", e instanceof Error ? e.message : e);
+    log.error("security.alert_failed", { type: input.type, err: e });
     return null;
   }
 }

@@ -1,7 +1,8 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
 import { getCurrentUser, loadUser, type CurrentUser } from "@/lib/auth/session";
 import { validateSession } from "@/lib/auth/sessions";
 import { subscribeLive } from "@/lib/realtime/bus";
+import { denied } from "@/lib/security/anomalies";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,8 +17,8 @@ const canStream = (u: CurrentUser) => (["monitor.view", "inside.view", "alerts.v
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (!canStream(user)) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
+  if (!user) return denied(401, { error: "No autenticado" });
+  if (!canStream(user)) return denied(403, { error: "Sin permiso" });
   const allowed = user.siteIds;
   const requested = (req.nextUrl.searchParams.get("sitios") ?? "").split(",").filter(Boolean);
   const sites = requested.length ? requested.filter((s) => !allowed || allowed.includes(s)) : allowed;

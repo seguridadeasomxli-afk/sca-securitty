@@ -10,8 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
 import { cargoDetail } from "@/lib/cargo/queries";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { ACCESS_STATUS, PERSON_TYPE } from "@/lib/labels";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export default async function CargoRecordPage({ params }: { params: Promise<{ id
   const user = await requirePagePermission("records.view");
   const { id } = await params;
   const detail = await withSiteScope(user.siteIds, () => cargoDetail(id));
-  if (!detail || !canAccessSite(user, detail.ca.siteId)) notFound();
+  if (!detail || !(await siteAllowed(user, detail.ca.siteId, "cargo-record"))) notFound();
   const { ca } = detail;
   const tz = ca.site.timezone;
 

@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { Client } from "pg";
 import { prisma } from "@/lib/db";
 import { LIVE_CHANNEL } from "./notify";
+import { log } from "@/lib/log";
 
 /** Evento en vivo: qué cambió y en qué sitio (null si no aplica a un sitio). */
 export interface LiveEvent {
@@ -114,7 +115,7 @@ async function ensureListener(): Promise<void> {
         });
     });
     const drop = (err?: unknown) => {
-      if (err) console.error("[tiempo real] conexión perdida:", err instanceof Error ? err.message : err);
+      if (err) log.error("realtime.connection_lost", { err });
       if (state.client === client) state.client = null;
       client.removeAllListeners();
       client.end().catch(() => undefined);

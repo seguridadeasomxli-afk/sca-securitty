@@ -136,3 +136,10 @@ export async function onceWithin(key: string, seconds: number, now = Date.now())
   memoryOnce.set(key, now + seconds * 1000);
   return true;
 }
+
+/** Olvida un `onceWithin` (pruebas y reinicios manuales). */
+export async function clearOnce(key: string): Promise<void> {
+  memoryOnce.delete(key);
+  const r = await readyClient();
+  if (r) await r.del(`once:${key}`).catch(() => undefined);
+}

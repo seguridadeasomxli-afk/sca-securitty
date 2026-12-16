@@ -10,6 +10,7 @@ export type { CurrentUser } from "./load-user";
 export { loadUser } from "./load-user";
 
 import { ForbiddenError } from "./errors";
+import { recordStatus } from "@/lib/security/anomalies";
 export { ForbiddenError };
 
 /**
@@ -47,16 +48,25 @@ export async function requirePagePermission(permission?: PermissionKey): Promise
   const user = await getSessionUser();
   if (!user) redirect("/login");
   if (user.mfaPending) redirect(MFA_ENROLL_PATH);
-  if (permission && !user.permissions.has(permission)) redirect("/sin-acceso");
+  if (permission && !user.permissions.has(permission)) {
+    void recordStatus("forbidden"); // SEC-016: picos de 403
+    redirect("/sin-acceso");
+  }
   return user;
 }
 
 /** Para Server Actions y route handlers: lanza ForbiddenError. */
 export async function requirePermission(permission?: PermissionKey): Promise<CurrentUser> {
   const user = await getSessionUser();
-  if (!user) throw new ForbiddenError("Tu sesión expiró. Inicia sesión de nuevo.");
+  if (!user) {
+    void recordStatus("unauthorized");
+    throw new ForbiddenError("Tu sesión expiró. Inicia sesión de nuevo.");
+  }
   if (user.mfaPending) throw new ForbiddenError("Configura la verificación en dos pasos para continuar.");
-  if (permission && !user.permissions.has(permission)) throw new ForbiddenError();
+  if (permission && !user.permissions.has(permission)) {
+    void recordStatus("forbidden");
+    throw new ForbiddenError();
+  }
   return user;
 }
 

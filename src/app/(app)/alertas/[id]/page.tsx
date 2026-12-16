@@ -7,10 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ALERT_STATUS_VARIANT, SEVERITY_VARIANT } from "@/lib/alerts/variants";
 import { can, requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { ALERT_SEVERITY, ALERT_STATUS, ALERT_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
 import { AlertActions } from "./alert-actions";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +54,7 @@ export default async function AlertaPage({ params }: { params: Promise<{ id: str
       cargoAccess: { select: { id: true, tractorEconomic: true, tractorPlate: true, status: true, releaseAuthorizationId: true } },
     },
   });
-  if (!a || !canAccessSite(user, a.siteId)) notFound();
+  if (!a || !(await siteAllowed(user, a.siteId, "alert"))) notFound();
   const tz = a.site.timezone;
   const details = (a.details && typeof a.details === "object" && !Array.isArray(a.details) ? a.details : {}) as Record<string, unknown>;
   const ca = a.cargoAccess;

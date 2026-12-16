@@ -1484,6 +1484,7 @@ enum SecurityAlertType {
   OFFLINE_SYNC_REVIEW
   CONFIG
   MALWARE
+  TRAFFIC_SPIKE
 }
 
 /// Alerta de seguridad de la plataforma (no ligada a un sitio). Se avisa por correo a

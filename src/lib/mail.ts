@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { log } from "@/lib/log";
 
 /**
  * Envío de correo. Si SMTP_HOST está vacío solo se registra en consola (desarrollo
@@ -33,11 +34,11 @@ export interface MailInput {
 export function sendMailInBackground(input: MailInput): void {
   const t = getTransporter();
   if (!t) {
-    console.info(`[correo] (SMTP no configurado) para=${input.to} asunto="${input.subject}"`);
+    log.info("mail.skipped", { reason: "smtp_not_configured", to: input.to, subject: input.subject });
     return;
   }
   t.sendMail({ from: process.env.SMTP_FROM ?? "SCA <no-responder@example.com>", ...input }).catch((err: unknown) => {
-    console.error("[correo] no se pudo enviar:", err instanceof Error ? err.message : err);
+    log.error("mail.failed", { to: input.to, err });
   });
 }
 
@@ -54,7 +55,7 @@ export async function sendMail(input: MailInput): Promise<{ sent: boolean }> {
   const t = getTransporter();
   const to = input.to.split(",").map((s) => s.trim()).filter((s) => s && !isReservedAddress(s));
   if (!t || to.length === 0) {
-    console.info(`[correo] (sin envío real) para=${input.to} asunto="${input.subject}" adjuntos=${input.attachments?.length ?? 0}`);
+    log.info("mail.skipped", { reason: t ? "reserved_address" : "smtp_not_configured", to: input.to, subject: input.subject, attachments: input.attachments?.length ?? 0 });
     return { sent: false };
   }
   await t.sendMail({ from: process.env.SMTP_FROM ?? "SCA <no-responder@example.com>", ...input, to: to.join(", ") });

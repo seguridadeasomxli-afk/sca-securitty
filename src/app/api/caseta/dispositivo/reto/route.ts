@@ -5,6 +5,7 @@ import { isSameOrigin } from "@/lib/csrf";
 import { rateLimit } from "@/lib/rate-limit";
 import { readBodyLimited } from "@/lib/security/limits";
 import { clientIpFromHeaders } from "@/lib/request-meta";
+import { denied } from "@/lib/security/anomalies";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ const body = z.object({ deviceId: z.string().min(1).max(40) });
  * Público (antes del login): no revela si el dispositivo existe y está limitado por IP.
  */
 export async function POST(req: NextRequest) {
-  if (!isSameOrigin(req)) return NextResponse.json({ error: "Origen no permitido." }, { status: 403 });
+  if (!isSameOrigin(req)) return denied(403, { error: "Origen no permitido." });
   const rl = await rateLimit(`device-challenge:${clientIpFromHeaders(req.headers) ?? "?"}`, 30, 60);
   if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } });
   const raw = await readBodyLimited(req, 4096);

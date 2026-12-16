@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ForbiddenError, getCurrentUser } from "@/lib/auth/session";
 import { cancelVisit, createVisit, visitSchema, VisitError } from "@/lib/visits/service";
 import { fieldErrors } from "@/lib/access/schemas";
+import { currentRequestId, log } from "@/lib/log";
 
 export interface VisitFormState {
   error?: string;
@@ -29,7 +30,7 @@ export async function createVisitAction(prev: VisitFormState, form: FormData): P
     id = (await createVisit(user, parsed.data)).id;
   } catch (e) {
     if (e instanceof VisitError || e instanceof ForbiddenError) return { error: e.message, values, attempt: prev.attempt + 1 };
-    console.error("[visitas]", e);
+    log.error("visits.unexpected", { requestId: await currentRequestId(), err: e });
     return { error: "No se pudo crear la cita.", values, attempt: prev.attempt + 1 };
   }
   revalidatePath("/visitas");
@@ -45,7 +46,7 @@ export async function cancelVisitAction(visitId: string): Promise<{ error?: stri
     return {};
   } catch (e) {
     if (e instanceof VisitError || e instanceof ForbiddenError) return { error: e.message };
-    console.error("[visitas]", e);
+    log.error("visits.unexpected", { requestId: await currentRequestId(), err: e });
     return { error: "No se pudo cancelar la cita." };
   }
 }

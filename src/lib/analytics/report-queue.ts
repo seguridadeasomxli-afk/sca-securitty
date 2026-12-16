@@ -1,6 +1,7 @@
 import "server-only";
 import { Queue, Worker, type ConnectionOptions } from "bullmq";
 import { runScheduledReport } from "./reports";
+import { log } from "@/lib/log";
 
 /**
  * Cola de reportes programados (BullMQ + Redis, D-047). El trabajador vive en el mismo
@@ -37,7 +38,7 @@ function queue(): Queue<ReportJob> | null {
       removeOnFail: { count: 500 },
     },
   });
-  q.on("error", (err) => console.error("[reportes] cola:", err.message));
+  q.on("error", (err) => log.error("reports.queue_error", { err }));
   return (g.__scaReportQueue = q);
 }
 
@@ -54,9 +55,9 @@ export function ensureReportWorker(): void {
     async (job) => runScheduledReport(job.data.reportId, { now: job.data.manualBy ? new Date() : new Date(job.data.runAt), manualBy: job.data.manualBy }),
     { connection: conn, concurrency: 1 },
   );
-  w.on("failed", (job, err) => console.error(`[reportes] ${job?.data.reportId} falló (intento ${job?.attemptsMade}):`, err.message));
-  w.on("completed", (job, res) => console.info(`[reportes] ${job.data.reportId}: ${JSON.stringify(res)}`));
-  w.on("error", (err) => console.error("[reportes] trabajador:", err.message));
+  w.on("failed", (job, err) => log.error("reports.failed", { reportId: job?.data.reportId, attempt: job?.attemptsMade, err }));
+  w.on("completed", (job, res) => log.info("reports.completed", { reportId: job.data.reportId, result: res }));
+  w.on("error", (err) => log.error("reports.worker_error", { err }));
   g.__scaReportWorker = w;
 }
 
@@ -76,11 +77,11 @@ export async function enqueueReport(reportId: string, runAt: Date, manualBy?: st
       ]);
       return "queued";
     } catch (err) {
-      console.warn("[reportes] sin cola, ejecución en línea:", err instanceof Error ? err.message : err);
+      log.warn("reports.inline_fallback", { err });
     }
   }
   await runScheduledReport(reportId, { now: manualBy ? new Date() : runAt, manualBy }).catch((err) => {
-    console.error(`[reportes] ${reportId} falló:`, err instanceof Error ? err.message : err);
+    log.error("reports.failed", { reportId, err });
   });
   return "inline";
 }

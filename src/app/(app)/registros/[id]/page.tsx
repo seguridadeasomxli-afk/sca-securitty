@@ -5,12 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
 import { prisma, withSiteScope } from "@/lib/db";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { evidenceUrl } from "@/lib/storage";
 import { ACCESS_STATUS, ALERT_SEVERITY, ALERT_STATUS, ALERT_TYPE, PERSON_TYPE, ZONE_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
 import { Amendments } from "./amendments";
 import { maskTail } from "@/lib/mask";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ export default async function RegistroPage({ params, searchParams }: { params: P
       exitUser: true,
     },
   }));
-  if (!r || !canAccessSite(user, r.siteId)) notFound();
+  if (!r || !(await siteAllowed(user, r.siteId, "record"))) notFound();
   const flash = await searchParams;
   const [evidences, auths, amendments] = await Promise.all([
     prisma.evidence.findMany({ where: { entityType: "AccessRecord", entityId: r.id, purgedAt: null }, orderBy: { createdAt: "asc" } }),

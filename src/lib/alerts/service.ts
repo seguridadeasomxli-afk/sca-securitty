@@ -2,12 +2,12 @@ import "server-only";
 import type { CurrentUser } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { canAccessSite } from "@/lib/rbac/scope";
 import { AccessError } from "@/lib/access/service";
+import { siteAllowed } from "@/lib/security/anomalies";
 
 async function loadAlert(user: CurrentUser, id: string) {
   const alert = await prisma.alert.findUnique({ where: { id } });
-  if (!alert || !canAccessSite(user, alert.siteId)) throw new AccessError("La alerta no existe o no pertenece a tus sitios.");
+  if (!alert || !(await siteAllowed(user, alert.siteId, "alert-action"))) throw new AccessError("La alerta no existe o no pertenece a tus sitios.");
   return alert;
 }
 
