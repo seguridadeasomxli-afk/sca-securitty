@@ -1,0 +1,16 @@
+SEC-031 — métodos HTTP en el borde (2026-12-16)
+Caddy v2.10.2 (binario oficial, sha512 verificado contra caddy_2.10.2_checksums.txt) con
+deploy/Caddyfile (dominio → http://:8088, app:3000 → localhost:3000), delante de `npm run start`.
+
+Antes (Next directo):  TRACE 500 · TRACK 400 · PROPFIND 200 (se atendía como GET)
+Después (vía Caddy):
+HEAD 200
+POST 200
+TRACE 405
+TRACK 405
+PROPFIND 405
+PUT 405
+DELETE 405
+OPTIONS 405
+PATCH 405
+GET /api/health 200

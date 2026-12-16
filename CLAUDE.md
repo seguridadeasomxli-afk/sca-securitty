@@ -102,7 +102,7 @@ src/components/    ui/ (shadcn-style), app/ y caseta/ (cámara, firma, lector QR
 tests/unit/        Vitest (unitarias)
 tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/salida, vehículos y carga, analítica,
                    sin conexión, privacidad, enmiendas)
-tests/e2e/         Playwright (caseta, carga/monitor, evacuación, sin conexión, analítica, matriz de autorización, ataques)
+tests/e2e/         Playwright (caseta, carga/monitor, evacuación, sin conexión, analítica, matriz de autorización, ataques, WSTG)
 public/            sw.js (service worker), offline.html, icons/ (PWA); manifest en src/app/manifest.ts
 scripts/           iniciar-demo.sh, respaldo*.sh, restaurar.sh, ci-pruebas.sh, verificar-contenedores.sh
 .github/           workflows (seguridad, codeql, zap), dependabot.yml, CODEOWNERS, plantilla de PR
@@ -194,7 +194,8 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   correcto pero de otro sitio (o no dueño) que verifique error **y** BD sin cambios.
 - **Cada corrección** lleva prueba de regresión y prueba de que el ataque falla
   (`tests/security/`); commit `security: SEC-xxx …`; actualizar `security/REPORTE_HALLAZGOS.md`.
-- Producción solo con `docker-compose.prod.yml`: sin puertos de BD/Redis publicados.
+- Producción solo con `docker-compose.prod.yml`: sin puertos de BD/Redis publicados. El borde (Caddy) solo deja
+  pasar GET, HEAD y POST (SEC-031): ruta nueva con otro método → abrirlo en `deploy/Caddyfile`.
 - **Contenedores (D-S25):** imagen nueva o actualizada → fijada por digest. La app es distroless
   (sin shell): nada de `sh -c` ni `exec app <comando>`; usar `docker cp` o el servicio `tools`.
   Servicio nuevo en el compose de producción → `read_only`, `cap_drop: [ALL]`,
@@ -243,9 +244,11 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 
 ## Estado actual / pendientes conocidos
 - Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados);
-  ola 3 terminada (3.1 contenedores, 3.2 respaldos, 3.3 CI de seguridad en GitHub Actions): 259 unitarias
-  (incluye matriz de autorización y cadena de suministro), 48 de integración, 150 de seguridad y 32 recorridos E2E (Playwright, incluye la matriz dinámica rol × ruta × sitio y ataques CSRF/fijación/enumeración).
-  Ola 4 en curso: 4.1 matriz dinámica (D-S28) y 4.2 pruebas de ataque (D-S29, `tests/security/idor.test.ts`, `tests/e2e/ataques.spec.ts`) listas; falta 4.3 paquete documental.
+  ola 3 terminada (3.1 contenedores, 3.2 respaldos, 3.3 CI de seguridad en GitHub Actions);
+  ola 4 terminada (4.1 matriz dinámica D-S28, 4.2 pruebas de ataque D-S29, 4.3 paquete documental y pentest WSTG D-S30):
+  261 unitarias (incluye matriz de autorización y cadena de suministro), 48 de integración, 150 de seguridad
+  y 39 recorridos E2E (Playwright: matriz rol × ruta × sitio, ataques CSRF/fijación/enumeración y pentest WSTG).
+  Paquete documental §18 en `security/docs/` (índice en `security/docs/README.md`).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

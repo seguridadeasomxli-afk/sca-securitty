@@ -592,3 +592,9 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   se consulta al resolver gafetes y anfitriones fuera de `withSiteScope`. Compensación: el
   filtro por sitio del motor de catálogos (`baseWhere`/`assertSiteAllowed`), la matriz dinámica
   (D-S28) y las pruebas IDOR (D-S29). Revisar si se agrega una política que admita `NULL`.
+- **Pentest interno como prueba, no como informe suelto:** `tests/e2e/wstg.spec.ts` corre con la
+  suite E2E en CI contra el build de producción; `WSTG_EVIDENCIA=1` deja el resultado en
+  `security/EVIDENCIAS/ola4/pentest-wstg.json`. Hallazgo: SEC-031 (métodos HTTP), corregido en
+  Caddy en lugar de en la app porque Next falla al construir la petición `TRACE` antes de llegar a
+  `src/proxy.ts`; la prueba unitaria evita que una ruta nueva con otro método quede bloqueada sin
+  que nadie lo note. TLS del dominio real queda para el pentest externo (no hay dominio local).

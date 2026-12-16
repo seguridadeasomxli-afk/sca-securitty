@@ -94,3 +94,19 @@ describe("proceso", () => {
     for (const p of ["/security/", "/.github/", "/src/lib/security/", "/prisma/sql/"]) expect(co).toContain(p);
   });
 });
+
+describe("SEC-031: métodos HTTP permitidos en el borde", () => {
+  it("Caddy responde 405 a todo método que no sea GET, HEAD o POST", () => {
+    const caddy = read("deploy/Caddyfile");
+    expect(caddy).toMatch(/@metodo_no_permitido not method GET HEAD POST/);
+    expect(caddy).toMatch(/respond @metodo_no_permitido "[^"]*" 405/);
+  });
+
+  it("ninguna ruta de la app exporta un método que el borde bloquearía", () => {
+    const walk = (d: string): string[] => // relativo a ROOT
+      readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    const routes = walk("src/app").filter((f) => f.endsWith("/route.ts"));
+    const offenders = routes.filter((f) => /export\s+(async\s+)?(function|const)\s+(PUT|PATCH|DELETE|OPTIONS)\b/.test(read(f)));
+    expect(offenders, "agrega el método al matcher de deploy/Caddyfile").toEqual([]);
+  });
+});

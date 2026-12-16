@@ -10,6 +10,12 @@
 	request_body {
 		max_size 12MB
 	}
+	# SEC-031: la app solo usa GET, HEAD y POST (páginas, SSE, Server Actions, APIs). TRACE daba 500
+	# y métodos como PROPFIND se atendían como GET: cualquier otro método → 405 en el borde.
+	@metodo_no_permitido not method GET HEAD POST
+	respond @metodo_no_permitido "Método no permitido" 405 {
+		close
+	}
 	reverse_proxy app:3000 {
 		# No almacenar en búfer el monitor en vivo (SSE)
 		flush_interval -1
