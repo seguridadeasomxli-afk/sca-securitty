@@ -1,4 +1,5 @@
 "use server";
+import { resolveEmployeeCode } from "@/lib/access/badges";
 import { prisma } from "@/lib/db";
 import { matchRestricted } from "@/lib/access/rules";
 import { resolveCheckpoint, restrictedRows } from "@/lib/access/service";
@@ -53,10 +54,10 @@ export async function searchInsideAction(checkpointId: string, q: string) {
 export async function resolveEmployeeAction(code: string): Promise<{ label: string } | { error: string }> {
   await requireWithQuota("vehicle.entry.create", "search");
   const c = code.trim().slice(0, 80);
-  const emp = await prisma.employee.findFirst({
-    where: { deletedAt: null, OR: [{ badgeCode: { equals: c, mode: "insensitive" } }, { employeeNumber: { equals: c, mode: "insensitive" } }] },
-  });
-  if (!emp) return { error: `No se encontró al empleado «${c}».` };
+  const r = await resolveEmployeeCode(c, null);
+  if (r && "error" in r) return { error: r.error };
+  const emp = r ? await prisma.employee.findUnique({ where: { id: r.employeeId } }) : null;
+  if (!emp) return { error: `No se encontró al empleado «${c.startsWith("SCA-") ? "gafete escaneado" : c}».` };
   if (emp.status !== "ACTIVE") return { error: `${emp.fullName} está dado de baja.` };
   return { label: `${emp.fullName} (${emp.employeeNumber})` };
 }

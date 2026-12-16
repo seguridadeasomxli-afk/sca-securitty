@@ -415,3 +415,25 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   que `SMTP_HOST`) y política en `/divulgacion`.
 - **OIDC / Entra ID:** se documenta la integración (`security/OIDC_ENTRA_ID.md`) pero no se
   activa: depende del inquilino del cliente.
+
+## D-S24 — QR de cita y gafete firmados, verificados en línea (SEC-023, SEC-024)
+- **QR de cita:** `SCA-VISITA:<token>.<firma>`; la firma es HMAC-SHA256 truncado a 128 bits
+  con llave propia (`visit-qr/v1`) sobre token, sitio y fin de la cita. Quien lea la BD o un
+  respaldo obtiene el token pero no puede fabricar el QR; cambiar el sitio o alargar el horario
+  invalida la firma. La validez real (estado, ventana de 2 h antes hasta el fin, un solo uso,
+  sitio) se sigue verificando en línea. Las citas creadas antes de este cambio
+  (`qrSigned=false`) aceptan su QR original para no invalidar correos ya enviados.
+- **Gafete de empleado:** `SCA-GAFETE:<id>.<versión>.<firma>` (`badge-qr/v1`). En caseta se
+  exige firma válida, empleado vigente y **versión actual**: reemitir (Catálogos → Empleados →
+  Gafete firmado, con reautenticación y auditoría `BADGE_REISSUE`) anula de inmediato un gafete
+  perdido o no devuelto. Ver o imprimir el QR también se audita (`BADGE_PRINT`).
+- **Límite asumido:** un QR estático vigente se puede fotocopiar; la firma no lo evita. Por eso
+  la caseta muestra nombre y número para cotejo visual, el gafete se reemite ante pérdida, y
+  un código falso o revocado se retiene. Un gafete con chip o QR dinámico queda fuera de alcance.
+- **Transición:** el código impreso heredado (sin firma) se acepta hasta
+  `SCA_BADGE_REQUIRE_SIGNED=true` (en producción `config-check` avisa mientras no esté activo).
+  El número de empleado tecleado sigue valiendo: es identificación manual por el oficial.
+- **Detección:** cada QR de cita con firma inválida, gafete falsificado o revocado se registra;
+  3 en 10 min en un sitio → alerta `FORGED_CODE`.
+- **SEC-024:** ya corregido en la ola 1; una prueba recorre el código y falla si algún
+  `createCipheriv/createDecipheriv` GCM no fija `authTagLength: 16`.

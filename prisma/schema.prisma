@@ -619,7 +619,10 @@ model Employee {
   department     String?
   siteId         String
   site           Site           @relation(fields: [siteId], references: [id])
-  badgeCode      String         @unique // QR del gafete permanente
+  badgeCode      String         @unique // QR del gafete permanente (heredado, sin firma)
+  /// Versión del gafete firmado (SEC-023); reemitir la sube y anula el anterior
+  badgeVersion   Int            @default(1)
+  badgeIssuedAt  DateTime?      @db.Timestamptz(3)
   accessLevelId  String?
   accessLevel    AccessLevel?   @relation(fields: [accessLevelId], references: [id])
   email          String?
@@ -872,6 +875,8 @@ model Visit {
   scheduledStart     DateTime     @db.Timestamptz(3)
   scheduledEnd       DateTime     @db.Timestamptz(3)
   qrToken            String       @unique
+  /// QR firmado (SEC-023); las citas anteriores aceptan el QR sin firma
+  qrSigned           Boolean      @default(true)
   status             VisitStatus  @default(SCHEDULED)
   notes              String?
   createdAt          DateTime     @default(now()) @db.Timestamptz(3)
@@ -1487,6 +1492,7 @@ enum SecurityAlertType {
   CONFIG
   MALWARE
   TRAFFIC_SPIKE
+  FORGED_CODE
 }
 
 /// Alerta de seguridad de la plataforma (no ligada a un sitio). Se avisa por correo a

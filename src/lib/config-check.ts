@@ -65,6 +65,8 @@ export function checkConfig(env: Record<string, string | undefined>): ConfigIssu
   if (deployment && !env.SCA_SECURITY_CONTACT?.trim()) issues.push({ level: "warning", key: "SCA_SECURITY_CONTACT", message: "Define el correo o URL para reportes de seguridad (/.well-known/security.txt)." });
   // SEC-011: sin SMTP la recuperación de contraseña no puede enviar el enlace
   if (deployment && !env.SMTP_HOST?.trim()) issues.push({ level: "warning", key: "SMTP_HOST", message: "Sin SMTP no llegan los enlaces de recuperación de contraseña ni los avisos de seguridad." });
+  // SEC-023: gafetes heredados sin firma siguen valiendo hasta activar la exigencia
+  if (deployment && env.SCA_BADGE_REQUIRE_SIGNED !== "true") issues.push({ level: "warning", key: "SCA_BADGE_REQUIRE_SIGNED", message: "Los gafetes impresos sin firma aún se aceptan; al terminar de reimprimirlos activa SCA_BADGE_REQUIRE_SIGNED=true." });
   if (auth && enc && auth === enc) issues.push({ level: sev(prod), key: "ENCRYPTION_KEY", message: "No debe ser igual a AUTH_SECRET." });
 
   const app = dbPassword(env.DATABASE_URL);

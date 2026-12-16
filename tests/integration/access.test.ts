@@ -11,6 +11,7 @@ import {
   resolveCheckpoint,
 } from "@/lib/access/service";
 import { resolveScan } from "@/lib/access/queries";
+import { signedVisitQr } from "@/lib/security/signed-codes";
 import type { ExternalEntryInput } from "@/lib/access/schemas";
 import { PNG, demoTotp, loadUser } from "./helpers";
 
@@ -170,13 +171,14 @@ describe("caseta: visitantes", () => {
     const visit = await prisma.visit.findFirstOrThrow({
       where: { siteId, status: "SCHEDULED", scheduledStart: { lte: new Date(Date.now() + 2 * 3600_000) }, scheduledEnd: { gte: new Date() } },
     });
-    const scan = await resolveScan(siteId, `SCA-VISITA:${visit.qrToken}`);
+    expect((await resolveScan(siteId, `SCA-VISITA:${visit.qrToken}`)).kind).toBe("none"); // sin firma (SEC-023)
+    const scan = await resolveScan(siteId, signedVisitQr(visit));
     expect(scan.kind).toBe("visit");
     const r = await registerExternalEntry(guard, await external({ visitId: visit.id, fullName: visit.visitorName, hostEmployeeId: visit.hostEmployeeId }));
     expect(r.status).toBe("ok");
     const v = await prisma.visit.findUniqueOrThrow({ where: { id: visit.id } });
     expect(v.status).toBe("ARRIVED");
-    const reuse = await resolveScan(siteId, `SCA-VISITA:${visit.qrToken}`);
+    const reuse = await resolveScan(siteId, signedVisitQr(visit));
     expect(reuse.kind).toBe("none");
   });
 });

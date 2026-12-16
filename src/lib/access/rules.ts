@@ -163,9 +163,10 @@ export function stayLevel(minutes: number, rule: Pick<OverstayRuleLike, "warnMin
 }
 
 /** Gafete o QR de visita: identifica qué escaneó el guardia. */
-export function classifyScan(raw: string): { kind: "visit"; token: string } | { kind: "code"; value: string } {
+export function classifyScan(raw: string): { kind: "visit"; token: string; sig: string | null } | { kind: "code"; value: string } {
   const v = raw.trim();
-  const m = /^(?:SCA-VISITA:|.*\/v\/)([A-Za-z0-9_-]{16,})$/.exec(v);
-  if (m) return { kind: "visit", token: m[1]! };
+  // `SCA-VISITA:<token>[.<firma>]` (firma desde SEC-023; sin firma solo citas anteriores)
+  const m = /^(?:SCA-VISITA:|.*\/v\/)([A-Za-z0-9_-]{16,64})(?:\.([A-Za-z0-9_-]{22}))?$/.exec(v);
+  if (m) return { kind: "visit", token: m[1]!, sig: m[2] ?? null };
   return { kind: "code", value: v };
 }

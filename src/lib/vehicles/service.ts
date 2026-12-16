@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveEmployeeCode } from "@/lib/access/badges";
 import type { Employee, Prisma } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
@@ -51,11 +52,12 @@ async function openByPlate(plate: string) {
   return null;
 }
 
-async function findEmployeeByCode(code: string) {
-  const c = code.trim();
-  return prisma.employee.findFirst({
-    where: { deletedAt: null, OR: [{ badgeCode: { equals: c, mode: "insensitive" } }, { employeeNumber: { equals: c, mode: "insensitive" } }] },
-  });
+/** Empleado por gafete (firmado o heredado) o número; gafete inválido → error (SEC-023). */
+async function findEmployeeByCode(code: string, siteId: string) {
+  const r = await resolveEmployeeCode(code, siteId);
+  if (!r) return null;
+  if ("error" in r) throw new AccessError(r.error);
+  return prisma.employee.findUnique({ where: { id: r.employeeId } });
 }
 
 // --- Conductor y ocupantes -------------------------------------------------------------
@@ -81,7 +83,7 @@ async function resolveOccupant(pick: PersonPick, cp: Checkpoint): Promise<Resolv
     }
     return { name: r.fullNameSnapshot, recordId: r.id };
   }
-  const emp = await findEmployeeByCode(pick.value);
+  const emp = await findEmployeeByCode(pick.value, cp.siteId);
   if (!emp) throw new AccessError(`No se encontró al empleado «${pick.value}».`);
   if (emp.status !== "ACTIVE") throw new AccessError(`${emp.fullName} está dado de baja; no puede ingresar.`);
   const open = await prisma.accessRecord.findFirst({
@@ -384,7 +386,7 @@ export async function registerUtilityDeparture(user: CurrentUser, input: Utility
     where: { id: input.vehicleId, deletedAt: null, active: true, category: { in: ["COMPANY_UTILITY", "COMPANY_PICKUP"] } },
   });
   if (!vehicle) throw new AccessError("El utilitario no existe o no está activo.");
-  const responsible = await findEmployeeByCode(input.responsibleCode);
+  const responsible = await findEmployeeByCode(input.responsibleCode, cp.siteId);
   if (!responsible || responsible.status !== "ACTIVE") throw new AccessError("No se encontró un empleado activo con ese gafete o número.");
 
   const openTrip = await prisma.utilityTrip.findFirst({ where: { vehicleId: vehicle.id, status: "OPEN", deletedAt: null } });

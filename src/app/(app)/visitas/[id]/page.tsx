@@ -24,7 +24,7 @@ export default async function VisitaPage({ params, searchParams }: { params: Pro
   });
   if (!v) notFound();
   const tz = v.site.timezone;
-  const qr = v.status === "SCHEDULED" ? await visitQrDataUrl(v.qrToken) : null;
+  const qr = v.status === "SCHEDULED" ? await visitQrDataUrl(v) : null;
   const rec = v.accessRecords[0];
   return (
     <>

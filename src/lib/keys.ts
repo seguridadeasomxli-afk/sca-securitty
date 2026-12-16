@@ -21,7 +21,9 @@ export type KeyPurpose =
   | "offline-queue/v1"
   | "recovery-code/v1"
   | "password-reset/v1"
-  | "known-device/v1";
+  | "known-device/v1"
+  | "visit-qr/v1"
+  | "badge-qr/v1";
 
 const ROOT: Record<KeyPurpose, "AUTH_SECRET" | "ENCRYPTION_KEY"> = {
   "evidence-url/v1": "AUTH_SECRET",
@@ -34,6 +36,8 @@ const ROOT: Record<KeyPurpose, "AUTH_SECRET" | "ENCRYPTION_KEY"> = {
   "recovery-code/v1": "ENCRYPTION_KEY",
   "password-reset/v1": "AUTH_SECRET",
   "known-device/v1": "AUTH_SECRET",
+  "visit-qr/v1": "ENCRYPTION_KEY",
+  "badge-qr/v1": "ENCRYPTION_KEY",
 };
 
 const cache = new Map<KeyPurpose, Buffer>();

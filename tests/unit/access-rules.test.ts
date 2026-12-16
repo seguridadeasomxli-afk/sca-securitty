@@ -127,10 +127,12 @@ describe("permanencia", () => {
 
 describe("escaneo", () => {
   it("reconoce QR de cita", () => {
-    expect(classifyScan("SCA-VISITA:0123456789abcdef0123456789abcdef")).toEqual({ kind: "visit", token: "0123456789abcdef0123456789abcdef" });
-    expect(classifyScan("https://sca.example.mx/v/0123456789abcdef0123")).toEqual({ kind: "visit", token: "0123456789abcdef0123" });
+    expect(classifyScan("SCA-VISITA:0123456789abcdef0123456789abcdef")).toEqual({ kind: "visit", token: "0123456789abcdef0123456789abcdef", sig: null });
+    expect(classifyScan("https://sca.example.mx/v/0123456789abcdef0123")).toEqual({ kind: "visit", token: "0123456789abcdef0123", sig: null });
   });
   it("cualquier otro valor es un código", () => {
+    expect(classifyScan("SCA-VISITA:0123456789abcdef0123456789abcdef.AAAAAAAAAAAAAAAAAAAAAA")).toEqual({ kind: "visit", token: "0123456789abcdef0123456789abcdef", sig: "AAAAAAAAAAAAAAAAAAAAAA" });
+    expect(classifyScan("SCA-GAFETE:emp_1.2.AAAAAAAAAAAAAAAAAAAAAA").kind).toBe("code");
     expect(classifyScan(" EMP-1001-ABC123 ")).toEqual({ kind: "code", value: "EMP-1001-ABC123" });
   });
 });

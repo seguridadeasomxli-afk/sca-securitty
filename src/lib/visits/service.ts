@@ -9,6 +9,7 @@ import type { CurrentUser } from "@/lib/auth/session";
 import { formatSiteDateTime, formatSiteTime, localToUtc } from "@/lib/time";
 import { sendMailInBackground } from "@/lib/mail";
 import { siteAllowed } from "@/lib/security/anomalies";
+import { signedVisitQr, type VisitSigFields } from "@/lib/security/signed-codes";
 
 export class VisitError extends Error {}
 
@@ -31,11 +32,13 @@ export const visitSchema = z
   .refine((v) => v.end > v.start, { path: ["end"], message: "La hora de fin debe ser posterior al inicio." });
 export type VisitInput = z.infer<typeof visitSchema>;
 
-/** Contenido del QR que el visitante presenta en caseta. */
-export const visitQrPayload = (token: string) => `SCA-VISITA:${token}`;
+type QrVisit = VisitSigFields & { qrSigned: boolean };
 
-export async function visitQrDataUrl(token: string): Promise<string> {
-  return QRCode.toDataURL(visitQrPayload(token), { margin: 1, width: 320, errorCorrectionLevel: "M" });
+/** Contenido del QR que el visitante presenta en caseta: firmado (SEC-023) salvo citas anteriores. */
+export const visitQrPayload = (v: QrVisit) => (v.qrSigned ? signedVisitQr(v) : `SCA-VISITA:${v.qrToken}`);
+
+export async function visitQrDataUrl(v: QrVisit): Promise<string> {
+  return QRCode.toDataURL(visitQrPayload(v), { margin: 1, width: 320, errorCorrectionLevel: "M" });
 }
 
 async function myEmployeeId(userId: string): Promise<string | null> {
@@ -89,6 +92,7 @@ export async function createVisit(user: CurrentUser, input: VisitInput) {
         scheduledStart,
         scheduledEnd,
         qrToken: token,
+        qrSigned: true,
         notes: input.notes?.trim() || null,
       },
     });
@@ -100,7 +104,7 @@ export async function createVisit(user: CurrentUser, input: VisitInput) {
   });
 
   if (visit.visitorEmail) {
-    const qr = await QRCode.toBuffer(visitQrPayload(token), { margin: 1, width: 320 });
+    const qr = await QRCode.toBuffer(visitQrPayload(visit), { margin: 1, width: 320, errorCorrectionLevel: "M" });
     const when = `${formatSiteDateTime(scheduledStart, site.timezone)}–${formatSiteTime(scheduledEnd, site.timezone)}`;
     sendMailInBackground({
       to: visit.visitorEmail,

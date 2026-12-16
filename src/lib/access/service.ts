@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveEmployeeCode } from "./badges";
 import { notifyLive } from "@/lib/realtime/notify";
 import { Prisma, type AlertSeverity, type AlertType, type PersonType } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
@@ -281,14 +282,9 @@ export async function registerEmployeeEntry(user: CurrentUser, input: EmployeeEn
   if (prev) return prev;
   const { at, synced } = eventTime(opts);
   const cp = await resolveCheckpoint(user, input.checkpointId);
-  const code = input.code.trim();
-  const emp = await prisma.employee.findFirst({
-    where: {
-      deletedAt: null,
-      OR: [{ badgeCode: { equals: code, mode: "insensitive" } }, { employeeNumber: { equals: code, mode: "insensitive" } }],
-    },
-    include: { site: true, accessLevel: true },
-  });
+  const found = await resolveEmployeeCode(input.code, cp.siteId);
+  if (found && "error" in found) throw new AccessError(found.error);
+  const emp = found ? await prisma.employee.findUnique({ where: { id: found.employeeId }, include: { site: true, accessLevel: true } }) : null;
   if (!emp) throw new AccessError("No se encontró un empleado con ese gafete o número.");
 
   if (emp.status === "TERMINATED") {
@@ -707,12 +703,9 @@ export async function registerEmployeeExit(user: CurrentUser, checkpointId: stri
     const done = await prisma.accessRecord.findUnique({ where: { exitClientId: opts.clientId } });
     if (done) return { recordId: done.id, message: `La salida de ${done.fullNameSnapshot} ya estaba registrada.`, warnings: [] };
   }
-  const emp = await prisma.employee.findFirst({
-    where: {
-      deletedAt: null,
-      OR: [{ badgeCode: { equals: code.trim(), mode: "insensitive" } }, { employeeNumber: { equals: code.trim(), mode: "insensitive" } }],
-    },
-  });
+  const found = await resolveEmployeeCode(code, cp.siteId);
+  if (found && "error" in found) throw new AccessError(found.error);
+  const emp = found ? await prisma.employee.findUnique({ where: { id: found.employeeId } }) : null;
   if (!emp) throw new AccessError("No se encontró un empleado con ese gafete o número.");
   const open = await prisma.accessRecord.findFirst({
     where: { employeeId: emp.id, siteId: cp.siteId, status: "OPEN", deletedAt: null },

@@ -221,3 +221,12 @@ periódicamente y **pruebe una restauración** al menos cada trimestre. Ver READ
   Auditoría como «inicio desde equipo nuevo».
 - Reportes de vulnerabilidades: el contacto publicado en `/.well-known/security.txt` se define
   con `SCA_SECURITY_CONTACT`; la política está en `/divulgacion`.
+
+## 14. Gafetes y QR firmados (D-S24)
+- Catálogos → Empleados → (empleado) → **Gafete firmado** muestra el QR para imprimir. Pide
+  confirmar tu identidad y queda en Auditoría.
+- **Reemitir gafete** anula el anterior al instante: úsalo si se pierde, o si un empleado se
+  va sin devolverlo. En caseta, el gafete anterior se rechaza y genera alerta de seguridad.
+- Los gafetes impresos antes de este cambio siguen sirviendo hasta que actives
+  `SCA_BADGE_REQUIRE_SIGNED=true`; planea la reimpresión y actívalo después.
+- Los QR de cita ahora van firmados; las citas creadas antes siguen funcionando con su QR.

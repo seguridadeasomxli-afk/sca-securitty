@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { IdCard, Trash2 } from "lucide-react";
 import { CatalogForm } from "@/components/app/catalog-form";
 import { PageHeader } from "@/components/app/page-header";
 import { RecordHistory } from "@/components/app/record-history";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePagePermission } from "@/lib/auth/session";
 import { getCatalog } from "@/lib/catalogs/definitions";
@@ -29,13 +30,21 @@ export default async function EditCatalogRecordPage({ params }: { params: Promis
         title={`${canManage ? "Editar" : "Detalle de"} ${def.singular}`}
         description={def.title}
         actions={
-          canManage &&
-          !alreadyInactive && (
-            <form action={deleteCatalogAction.bind(null, catalog, id)}>
-              <Button variant="destructive" type="submit">
-                <Trash2 /> {def.deleteMode === "active" ? "Desactivar" : "Dar de baja"}
-              </Button>
-            </form>
+          canManage && (
+            <div className="flex gap-2">
+              {def.key === "empleados" && (
+                <Link href={`/gafetes/${encodeURIComponent(id)}`} className={buttonVariants({ variant: "outline" })}>
+                  <IdCard /> Gafete firmado
+                </Link>
+              )}
+              {!alreadyInactive && (
+                <form action={deleteCatalogAction.bind(null, catalog, id)}>
+                  <Button variant="destructive" type="submit">
+                    <Trash2 /> {def.deleteMode === "active" ? "Desactivar" : "Dar de baja"}
+                  </Button>
+                </form>
+              )}
+            </div>
           )
         }
       />

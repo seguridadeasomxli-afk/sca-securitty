@@ -148,3 +148,7 @@ Cuando el indicador muestra 🔴 **Sin conexión** puede seguir registrando:
   **enmienda** desde *Registros de acceso*.
 - Si la tableta falla, anote en papel (nombre, identificación, hora, gafete) y capture en
   cuanto se restablezca; avise al supervisor.
+- Al escanear un gafete, **compare el nombre y número en pantalla con la persona**. Si
+  aparece «Gafete no válido» o «Este gafete fue reemplazado», no permita el acceso con ese
+  gafete: reténgalo, identifique a la persona con su número de empleado o identificación y
+  avise al supervisor (seguridad recibe una alerta).

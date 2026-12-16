@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveEmployeeCode, visitSignatureOk } from "./badges";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { latestEvidenceUrls } from "@/lib/storage";
@@ -196,9 +197,11 @@ export interface VisitPrefill {
 }
 
 /** Cita pre-registrada por token de QR. Ventana: 2 h antes del inicio hasta el fin. */
-export async function findVisitByToken(siteId: string, token: string): Promise<VisitPrefill | { error: string }> {
+export async function findVisitByToken(siteId: string, token: string, sig: string | null | "trusted" = "trusted"): Promise<VisitPrefill | { error: string }> {
   const v = await prisma.visit.findUnique({ where: { qrToken: token }, include: { hostEmployee: true, company: true, person: true } });
   if (!v) return { error: "El código QR no corresponde a ninguna cita." };
+  // SEC-023: un QR escaneado debe traer firma válida (salvo citas anteriores); "trusted" = búsqueda interna
+  if (sig !== "trusted" && !(await visitSignatureOk(v, sig, siteId))) return { error: "Código QR de cita no válido." };
   if (v.siteId !== siteId) return { error: "La cita es para otro sitio." };
   if (v.status === "CANCELLED") return { error: "La cita fue cancelada." };
   if (v.status !== "SCHEDULED") return { error: "La cita ya fue utilizada." };
@@ -237,17 +240,14 @@ export async function resolveScan(siteId: string, raw: string): Promise<ScanResu
 
   const visitToken = scan.kind === "visit" ? scan.token : /^[a-f0-9]{32}$/i.test(value) ? value.toLowerCase() : null;
   if (visitToken) {
-    const v = await findVisitByToken(siteId, visitToken);
+    const v = await findVisitByToken(siteId, visitToken, scan.kind === "visit" ? scan.sig : null);
     if ("error" in v) return { kind: "none", message: v.error };
     return { kind: "visit", visit: v };
   }
 
-  const emp = await prisma.employee.findFirst({
-    where: {
-      deletedAt: null,
-      OR: [{ badgeCode: { equals: value, mode: "insensitive" } }, { employeeNumber: { equals: value, mode: "insensitive" } }],
-    },
-  });
+  const found = await resolveEmployeeCode(value, siteId);
+  if (found && "error" in found) return { kind: "none", message: found.error };
+  const emp = found ? await prisma.employee.findUnique({ where: { id: found.employeeId } }) : null;
   if (emp) {
     const open = await prisma.accessRecord.findFirst({
       where: { employeeId: emp.id, siteId, status: { in: ["OPEN", "EXIT_BLOCKED"] }, deletedAt: null },
