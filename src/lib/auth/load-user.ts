@@ -23,6 +23,8 @@ export interface CurrentUser {
   sid?: string;
   /** Tableta registrada de la sesión actual (SEC-005), si la hay. */
   deviceId?: string | null;
+  /** Última confirmación de identidad de la sesión (SEC-021). */
+  reauthAt?: Date | null;
 }
 
 /** Usuario activo por id con permisos y alcance vigentes (también para tareas en segundo plano). */

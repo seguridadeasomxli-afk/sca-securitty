@@ -3,11 +3,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { writeAudit } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth/session";
+import { requireRecentAuth } from "@/lib/auth/reauth";
 import { prisma } from "@/lib/db";
 import { getSettings, SETTINGS, type SettingKey } from "@/lib/settings";
 
 export async function saveSettingsAction(formData: FormData) {
   const actor = await requirePermission("settings.manage");
+  await requireRecentAuth(actor);
   const current = await getSettings();
   const errors: string[] = [];
   const updates: [SettingKey, unknown][] = [];

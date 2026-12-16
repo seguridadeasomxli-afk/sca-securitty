@@ -16,6 +16,7 @@ import {
 import { mfaRequiredForRole } from "./mfa-policy";
 import { verifyPassword } from "./password";
 import { MFA_ENROLL_PATH, requireSessionUser } from "./session";
+import { requireRecentAuth } from "./reauth";
 import { generateTotpSecret, totpStep } from "./totp";
 
 /**
@@ -30,9 +31,18 @@ function back(formData: FormData): string {
   return RETURN_PATHS.has(p) ? p : "/perfil";
 }
 
+/**
+ * Agregar un factor cuando ya hay uno inscrito exige identidad reciente (SEC-021): con una
+ * sesión robada no se puede sumar un autenticador propio. La primera inscripción no.
+ */
+async function stepUpIfEnrolled(user: Awaited<ReturnType<typeof requireSessionUser>>): Promise<void> {
+  if (hasStrongFactor(await mfaStatus(user.id))) await requireRecentAuth(user, "/perfil");
+}
+
 /** TOTP paso 1: genera un secreto pendiente (aún no activo). */
 export async function startTotpSetupAction(formData: FormData) {
   const user = await requireSessionUser();
+  await stepUpIfEnrolled(user);
   const record = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
   if (!record.totpEnabled) {
     await prisma.user.update({ where: { id: user.id }, data: { totpSecret: encrypt(generateTotpSecret()), totpLastStep: null } });
@@ -74,6 +84,7 @@ export async function disableTotpAction(formData: FormData) {
 
 export async function beginPasskeyRegistrationAction() {
   const user = await requireSessionUser();
+  await stepUpIfEnrolled(user);
   return webauthnRegistrationOptions(user);
 }
 

@@ -2,10 +2,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ForbiddenError, requirePermission } from "@/lib/auth/session";
+import { requireRecentAuth } from "@/lib/auth/reauth";
 import { getCatalog } from "@/lib/catalogs/definitions";
 import { formDataToObject } from "@/lib/catalogs/schema";
 import { deactivateCatalogRecord, saveCatalogRecord } from "@/lib/catalogs/service";
 import type { FormValues } from "@/lib/catalogs/present";
+
+/** Altas/bajas en la lista restringida exigen identidad reciente (SEC-021). */
+const RESTRICTED_LIST = "lista-restringida";
 
 export interface CatalogFormState {
   message?: string;
@@ -32,6 +36,7 @@ export async function saveCatalogAction(
   let result;
   try {
     const user = await requirePermission(def.managePermission);
+    if (def.key === RESTRICTED_LIST) await requireRecentAuth(user);
     result = await saveCatalogRecord(def, user, id, raw);
   } catch (e) {
     if (e instanceof ForbiddenError) return { message: e.message, values, attempt: prev.attempt + 1 };
@@ -46,6 +51,7 @@ export async function deleteCatalogAction(catalogKey: string, id: string): Promi
   const def = getCatalog(catalogKey);
   if (!def) redirect("/catalogos");
   const user = await requirePermission(def.managePermission);
+  if (def.key === RESTRICTED_LIST) await requireRecentAuth(user);
   const result = await deactivateCatalogRecord(def, user, id);
   revalidatePath(`/catalogos/${catalogKey}`);
   redirect(`/catalogos/${catalogKey}?${result.ok ? "baja=1" : `error=${encodeURIComponent(result.message)}`}`);

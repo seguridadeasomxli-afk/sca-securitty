@@ -8,6 +8,7 @@ import { canAccessSite } from "@/lib/rbac/scope";
 import { raiseSecurityAlert } from "@/lib/security/alerts";
 import { publicJwkSchema } from "./devices";
 import { ForbiddenError } from "./errors";
+import { requireRecentAuth } from "./reauth";
 import { getCurrentUser, requirePermission, requireSessionUser } from "./session";
 import { revokeDeviceSessions } from "./sessions";
 
@@ -63,6 +64,7 @@ export async function enrollDeviceAction(input: unknown): Promise<DeviceActionRe
 export async function revokeDeviceAction(formData: FormData): Promise<DeviceActionResult> {
   return guarded(async () => {
     const user = await requirePermission("devices.manage");
+    await requireRecentAuth(user);
     const id = String(formData.get("id") ?? "");
     const reason = String(formData.get("reason") ?? "").trim().slice(0, 200) || "Sin motivo";
     const d = await prisma.device.findFirst({ where: { id, enrolledAt: { not: null } }, include: { checkpoint: { select: { siteId: true, name: true } } } });

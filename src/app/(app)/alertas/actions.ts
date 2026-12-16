@@ -1,6 +1,7 @@
 "use server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth/session";
+import { requireRecentAuth } from "@/lib/auth/reauth";
 import { acknowledgeAlert, releaseCargoRemotely, resolveAlert } from "@/lib/alerts/service";
 import { failure, type ActionResult } from "../caseta/action-utils";
 
@@ -33,6 +34,7 @@ const releaseSchema = z.object({ alertId: id, justification: z.string().trim().m
 export async function releaseCargoAction(input: unknown): Promise<ActionResult<{ message: string }>> {
   try {
     const user = await requirePermission("seal.release");
+    await requireRecentAuth(user);
     const p = releaseSchema.safeParse(input);
     if (!p.success) return { ok: false, error: p.error.issues[0]!.message };
     return { ok: true, ...(await releaseCargoRemotely(user, p.data.alertId, p.data.justification)) };

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ForbiddenError, requirePermission } from "@/lib/auth/session";
+import { requireRecentAuth } from "@/lib/auth/reauth";
 import { adminUserAction, saveUser } from "@/lib/users/service";
 
 export interface UserFormState {
@@ -35,6 +36,7 @@ export async function saveUserAction(id: string | null, prev: UserFormState, for
   };
   try {
     const actor = await requirePermission("users.manage");
+    await requireRecentAuth(actor); // redirect(): el catch lo relanza
     const result = await saveUser(actor, id, raw);
     if (!result.ok) return { message: result.message, errors: result.errors, values, attempt: prev.attempt + 1 };
   } catch (e) {
@@ -47,6 +49,7 @@ export async function saveUserAction(id: string | null, prev: UserFormState, for
 
 export async function userOpAction(id: string, op: "unlock" | "reset2fa" | "deactivate" | "signout" | "resetpin") {
   const actor = await requirePermission("users.manage");
+  await requireRecentAuth(actor);
   try {
     await adminUserAction(actor, id, op);
   } catch (e) {

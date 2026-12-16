@@ -3,12 +3,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { writeAudit } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth/session";
+import { requireRecentAuth } from "@/lib/auth/reauth";
 import { prisma } from "@/lib/db";
 import { isPermissionKey } from "@/lib/rbac/permissions";
 
 /** Guarda la matriz completa de permisos. El superadministrador conserva siempre todos los permisos. */
 export async function saveRoleMatrixAction(formData: FormData) {
   const actor = await requirePermission("roles.manage");
+  await requireRecentAuth(actor);
   const [roles, permissions] = await Promise.all([
     prisma.role.findMany({ include: { permissions: { include: { permission: true } } } }),
     prisma.permission.findMany(),

@@ -23,7 +23,7 @@ export const getSessionUser = cache(async (): Promise<CurrentUser | null> => {
   const s = await checkSession(session.user.sid, session.user.id);
   if (!s) return null;
   const user = await loadUser(session.user.id, session.user.idleMinutes);
-  return user ? { ...user, sid: s.id, deviceId: s.deviceId } : null;
+  return user ? { ...user, sid: s.id, deviceId: s.deviceId, reauthAt: s.reauthAt } : null;
 });
 
 /** Ruta de inscripción obligatoria del segundo factor. */

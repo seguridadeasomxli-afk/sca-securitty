@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
+import { recentAuthRedirect } from "@/lib/auth/reauth";
 import { writeAudit } from "@/lib/audit";
 import { formatSiteDateTime } from "@/lib/time";
 import { describeFilter } from "./describe";
@@ -14,6 +15,8 @@ export async function exportContext(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return { error: NextResponse.json({ error: "No autenticado" }, { status: 401 }) };
   if (!user.permissions.has("analytics.view") || !user.permissions.has("reports.export")) return { error: NextResponse.json({ error: "Sin permiso" }, { status: 403 }) };
+  const stepUp = recentAuthRedirect(user, req); // SEC-021: exportación masiva → identidad reciente
+  if (stepUp) return { error: stepUp };
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const format = sp.formato === "pdf" ? "pdf" : "xlsx";
   const scope = await analyticsScope(user, sp);

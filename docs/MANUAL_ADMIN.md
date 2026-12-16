@@ -21,6 +21,13 @@ aparece solo si el rol tiene el permiso indicado entre paréntesis.
 
 ## 2. Usuarios, roles y permisos
 
+> **Confirmación de identidad (SEC-021).** Las acciones sensibles (cambiar permisos o usuarios,
+> configuración, lista restringida, liberación remota, enmiendas, privacidad, revocar tabletas y
+> toda exportación) piden confirmar tu identidad si pasaron más de 15 minutos desde que entraste
+> o confirmaste: passkey, o contraseña + código de tu app. Tras 6 intentos fallidos la sesión se
+> cierra y se genera una alerta de seguridad. Si la confirmación venció al enviar un formulario,
+> vuelve a capturarlo después de confirmar.
+
 - **Usuarios** (`users.manage`): alta, baja lógica, restablecer contraseña, desbloquear,
   asignar rol, sitios y casetas. Un oficial solo ve las casetas asignadas.
 - **Roles y permisos** (`roles.manage`): roles por defecto — Superadministrador,

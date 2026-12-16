@@ -294,3 +294,31 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
 - **Service worker:** guarda la respuesta completa con su CSP, así el nonce del HTML en caché y
   el de su encabezado coinciden sin conexión.
 - **Pendiente del cliente:** calificación A+ en SSL Labs / securityheaders.com con el dominio real.
+
+## D-S19 — Reautenticación para acciones sensibles (SEC-021)
+- **Ventana:** `user_sessions."reauthAt"` guarda la última confirmación de identidad de esa
+  sesión (el inicio de sesión cuenta). Una acción sensible exige que tenga menos de 15 minutos
+  (`src/lib/auth/reauth.ts`). Es por sesión: confirmar en un equipo no habilita otro.
+- **Cómo se confirma** (`/seguridad/confirmar`): passkey con verificación de usuario, o
+  contraseña + código TOTP (o de recuperación). Solo contraseña únicamente para cuentas sin
+  ningún segundo factor (roles sin MFA obligatorio). Con passkey y sin TOTP se exige la passkey.
+  El código TOTP pasa por `consumeTotp()` (anti-repetición).
+- **Fuerza bruta:** contador por usuario (3 libres, después espera progresiva desde 30 s hasta
+  15 min); al sexto fallo se **cierra la sesión** (`reauth_failed`) y se levanta una alerta
+  `BRUTE_FORCE`: quien no conoce las credenciales de una sesión abierta probablemente la robó.
+  Todo intento queda auditado (`REAUTH` / `REAUTH_FAILED`).
+- **Acciones protegidas:** matriz de roles, alta/edición/operaciones de usuarios, configuración,
+  anonimización ARCO y retención manual, liberación remota de sellos, autorización de
+  enmiendas, altas/bajas en la lista restringida, revocar tabletas, agregar un segundo factor
+  cuando ya hay uno, y exportaciones (analítica, listado, bitácora firmada, ARCO). Quitar una
+  passkey, desactivar TOTP o regenerar códigos ya pedían contraseña (+ código).
+- **Mecánica:** las Server Actions llaman `requireRecentAuth(user)`, que redirige a confirmar y
+  de vuelta a la página de origen (Referer del mismo origen); los route handlers usan
+  `recentAuthRedirect(user, req)` (303). Una descarga pasa por la pantalla «Identidad
+  confirmada», que la inicia y ofrece volver. Los destinos se limitan a rutas relativas
+  (`safeNext`) para evitar redirecciones abiertas.
+- **Compromiso aceptado:** lo capturado en un formulario se pierde si la confirmación venció al
+  enviarlo; con la ventana de 15 minutos y el inicio de sesión contando como confirmación, es
+  poco frecuente y preferible a conservar datos en el cliente.
+- **No se protege** el PDF de evacuación (emergencia: no debe haber fricción) ni las acciones
+  de caseta.

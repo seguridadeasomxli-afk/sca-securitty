@@ -26,7 +26,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-018 | Media | Abierto | Ola 2 | — |
 | SEC-019 | Media | Abierto | Ola 2 | — |
 | SEC-020 | Media (P1) | Corregido | Roles `sca_owner`/`sca_app`/`sca_readonly` (`prisma/sql/roles.sql`, `deploy/postgres-init/`), RLS por sitio (`withSiteScope`). TLS a BD y pgaudit: ola 2 | `tests/security/db-integrity.test.ts` |
-| SEC-021 | Media | Abierto | Ola 2 | — |
+| SEC-021 | Media | Corregido | Confirmación de identidad de 15 min por sesión (`reauthAt`) con passkey o contraseña + TOTP para roles, usuarios, configuración, ARCO, liberación remota, enmiendas, lista restringida, tabletas, nuevos factores y exportaciones; 6 fallos cierran la sesión con alerta (D-S19) | `tests/security/reauth.test.ts`, `tests/e2e/reautenticacion.spec.ts` |
 | SEC-022 | Media | Corregido | Cola sin conexión cifrada AES-GCM con llave no extraíble por usuario+tableta (derivada en servidor, borrada al salir); sync solo desde tableta registrada con petición firmada; hora de captura retrasada solo dentro de un corte real registrado (latido); revisión del supervisor si > 15 min (D-S03, D-S15) | `tests/security/devices.test.ts`, `tests/e2e/sin-conexion.spec.ts` |
 | SEC-023 | Baja | Abierto | Ola 3 | — |
 | SEC-024 | Baja | Corregido | `authTagLength: 16` en `src/lib/crypto.ts` | `tests/unit/crypto.test.ts` |

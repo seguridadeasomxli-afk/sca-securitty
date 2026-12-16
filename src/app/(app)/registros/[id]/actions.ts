@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
+import { requireRecentAuth } from "@/lib/auth/reauth";
 import { prisma } from "@/lib/db";
 import { requestAmendment, reviewAmendment } from "@/lib/access/amendments";
 import type { AmendableState } from "@/lib/access/amendment-rules";
@@ -44,6 +45,7 @@ export async function requestAmendmentAction(formData: FormData) {
 
 export async function reviewAmendmentAction(formData: FormData) {
   const user = await requirePermission("record.edit.closed");
+  await requireRecentAuth(user);
   const id = String(formData.get("recordId") ?? "");
   const approve = formData.get("decision") === "approve";
   try {

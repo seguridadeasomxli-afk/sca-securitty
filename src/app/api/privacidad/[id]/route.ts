@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { recentAuthRedirect } from "@/lib/auth/reauth";
 import { writeAudit } from "@/lib/audit";
 import { exportPersonData, PrivacyError } from "@/lib/privacy/arco";
 
@@ -7,10 +8,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Exportación de los datos personales de un titular (derecho de acceso ARCO), en JSON. */
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
   if (!user.permissions.has("privacy.manage")) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
+  const stepUp = recentAuthRedirect(user, req);
+  if (stepUp) return stepUp;
   const { id } = await params;
   try {
     const data = await exportPersonData(id);

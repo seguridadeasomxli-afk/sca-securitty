@@ -1563,6 +1563,7 @@ model UserSession {
   userAgent     String?
   mfaMethod     String? // totp | webauthn | recovery | none
   deviceId      String? // tableta de caseta registrada (ola 1.7)
+  reauthAt      DateTime? @db.Timestamptz(3) // última confirmación de identidad (SEC-021): login o reautenticación
   revokedAt     DateTime? @db.Timestamptz(3)
   revokedReason String? // logout | idle | password_change | admin | user | role_change | deactivated | reset2fa
 

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
+import { requireRecentAuth } from "@/lib/auth/reauth";
 import { anonymizePerson, PrivacyError } from "@/lib/privacy/arco";
 import { runRetention } from "@/lib/privacy/retention";
 
@@ -13,6 +14,7 @@ function back(params: Record<string, string>): never {
 
 export async function anonymizeAction(formData: FormData) {
   const user = await requirePermission("privacy.manage");
+  await requireRecentAuth(user);
   const id = String(formData.get("id") ?? "");
   const q = String(formData.get("q") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
@@ -31,7 +33,7 @@ export async function anonymizeAction(formData: FormData) {
 }
 
 export async function runRetentionAction() {
-  await requirePermission("privacy.manage");
+  await requireRecentAuth(await requirePermission("privacy.manage"));
   const r = await runRetention();
   revalidatePath(BASE);
   back({

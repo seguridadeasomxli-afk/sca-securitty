@@ -9,7 +9,7 @@ import { prisma } from "@/lib/db";
 export const ABSOLUTE_SESSION_MS = 12 * 60 * 60_000; // D-S02: duración del turno, sin renovación
 const TOUCH_EVERY_MS = 60_000;
 
-export type RevokeReason = "logout" | "idle" | "expired" | "password_change" | "admin" | "user" | "role_change" | "deactivated" | "reset2fa" | "device_revoked" | "pin_reset";
+export type RevokeReason = "logout" | "idle" | "expired" | "password_change" | "admin" | "user" | "role_change" | "deactivated" | "reset2fa" | "device_revoked" | "pin_reset" | "reauth_failed";
 
 export async function createSession(input: {
   userId: string;
@@ -23,7 +23,7 @@ export async function createSession(input: {
   const now = Date.now();
   const expiresAt = new Date(now + ABSOLUTE_SESSION_MS);
   await prisma.userSession.create({
-    data: { id: sid, userId: input.userId, idleMinutes: input.idleMinutes, ip: input.ip, userAgent: input.userAgent, mfaMethod: input.mfaMethod, deviceId: input.deviceId ?? null, expiresAt },
+    data: { id: sid, userId: input.userId, idleMinutes: input.idleMinutes, ip: input.ip, userAgent: input.userAgent, mfaMethod: input.mfaMethod, deviceId: input.deviceId ?? null, expiresAt, reauthAt: new Date(now) },
   });
   // Limpieza oportunista de sesiones viejas del mismo usuario
   await prisma.userSession.deleteMany({ where: { userId: input.userId, expiresAt: { lt: new Date(now - 30 * 24 * 60 * 60_000) } } });
@@ -42,7 +42,7 @@ export async function validateSession(sid: string | undefined, userId: string, n
  * Igual que validateSession pero devuelve la sesión (con su tableta). `touch: false` para
  * peticiones automáticas (latido de la caseta) que no deben contar como actividad.
  */
-export async function checkSession(sid: string | undefined, userId: string, now = Date.now(), opts: { touch?: boolean } = {}): Promise<{ id: string; deviceId: string | null } | null> {
+export async function checkSession(sid: string | undefined, userId: string, now = Date.now(), opts: { touch?: boolean } = {}): Promise<{ id: string; deviceId: string | null; reauthAt: Date | null } | null> {
   if (!sid) return null;
   const s = await prisma.userSession.findUnique({ where: { id: sid } });
   if (!s || s.userId !== userId || s.revokedAt) return null;
@@ -58,7 +58,7 @@ export async function checkSession(sid: string | undefined, userId: string, now 
   if (opts.touch !== false && now - s.lastSeenAt.getTime() > TOUCH_EVERY_MS) {
     await prisma.userSession.updateMany({ where: { id: sid, revokedAt: null }, data: { lastSeenAt: new Date(now) } });
   }
-  return { id: s.id, deviceId: s.deviceId };
+  return { id: s.id, deviceId: s.deviceId, reauthAt: s.reauthAt };
 }
 
 /** Revoca las sesiones abiertas desde una tableta (al revocarla). */
