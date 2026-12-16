@@ -7,7 +7,7 @@ aceptado y el control compensatorio. Las decisiones funcionales generales están
 | ID | Estado | Fecha |
 |---|---|---|
 | D-S01 … D-S06 | Aprobadas por el responsable del sistema | 2026-12-15 |
-| D-S09 … D-S17 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
+| D-S09 … D-S18 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
 
 ## D-S01 — Segundo factor de los guardias
 **Decisión:** el guardia se autentica con usuario + contraseña desde una **tableta registrada
@@ -271,3 +271,26 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   completo contra la imagen Docker de producción construida con estos cambios.
 - **Pendiente (ola 2, SEC-019):** Dependabot/Renovate y `npm audit --audit-level=high` en CI
   para que no vuelva a acumularse deuda.
+
+## D-S18 — CSP con nonce y encabezados de aislamiento (SEC-012)
+- **CSP por petición** (`src/lib/security/csp.ts`, aplicada en `src/proxy.ts`): nonce aleatorio
+  de 128 bits; `script-src 'self' 'nonce-…' 'strict-dynamic'`, sin `'unsafe-inline'` ni
+  `'unsafe-eval'` (este último solo en `next dev`). Next pone el nonce en sus scripts; el script
+  de tema (`next-themes`) lo recibe desde el layout raíz. Se agregan `object-src 'none'`,
+  `frame-src 'none'` y, con HTTPS, `upgrade-insecure-requests`. Todas las páginas son dinámicas
+  (requisito del nonce).
+- **Compromiso aceptado:** `style-src` conserva `'unsafe-inline'` porque React y ECharts usan
+  atributos `style`, que un nonce no cubre. El CSS inyectado no ejecuta código; las fuentes e
+  imágenes externas siguen bloqueadas (`'self'`).
+- **Archivos estáticos** fuera del proxy (`offline.html`, `sw.js`): CSP fija sin scripts en línea.
+- **Aislamiento:** `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy:
+  same-origin`, `X-Permitted-Cross-Domain-Policies: none`, HSTS con `preload` (la inscripción en
+  la lista de precarga la hace el cliente con su dominio real).
+- **COEP no se aplica:** solo sirve para el aislamiento entre orígenes (SharedArrayBuffer y
+  temporizadores de alta resolución), que el SCA no usa; con COOP + CORP ya se impide que otro
+  origen abra o incruste los recursos. Se reconsidera si algún día se necesita aislamiento.
+- **Permissions-Policy por ruta:** cámara solo en `/caseta` y subrutas (fotos y lector QR);
+  micrófono, geolocalización, pagos y USB deshabilitados en todo el sitio.
+- **Service worker:** guarda la respuesta completa con su CSP, así el nonce del HTML en caché y
+  el de su encabezado coinciden sin conexión.
+- **Pendiente del cliente:** calificación A+ en SSL Labs / securityheaders.com con el dominio real.

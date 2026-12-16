@@ -144,6 +144,9 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   declaración en `security/vex/sca.openvex.json` con justificación y fecha de revisión.
   `new PrismaClient` siempre con `{ adapter: pgAdapter() }`; duplicados con
   `uniqueViolationTarget()` (Prisma 7 ya no da `meta.target`).
+- **CSP (D-S18):** nunca `<script>` en línea ni `dangerouslySetInnerHTML` con scripts; si un
+  componente necesita script en línea, pasarle el nonce (`headers().get("x-nonce")`). Encabezados
+  por ruta en `src/proxy.ts` (`permissionsPolicy`); fijos en `next.config.ts`.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación

@@ -17,7 +17,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-009 | Media | Corregido | Mensaje genérico y Argon2 ficticio (`src/lib/auth/login.ts`, `burnPasswordCheck`); también en la autorización de supervisor | `tests/security/auth-bruteforce.test.ts` (código y tiempo) |
 | SEC-010 | Media | Corregido | Bloqueo progresivo por IP+usuario, usuario e IP con alertas (`src/lib/auth/throttle.ts`); IP desde el proxy de confianza | `tests/unit/throttle.test.ts`, `tests/security/auth-bruteforce.test.ts` |
 | SEC-011 | Info | Abierto | Ola 3 | — |
-| SEC-012 | Media | Abierto | Ola 2 | — |
+| SEC-012 | Media | Corregido | CSP con nonce por petición sin `unsafe-inline` en scripts (`src/lib/security/csp.ts`, `src/proxy.ts`), COOP/CORP, HSTS preload, Permissions-Policy por ruta (cámara solo en caseta) (D-S18) | `tests/unit/csp.test.ts`, `tests/e2e/encabezados.spec.ts` (script inyectado no se ejecuta) |
 | SEC-013 | Media (P1) | Corregido | Cifrado por sobre AES-256-GCM (DEK por valor, KEK `field-kek/v1`) de identificación, licencia federal, teléfonos y acompañantes vía extensión de Prisma; búsqueda exacta por índice ciego HMAC; enmascarado `maskTail` en pantallas y alertas; migración en sitio `db:encrypt-fields` (D-S06, D-S16) | `tests/security/field-encryption.test.ts`, `tests/unit/field-crypto.test.ts`, `tests/integration/access.test.ts` (alerta enmascarada) |
 | SEC-014 | Baja | Abierto | Ola 2 | — |
 | SEC-015 | Baja | Corregido | El SSE revalida sesión, permisos y alcance cada 30 s y cierra con `revoked` | `tests/security/sessions.test.ts` (validación de sesión) |

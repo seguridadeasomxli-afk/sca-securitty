@@ -1,30 +1,17 @@
 import type { NextConfig } from "next";
+import { permissionsPolicy, STATIC_CSP } from "./src/lib/security/csp";
 
+// CSP con nonce por petición: la fija el proxy (src/proxy.ts, SEC-012). Aquí solo encabezados fijos.
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // La cámara se habilita para el propio origen (captura de fotos y QR en caseta).
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
-  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-  {
-    key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
-      "media-src 'self' blob:",
-      "connect-src 'self'",
-      "font-src 'self' data:",
-      "worker-src 'self'",
-      "manifest-src 'self'",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join("; "),
-  },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
 ];
+
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -39,6 +26,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Archivos estáticos fuera del proxy: CSP fija sin scripts en línea y sin cámara.
+      // Las páginas reciben CSP con nonce y Permissions-Policy desde el proxy (SEC-012).
+      { source: "/offline.html", headers: [{ key: "Content-Security-Policy", value: STATIC_CSP }, { key: "Permissions-Policy", value: permissionsPolicy("/") }] },
+      { source: "/sw.js", headers: [{ key: "Content-Security-Policy", value: STATIC_CSP }] },
       // El service worker siempre se revalida para que las actualizaciones lleguen a las tabletas
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
     ];

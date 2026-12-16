@@ -32,7 +32,11 @@ export const authConfig = {
     authorized({ auth, request }) {
       const { pathname } = request.nextUrl;
       if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
-      return !!auth?.user;
+      if (auth?.user) return true;
+      // Con un manejador propio en el proxy (CSP), Auth.js ya no redirige solo: se devuelve aquí
+      const login = new URL("/login", request.nextUrl);
+      login.searchParams.set("callbackUrl", request.nextUrl.href);
+      return Response.redirect(login);
     },
     jwt({ token, user }) {
       const now = Date.now();
