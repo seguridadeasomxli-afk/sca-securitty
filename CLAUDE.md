@@ -7,16 +7,16 @@ transporte de carga (sellos, inspección CTPAT de 17 puntos, patio), monitor en 
 alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan por fases abajo.
 
 ## Stack
-- Next.js 15 (App Router, Server Actions) + TypeScript estricto
+- Next.js 16 (App Router, Server Actions; `src/proxy.ts` en lugar de middleware) + TypeScript estricto
 - Tailwind CSS 3 + componentes estilo shadcn/ui (`src/components/ui`) + lucide-react
-- PostgreSQL 16 + Prisma 6 (`prisma/schema.prisma`)
+- PostgreSQL 16 + Prisma 7 (`prisma/schema.prisma`, `prisma.config.ts`, adaptador `pg` en `src/lib/prisma-adapter.ts`)
 - Auth.js v5 (credenciales + TOTP/passkeys), Argon2id, sesiones del servidor (`user_sessions`, id en el JWT); lógica de login en `src/lib/auth/login.ts`
 - Zod (cliente y servidor), date-fns + @date-fns/tz
 - Redis (rate limit, candados del programador, cola BullMQ de reportes)
 - Tiempo real: PostgreSQL LISTEN/NOTIFY (`pg`) + SSE; PDF con pdfkit; Excel con exceljs; gráficas Apache ECharts
 - Evidencias en disco local o S3 (`src/lib/storage.ts`, URLs firmadas, D-023)
 - nodemailer (SMTP opcional), qrcode, @zxing/browser (lector QR/código de barras con cámara)
-- Vitest (unitarias), Playwright (E2E, fase 6)
+- Vitest 5 (unitarias), Playwright (E2E, fase 6)
 
 ## Comandos
 | Acción | Comando |
@@ -139,6 +139,11 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   de `field-migration.ts`. Nunca leerlos ni filtrarlos con `$queryRaw`/SQL; búsqueda solo
   exacta (índice ciego). En listas y en `details` de alertas usar `maskTail()`; nunca copiar
   el valor completo a JSON, alertas, auditoría ni logs.
+- **Dependencias (D-S17):** `npm audit --audit-level=high` debe salir limpio; transitiva
+  vulnerable sin arreglo del padre → `overrides` en `package.json`; aviso no explotable →
+  declaración en `security/vex/sca.openvex.json` con justificación y fecha de revisión.
+  `new PrismaClient` siempre con `{ adapter: pgAdapter() }`; duplicados con
+  `uniqueViolationTarget()` (Prisma 7 ya no da `meta.target`).
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación
@@ -184,7 +189,8 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
    enmiendas con doble control, CSRF en sync, E2E en repo, OpenAPI, respaldos, despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Las 6 fases están completas: 110 unitarias, 47 de integración y 7 recorridos E2E (Playwright).
+- Las 6 fases están completas; fase de seguridad ola 1 terminada: 153 unitarias, 48 de integración,
+  70 de seguridad y 9 recorridos E2E (Playwright).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

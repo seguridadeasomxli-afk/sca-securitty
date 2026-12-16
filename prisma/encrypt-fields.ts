@@ -5,10 +5,11 @@
 import { existsSync } from "node:fs";
 if (existsSync(".env")) process.loadEnvFile(".env");
 import { PrismaClient } from "@prisma/client";
+import { pgAdapter } from "../src/lib/prisma-adapter";
 import { encryptExistingFields, plaintextFieldCount } from "../src/lib/security/field-migration";
 
 async function main() {
-  const db = new PrismaClient();
+  const db = new PrismaClient({ adapter: pgAdapter() });
   try {
     console.log("Cifrando campos sensibles (identificación, licencia federal, teléfonos)…");
     const counts = await encryptExistingFields(db, console.log);

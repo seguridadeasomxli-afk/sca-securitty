@@ -1,4 +1,5 @@
 import "server-only";
+import { uniqueViolationTarget } from "@/lib/db-errors";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
@@ -139,7 +140,7 @@ export async function saveUser(actor: CurrentUser, id: string | null, raw: Recor
     return { ok: true, id: userId };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      const target = String(err.meta?.target ?? "");
+      const target = uniqueViolationTarget(err) ?? "";
       const field = target.includes("email") ? "email" : target.includes("username") ? "username" : "employeeId";
       return { ok: false, message: "Ya existe un usuario con ese dato.", errors: { [field]: "Ya está en uso" } };
     }

@@ -26,6 +26,7 @@ import {
 } from "./rules";
 import { clampExitTime } from "@/lib/offline/rules";
 import { maskTail } from "@/lib/mask";
+import { uniqueViolationTarget } from "@/lib/db-errors";
 import type { EmployeeEntryInput, ExitInput, ExternalEntryInput, SupervisorInput } from "./schemas";
 
 export class AccessError extends Error {}
@@ -229,11 +230,7 @@ export function localHHMM(date: Date, tz: string): string {
 }
 
 export function uniqueViolation(e: unknown): string | null {
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
-    const target = String((e.meta as { target?: unknown })?.target ?? "");
-    return target || "unique";
-  }
-  return null;
+  return uniqueViolationTarget(e);
 }
 
 async function existingByClientId(clientId: string): Promise<EntryResult | null> {

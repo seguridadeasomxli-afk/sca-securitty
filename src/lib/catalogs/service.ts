@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
+import { uniqueViolationTarget } from "@/lib/db-errors";
 import { diff } from "@/lib/audit-core";
 import type { CurrentUser } from "@/lib/auth/session";
 import { ForbiddenError } from "@/lib/auth/errors";
@@ -126,9 +127,11 @@ function defaultData(def: CatalogDef, values: CatalogValues, mode: "create" | "u
 }
 
 function uniqueViolationMessage(err: Prisma.PrismaClientKnownRequestError, def: CatalogDef): string {
-  const target = (err.meta?.target as string[] | string | undefined) ?? [];
-  const fields = (Array.isArray(target) ? target : [target])
-    .map((t) => def.fields.find((f) => f.name === t)?.label ?? t)
+  // Prisma 7 (adaptador pg) informa el índice, no los campos: se buscan los campos del catálogo en él
+  const target = uniqueViolationTarget(err) ?? "";
+  const fields = def.fields
+    .filter((f) => new RegExp(`(^|[_,])${f.name}([_,]|$)`).test(target))
+    .map((f) => f.label)
     .join(", ");
   return `Ya existe un registro con el mismo valor${fields ? ` en: ${fields}` : ""}.`;
 }

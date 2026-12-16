@@ -18,8 +18,9 @@ import { checkNewPassword } from "../src/lib/auth/password-policy";
 import { computeAuditHash } from "../src/lib/audit-core";
 import { ID_TYPES, VISIT_REASONS } from "./seed/data";
 import { encryptExistingFields } from "../src/lib/security/field-migration";
+import { pgAdapter } from "../src/lib/prisma-adapter";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: pgAdapter() });
 
 const MOVEMENT_TYPES = [
   ["mt_load", "LOAD", "Carga"],

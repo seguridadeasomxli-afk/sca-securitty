@@ -1,8 +1,9 @@
 import { PrismaClient } from "@prisma/client";
+import { pgAdapter } from "@/lib/prisma-adapter";
 import { afterAll, describe, expect, it } from "vitest";
 import { computeAuditHash } from "@/lib/audit-core";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: pgAdapter() });
 afterAll(() => prisma.$disconnect());
 
 class Rollback extends Error {}

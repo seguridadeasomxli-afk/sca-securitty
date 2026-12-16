@@ -7,7 +7,7 @@ aceptado y el control compensatorio. Las decisiones funcionales generales están
 | ID | Estado | Fecha |
 |---|---|---|
 | D-S01 … D-S06 | Aprobadas por el responsable del sistema | 2026-12-15 |
-| D-S09 … D-S16 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
+| D-S09 … D-S17 | Tomadas en la ola 1 (técnicas, sin impacto operativo adicional) | 2026-12-15 |
 
 ## D-S01 — Segundo factor de los guardias
 **Decisión:** el guardia se autentica con usuario + contraseña desde una **tableta registrada
@@ -241,3 +241,33 @@ Implementa D-S06.
 - **Riesgo residual:** respaldos anteriores a esta versión siguen teniendo texto plano
   (rotar/caducar según la política de respaldos, ola 2 SEC-018); la bitácora de auditoría
   inmutable no contenía estos campos (verificado: 0 filas).
+
+## D-S17 — Actualización de dependencias y VEX (SEC-004)
+Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evidencia
+`security/EVIDENCIAS/ola1/npm-audit-sec004.txt`).
+- **Actualizaciones mayores:** Next 15.5 → 16.5, Prisma 6.19 → 7.10, zod 3 → 4,
+  nodemailer 8 → 10, vitest 3 → 5, eslint-config-next 16.
+- **Next 16:** `src/middleware.ts` → `src/proxy.ts` (misma verificación de sesión solamente);
+  ESLint con configuración plana nativa. Las reglas nuevas de react-hooks 7 orientadas al React
+  Compiler (`set-state-in-effect`, `purity`, `refs`, `preserve-manual-memoization`) quedan como
+  aviso: no indican vulnerabilidades y se corrigen por componente. `turbopackIgnore` en las rutas
+  de evidencias para que el build standalone no arrastre el proyecto (p. ej. `.env`, `storage/`).
+- **Prisma 7:** conexión con el adaptador `@prisma/adapter-pg` (`src/lib/prisma-adapter.ts`,
+  quita `?schema=` de la URL y lo pasa al adaptador); URL de la CLI en `prisma.config.ts` (solo
+  tipos de `prisma/config`). Los errores de unicidad ya no traen `meta.target`:
+  `uniqueViolationTarget()` (`src/lib/db-errors.ts`) lee el índice del adaptador. El contenedor
+  ejecuta `migrate deploy` con una CLI aislada en `/opt/prisma-cli` (versión del lockfile y
+  overrides de seguridad). La app ya no usa motor binario; `openssl` sigue en la imagen para el
+  motor de esquema de las migraciones.
+- **Overrides** (dependencias transitivas sin versión corregida del paquete padre): `postcss`
+  dentro de `next`; `effect` de `@prisma/config` (7.10.1 fija 3.20.0, vulnerable a ReDoS);
+  `uuid` y `unzipper` de `exceljs`; `nodemailer` como par de `next-auth`/`@auth/core` (el
+  proveedor de correo de Auth.js no se usa).
+- **VEX** (`security/vex/sca.openvex.json`): `glob` (moderada, GHSA-c6wh-w8c3-cv3g) dentro de
+  `exceljs → archiver`: *not_affected / vulnerable_code_not_in_execute_path* (archiver solo lo
+  carga `WorkbookWriter`, que el SCA no usa). Revisión a más tardar 2027-03-31 o al salir
+  exceljs 5.
+- **Verificación:** unitarias, integración, seguridad, build, E2E sobre `next start` y E2E
+  completo contra la imagen Docker de producción construida con estos cambios.
+- **Pendiente (ola 2, SEC-019):** Dependabot/Renovate y `npm audit --audit-level=high` en CI
+  para que no vuelva a acumularse deuda.

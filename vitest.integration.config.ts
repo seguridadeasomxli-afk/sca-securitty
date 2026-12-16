@@ -1,6 +1,10 @@
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import tsconfigPaths from "vite-tsconfig-paths";
+
+// Prisma 7 (adaptador pg) ya no lee .env por su cuenta
+if (!process.env.DATABASE_URL && existsSync(".env")) process.loadEnvFile(".env");
 
 // Requiere PostgreSQL migrado y con seed (npm run db:seed)
 export default defineConfig({

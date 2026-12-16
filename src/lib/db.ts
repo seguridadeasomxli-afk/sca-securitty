@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { PrismaClient } from "@prisma/client";
+import { pgAdapter } from "./prisma-adapter";
 import { fieldEncryptionExtension } from "./security/field-encryption";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
@@ -8,7 +9,7 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 // conserva: la extensión no cambia la forma de los modelos.
 const base: PrismaClient =
   globalForPrisma.prisma ??
-  (new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"] }).$extends(
+  (new PrismaClient({ adapter: pgAdapter(), log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"] }).$extends(
     fieldEncryptionExtension,
   ) as unknown as PrismaClient);
 

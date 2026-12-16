@@ -40,8 +40,9 @@ import {
   ZONES,
 } from "./data";
 import { Rng } from "./random";
+import { pgAdapter } from "../../src/lib/prisma-adapter";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: pgAdapter() });
 const rng = new Rng(Number(process.env.SEED_RANDOM ?? 20260101));
 const DAYS = 90;
 const NOW = new Date();
