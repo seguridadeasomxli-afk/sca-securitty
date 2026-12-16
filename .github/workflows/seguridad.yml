@@ -255,11 +255,30 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
-          for img in sca-app sca-backup; do
+          # sca-tools (etapa builder): solo para tareas de un uso (db:bootstrap) en ECS; nunca sirve tráfico
+          docker build --target builder -t sca-tools:ci .
+          for img in sca-app sca-backup sca-tools; do
             docker tag "${img}:ci" "${repo}/${img}:${GITHUB_SHA}"
             docker push "${repo}/${img}:${GITHUB_SHA}"
             ref=$(docker inspect --format '{{index .RepoDigests 0}}' "${repo}/${img}:${GITHUB_SHA}")
             cosign sign --yes "$ref"
-            cosign attest --yes --type cyclonedx --predicate "sbom/${img}-imagen.cdx.json" "$ref"
+            if [ -f "sbom/${img}-imagen.cdx.json" ]; then
+              cosign attest --yes --type cyclonedx --predicate "sbom/${img}-imagen.cdx.json" "$ref"
+            fi
             echo "- ${img}: \`${ref}\`" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  # Despliegue continuo: solo en main, con TODAS las compuertas en verde y cuando la
+  # infraestructura ya existe (variable del repositorio DESPLIEGUE_ACTIVO=true).
+  desplegar:
+    name: Despliegue (staging → aprobación → producción)
+    needs: [secretos, workflows, sast, dependencias, calidad, pruebas, contenedores]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DESPLIEGUE_ACTIVO == 'true'
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml # zizmor: ignore[self-repository]
+    with:
+      sha: ${{ github.sha }}
+      entorno: staging

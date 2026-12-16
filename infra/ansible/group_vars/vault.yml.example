@@ -1,0 +1,28 @@
+# Plantilla de secretos por cliente. Copia a group_vars/<grupo>/vault.yml y CIFRA:
+#   ansible-vault encrypt group_vars/<grupo>/vault.yml
+# Genera cada valor con: openssl rand -base64 32   (ENCRYPTION_KEY: openssl rand -base64 32)
+sca_secretos:
+  postgres: ""
+  db_owner: ""
+  db_app: ""
+  db_readonly: ""
+  db_backup: ""
+  redis: ""
+  auth_secret: ""
+  encryption_key: ""          # ¡guárdala también en el gestor de secretos! sin ella no se descifran datos
+  smtp_usuario: ""
+  smtp_contrasena: ""
+  age_identidad_prueba: ""    # AGE-SECRET-KEY-… de la llave DE PRUEBA (la maestra vive fuera de línea)
+  respaldo_s3_llave: ""       # credencial SIN permiso de borrar
+  respaldo_s3_secreto: ""
+  tailscale_authkey: ""       # llave de un solo uso, etiquetada tag:sca-servidor
+  origen_certificado: ""      # Cloudflare → SSL/TLS → Origin Server (PEM)
+  origen_llave: ""
+sca_smtp:
+  host: email-smtp.mx-central-1.amazonaws.com
+  remitente: "SCA System <no-responder@notificaciones.scasystem.mx>"
+sca_respaldo:
+  destinatarios_age: "age1...maestra,age1...prueba"
+  bucket: sca-respaldos-444444444444
+  region: mx-central-1
+sca_contacto_seguridad: mailto:seguridad@scasystem.mx

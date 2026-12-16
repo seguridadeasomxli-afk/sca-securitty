@@ -1,0 +1,14 @@
+# Valores por defecto. Los secretos (sca_secretos.*) se definen cifrados con ansible-vault.
+sca_admin_usuario: sca-admin
+sca_admin_llaves: []            # llaves públicas ed25519 de los operadores autorizados
+sca_dir: /opt/sca
+sca_config_dir: /etc/sca
+sca_ssh_puerto: 22
+sca_ssh_desde: []               # vacío = SSH abierto a cualquier IP (solo con llave); recomendado: VPN
+sca_vpn: ninguna
+sca_tls_modo: letsencrypt
+sca_antivirus: false
+sca_zona_horaria: Etc/UTC
+sca_reinicio_automatico: "03:30" # hora UTC para reinicios por parches del kernel (ventana)
+sca_ntp_servidores: [time.cloudflare.com, cronos.cenam.mx]
+sca_lynis: true

@@ -14,5 +14,7 @@ if (process.env.SCA_SKIP_MIGRATIONS !== "true") {
     process.exit(r.status ?? 1);
   }
 }
+// Tarea de migración de un solo uso (ECS, docs/despliegue/runbooks/01): migra y termina.
+if (process.env.SCA_MIGRATE_ONLY === "true") process.exit(0);
 delete process.env.MIGRATE_DATABASE_URL;
 await import("./server.js");

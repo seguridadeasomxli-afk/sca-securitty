@@ -1,0 +1,3 @@
+# cloud-init exige que la primera línea sea exactamente "#cloud-config"
+exclude_paths:
+  - cloud-init.yaml

@@ -1,0 +1,126 @@
+# Endurecimiento del sistema (guía: security/docs/GUIA_HARDENING.md; referencia CIS Ubuntu 24.04)
+- name: SSH solo con llave, sin root, solo el usuario administrador
+  ansible.builtin.template:
+    src: sshd.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-sca.conf
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Recargar ssh
+
+- name: Quitar el archivo de arranque de cloud-init (lo reemplaza 10-sca.conf)
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/00-sca-arranque.conf
+    state: absent
+  notify: Recargar ssh
+
+- name: Parámetros del kernel (red y memoria)
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/90-sca.conf
+    mode: "0644"
+    content: |
+      net.ipv4.conf.all.rp_filter = 1
+      net.ipv4.conf.default.rp_filter = 1
+      net.ipv4.conf.all.accept_redirects = 0
+      net.ipv4.conf.default.accept_redirects = 0
+      net.ipv6.conf.all.accept_redirects = 0
+      net.ipv4.conf.all.send_redirects = 0
+      net.ipv4.conf.all.accept_source_route = 0
+      net.ipv4.conf.all.log_martians = 1
+      net.ipv4.icmp_echo_ignore_broadcasts = 1
+      net.ipv4.tcp_syncookies = 1
+      kernel.kptr_restrict = 2
+      kernel.dmesg_restrict = 1
+      kernel.unprivileged_bpf_disabled = 1
+      kernel.yama.ptrace_scope = 1
+      fs.protected_hardlinks = 1
+      fs.protected_symlinks = 1
+      fs.suid_dumpable = 0
+  notify: Aplicar sysctl
+
+- name: Firewall - política por defecto
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - ufw default deny incoming
+    - ufw default allow outgoing
+  register: endurecimiento_ufw_politica
+  changed_when: "'changed' in endurecimiento_ufw_politica.stdout"
+
+- name: Firewall - SSH (restringido si hay origen definido)
+  ansible.builtin.command: "ufw allow from {{ item }} to any port {{ sca_ssh_puerto }} proto tcp"
+  loop: "{{ sca_ssh_desde if sca_ssh_desde | length > 0 else ['any'] }}"
+  register: endurecimiento_ufw_ssh
+  changed_when: "'Skipping' not in endurecimiento_ufw_ssh.stdout"
+
+- name: Firewall - HTTPS (y HTTP para el reto de Let's Encrypt)
+  ansible.builtin.command: "ufw allow {{ item }}"
+  loop: "{{ ['443/tcp', '443/udp'] + (['80/tcp'] if sca_tls_modo == 'letsencrypt' else []) }}"
+  register: endurecimiento_ufw_web
+  changed_when: "'Skipping' not in endurecimiento_ufw_web.stdout"
+
+- name: Firewall activo
+  ansible.builtin.command: ufw --force enable
+  register: endurecimiento_ufw_on
+  changed_when: "'active' not in endurecimiento_ufw_on.stdout"
+
+- name: Fail2ban para SSH
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/sca.local
+    mode: "0644"
+    content: |
+      [DEFAULT]
+      bantime = 1h
+      findtime = 10m
+      maxretry = 5
+      backend = systemd
+      [sshd]
+      enabled = true
+      port = {{ sca_ssh_puerto }}
+  notify: Reiniciar fail2ban
+
+- name: Actualizaciones de seguridad automáticas
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52sca-unattended
+    mode: "0644"
+    content: |
+      Unattended-Upgrade::Allowed-Origins {
+        "${distro_id}:${distro_codename}-security";
+        "${distro_id}ESMApps:${distro_codename}-apps-security";
+        "${distro_id}ESM:${distro_codename}-infra-security";
+        "Docker:${distro_codename}";
+      };
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "{{ sca_reinicio_automatico }}";
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Auditoría del sistema (auditd) con reglas de identidad, sudo y Docker
+  ansible.builtin.copy:
+    dest: /etc/audit/rules.d/90-sca.rules
+    mode: "0640"
+    content: |
+      -w /etc/passwd -p wa -k identidad
+      -w /etc/group -p wa -k identidad
+      -w /etc/shadow -p wa -k identidad
+      -w /etc/sudoers -p wa -k sudo
+      -w /etc/sudoers.d/ -p wa -k sudo
+      -w /etc/ssh/sshd_config.d/ -p wa -k ssh
+      -w /usr/bin/docker -p x -k docker
+      -w /etc/docker/ -p wa -k docker
+      -w {{ sca_config_dir }}/ -p wa -k sca-config
+  notify: Recargar auditd
+
+- name: Sin servicios innecesarios
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: [cups, avahi-daemon, rpcbind]
+  failed_when: false
+
+- name: Mensaje de acceso
+  ansible.builtin.copy:
+    dest: /etc/issue.net
+    mode: "0644"
+    content: |
+      Sistema privado de In-hse Solutions. Acceso solo para personal autorizado; toda actividad se registra.

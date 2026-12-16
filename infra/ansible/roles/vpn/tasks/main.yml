@@ -1,0 +1,63 @@
+# Acceso administrativo por VPN: Tailscale (recomendado, sin puertos abiertos) o WireGuard.
+- name: Tailscale - llavero
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+  when: sca_vpn == 'tailscale'
+
+- name: Tailscale - repositorio
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    types: [deb]
+    uris: https://pkgs.tailscale.com/stable/ubuntu
+    suites: ["{{ ansible_distribution_release }}"]
+    components: [main]
+    signed_by: /usr/share/keyrings/tailscale-archive-keyring.gpg
+  when: sca_vpn == 'tailscale'
+
+- name: Tailscale - paquete
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: true
+  when: sca_vpn == 'tailscale'
+
+- name: Tailscale - unir al tailnet de la empresa (llave de un solo uso, etiquetada)
+  ansible.builtin.command: >-
+    tailscale up --authkey={{ sca_secretos.tailscale_authkey }} --hostname=sca-{{ inventory_hostname }}
+    --advertise-tags=tag:sca-servidor --ssh=false
+  args:
+    creates: /var/lib/tailscale/tailscaled.state.unido
+  no_log: true
+  register: vpn_ts_up
+  when: sca_vpn == 'tailscale'
+
+- name: Tailscale - marca de unión
+  ansible.builtin.file:
+    path: /var/lib/tailscale/tailscaled.state.unido
+    state: touch
+    mode: "0600"
+  when: sca_vpn == 'tailscale' and vpn_ts_up is changed
+
+- name: WireGuard - paquete
+  ansible.builtin.apt:
+    name: wireguard
+    state: present
+  when: sca_vpn == 'wireguard'
+
+- name: WireGuard - configuración (llave privada desde el vault)
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: /etc/wireguard/wg0.conf
+    mode: "0600"
+  no_log: true
+  when: sca_vpn == 'wireguard'
+  notify: Reiniciar wireguard
+
+- name: WireGuard - servicio
+  ansible.builtin.service:
+    name: wg-quick@wg0
+    enabled: true
+    state: started
+  when: sca_vpn == 'wireguard'

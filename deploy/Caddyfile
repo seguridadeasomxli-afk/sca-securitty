@@ -16,6 +16,9 @@
 	respond @metodo_no_permitido "Método no permitido" 405 {
 		close
 	}
+	# Ajustes por instalación (opcional): p. ej. certificado de origen de Cloudflare en la opción
+	# económica (infra/ansible). Solo se importan archivos *.caddy de deploy/caddy.d (montado).
+	import /etc/caddy/sitio.d/*.caddy
 	reverse_proxy app:3000 {
 		# No almacenar en búfer el monitor en vivo (SSE)
 		flush_interval -1

@@ -402,3 +402,17 @@ del sistema, catálogos que el código necesita (tipos de movimiento y operació
 el primer superadministrador con `ADMIN_USERNAME`/`ADMIN_EMAIL`/`ADMIN_PASSWORD` (valida la
 política de contraseñas; queda en auditoría). Es idempotente: en actualizaciones agrega los
 permisos nuevos al Superadministrador sin tocar roles personalizados.
+
+## D-055 · Producción en AWS México con celdas por cliente y roles por base de datos
+Opción principal: AWS `mx-central-1` (ECS Fargate, RDS PostgreSQL Multi-AZ compartida, Valkey, S3,
+SES, Secrets Manager) detrás de Cloudflare Pro; una "celda" por cliente con base, roles, llave KMS,
+bucket, Valkey y secretos propios (`docs/despliegue/ARQUITECTURA.md`). Como los roles de PostgreSQL
+son globales en la instancia, cada base usa `<base>_app`, `<base>_readonly` y `<base>_backup`; la
+migración `20261216180000_per_database_roles` agrega `sca_role(kind)` y reaplica los privilegios.
+**Regla:** migración nueva que otorgue o quite privilegios usa `sca_role('app'|'readonly'|'backup')`
+con `format('… %I', sca_role('app'))`, no el nombre fijo. En la base `sca` los nombres no cambian.
+Ajustes de la app para AWS: S3 sin llaves estáticas usa el rol de tarea (`src/lib/storage-s3-config.ts`,
+`S3_FORCE_PATH_STYLE=false`), `SCA_MIGRATE_ONLY=true` para la tarea de migración, identidad age de
+prueba por variable (`BACKUP_RESTORE_IDENTITY`) y `BACKUP_PG_DUMP_ROW_SECURITY=true` cuando el rol de
+respaldo no puede tener BYPASSRLS (RDS). Opción económica y servidores del cliente: el mismo compose
+con Ansible (`infra/ansible`); Caddy acepta ajustes por instalación en `deploy/caddy.d/*.caddy`.

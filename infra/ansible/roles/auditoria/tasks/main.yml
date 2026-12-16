@@ -1,0 +1,27 @@
+# Auditoría del endurecimiento con Lynis (evidencia para el cliente: puntaje y sugerencias)
+- name: Lynis
+  ansible.builtin.apt:
+    name: lynis
+    state: present
+
+- name: Ejecutar Lynis
+  ansible.builtin.command: lynis audit system --quick --no-colors --report-file /var/log/lynis-report.dat
+  register: auditoria_lynis
+  changed_when: false
+
+- name: Puntaje de endurecimiento
+  ansible.builtin.shell: set -o pipefail && grep '^hardening_index=' /var/log/lynis-report.dat | cut -d= -f2
+  args:
+    executable: /bin/bash
+  register: auditoria_indice
+  changed_when: false
+
+- name: Guardar el reporte como evidencia en el equipo de control
+  ansible.builtin.fetch:
+    src: /var/log/lynis-report.dat
+    dest: "{{ playbook_dir }}/evidencias/{{ inventory_hostname }}-lynis-{{ ansible_date_time.date }}.dat"
+    flat: true
+
+- name: Mostrar puntaje (meta >= 75)
+  ansible.builtin.debug:
+    msg: "Índice de endurecimiento Lynis: {{ auditoria_indice.stdout }}"

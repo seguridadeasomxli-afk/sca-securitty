@@ -1,0 +1,104 @@
+# Despliega docker-compose.prod.yml con imágenes FIRMADAS por digest (sin compilar en el servidor).
+# Mismo artefacto que la opción principal: servidores del cliente (Azure, VMware, físico) o VM nuestra.
+- name: Directorios
+  ansible.builtin.file:
+    path: "{{ item.ruta }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.modo }}"
+  loop:
+    - { ruta: "{{ sca_dir }}", modo: "0755" }
+    - { ruta: "{{ sca_dir }}/deploy", modo: "0755" }
+    - { ruta: "{{ sca_config_dir }}", modo: "0700" }
+    - { ruta: "{{ sca_config_dir }}/caddy.d", modo: "0750" }
+
+- name: Archivos de despliegue desde el repositorio (versión revisada)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../{{ item }}"
+    dest: "{{ sca_dir }}/{{ item }}"
+    mode: preserve
+  loop:
+    - docker-compose.prod.yml
+    - deploy/Caddyfile
+    - deploy/postgres-init/
+    - deploy/backup/
+    - prisma/sql/
+
+- name: Variables de producción (.env.prod, 0600, desde ansible-vault)
+  ansible.builtin.template:
+    src: env.prod.j2
+    dest: "{{ sca_config_dir }}/env.prod"
+    owner: root
+    mode: "0600"
+  no_log: true
+  register: sca_env_prod
+
+- name: Identidad age DE PRUEBA para la restauración mensual (nunca la maestra)
+  ansible.builtin.copy:
+    dest: "{{ sca_config_dir }}/respaldo-identidad.txt"
+    content: "{{ sca_secretos.age_identidad_prueba }}\n"
+    owner: root
+    group: "70"
+    mode: "0640"
+  no_log: true
+
+- name: Certificado de origen de Cloudflare
+  ansible.builtin.copy:
+    dest: "{{ sca_config_dir }}/caddy.d/{{ item.archivo }}"
+    content: "{{ item.contenido }}"
+    mode: "0640"
+  loop:
+    - { archivo: origen.pem, contenido: "{{ sca_secretos.origen_certificado | default('') }}" }
+    - { archivo: origen.key, contenido: "{{ sca_secretos.origen_llave | default('') }}" }
+  no_log: true
+  when: sca_tls_modo == 'cloudflare_origen'
+
+- name: Caddy usa el certificado de origen
+  ansible.builtin.copy:
+    dest: "{{ sca_config_dir }}/caddy.d/tls.caddy"
+    content: "tls /etc/caddy/sitio.d/origen.pem /etc/caddy/sitio.d/origen.key\n"
+    mode: "0640"
+  when: sca_tls_modo == 'cloudflare_origen'
+
+- name: Sin ajuste TLS cuando Caddy obtiene el certificado solo
+  ansible.builtin.file:
+    path: "{{ sca_config_dir }}/caddy.d/tls.caddy"
+    state: absent
+  when: sca_tls_modo == 'letsencrypt'
+
+- name: Descargar imágenes firmadas
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.prod.yml --env-file {{ sca_config_dir }}/env.prod pull app backup proxy postgres redis
+    chdir: "{{ sca_dir }}"
+  register: sca_pull
+  changed_when: "'Pulled' in sca_pull.stderr or 'Downloaded' in sca_pull.stderr"
+
+- name: Respaldo antes de actualizar (si ya hay una instalación)
+  ansible.builtin.command:
+    cmd: docker compose -f docker-compose.prod.yml --env-file {{ sca_config_dir }}/env.prod exec -T backup node /opt/respaldo/respaldo.mjs --una-vez
+    chdir: "{{ sca_dir }}"
+  register: sca_respaldo_previo
+  failed_when: false
+  changed_when: sca_respaldo_previo.rc == 0
+
+- name: Levantar (migra al arrancar con el rol dueño y luego corre con sca_app)
+  ansible.builtin.command:
+    cmd: >-
+      docker compose -f docker-compose.prod.yml --env-file {{ sca_config_dir }}/env.prod
+      {{ '--profile antivirus' if sca_antivirus else '' }} up -d --no-build --wait --wait-timeout 300
+    chdir: "{{ sca_dir }}"
+  register: sca_up
+  changed_when: "'Started' in sca_up.stderr or 'Recreated' in sca_up.stderr"
+
+- name: Verificar salud pública
+  ansible.builtin.uri:
+    url: "https://{{ sca_dominio }}/api/health"
+    status_code: 200
+  register: sca_salud
+  retries: 10
+  delay: 6
+  until: sca_salud.status == 200
+  delegate_to: localhost
+  become: false
+  when: sca_verificar_publico | default(true)

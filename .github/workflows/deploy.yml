@@ -1,0 +1,115 @@
+# Despliegue continuo (docs/despliegue/runbooks/01_despliegue_y_reversion.md).
+# seguridad.yml (pruebas + compuertas de seguridad + imágenes firmadas) lo llama al terminar en main:
+#   staging automático → pruebas de humo → APROBACIÓN MANUAL (ambiente "produccion") → producción.
+# Manual: Actions → despliegue → Run workflow (sha, ambiente, reversión).
+# Credenciales de AWS por OIDC (sin llaves guardadas); rol por ambiente en vars.AWS_ROLE_ARN.
+name: despliegue
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+        required: true
+      entorno:
+        type: string
+        default: staging
+      reversion:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit completo (40 caracteres) ya publicado y firmado por seguridad.yml
+        type: string
+        required: true
+      entorno:
+        description: Ambiente (producción siempre exige aprobación)
+        type: choice
+        options: [staging, produccion]
+        default: staging
+      reversion:
+        description: Revertir a la imagen anterior (sin migraciones)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: despliegue
+  cancel-in-progress: false
+
+env:
+  CRANE_VERSION: v0.22.1
+  CRANE_SHA256: 0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
+
+jobs:
+  staging:
+    name: Staging
+    if: inputs.entorno == 'staging'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment:
+      name: staging
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Instalar crane (copia de imágenes conservando el digest)
+        run: bash infra/scripts/instalar-crane.sh
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: mx-central-1
+      - name: Entrar a GHCR (lectura)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | crane auth login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Verificar firma, copiar a ECR, desplegar y probar
+        env:
+          SHA: ${{ inputs.sha }}
+          REVERSION: ${{ inputs.reversion }}
+        run: bash infra/scripts/ci-desplegar.sh staging "$SHA" "$([ "$REVERSION" = "true" ] && echo --reversion)"
+
+  produccion:
+    name: Producción (requiere aprobación)
+    needs: staging
+    if: >-
+      ${{ !cancelled() && (needs.staging.result == 'success' || (needs.staging.result == 'skipped' && inputs.entorno == 'produccion'))
+      && !(inputs.reversion && inputs.entorno == 'staging') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment:
+      name: produccion
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Instalar crane (copia de imágenes conservando el digest)
+        run: bash infra/scripts/instalar-crane.sh
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: mx-central-1
+      - name: Entrar a GHCR (lectura)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | crane auth login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Verificar firma, copiar a ECR, desplegar y probar
+        env:
+          SHA: ${{ inputs.sha }}
+          REVERSION: ${{ inputs.reversion }}
+        run: bash infra/scripts/ci-desplegar.sh produccion "$SHA" "$([ "$REVERSION" = "true" ] && echo --reversion)"

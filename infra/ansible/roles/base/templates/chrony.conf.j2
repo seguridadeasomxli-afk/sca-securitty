@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+{% for s in sca_ntp_servidores %}
+server {{ s }} iburst
+{% endfor %}
+pool ntp.ubuntu.com iburst maxsources 2
+driftfile /var/lib/chrony/chrony.drift
+makestep 1.0 3
+rtcsync

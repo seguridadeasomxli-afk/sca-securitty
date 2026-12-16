@@ -1,0 +1,3 @@
+# terraform init -backend-config=backend.hcl
+bucket     = "sca-stg-tfstate-333333333333"   # salida bucket_estado de infra/terraform/bootstrap
+kms_key_id = "arn:aws:kms:mx-central-1:333333333333:key/..."

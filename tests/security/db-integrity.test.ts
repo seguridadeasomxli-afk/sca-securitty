@@ -57,6 +57,15 @@ describe("rol de la aplicación (mínimo privilegio)", () => {
     await expect(prisma.$executeRawUnsafe(`DROP TRIGGER audit_logs_no_update_delete ON audit_logs`)).rejects.toThrow(DENIED);
   });
 
+  it("D-055: los roles se derivan del nombre de la base (instancia compartida entre clientes)", async () => {
+    const rows = (await prisma.$queryRaw`SELECT sca_role('app') AS app, sca_role('readonly') AS ro, sca_role('backup') AS bk, current_database() AS db`) as { app: string; ro: string; bk: string; db: string }[];
+    const r = rows[0]!;
+    expect(r).toEqual({ app: `${r.db}_app`, ro: `${r.db}_readonly`, bk: `${r.db}_backup`, db: r.db });
+    expect(r.app).toBe(role); // en la base "sca" sigue siendo sca_app
+    const [p] = (await prisma.$queryRaw`SELECT has_table_privilege(sca_role('app'), 'audit_logs', 'UPDATE') AS upd, has_table_privilege(sca_role('app'), 'backup_runs', 'INSERT') AS ins`) as { upd: boolean; ins: boolean }[];
+    expect(p).toEqual({ upd: false, ins: false });
+  });
+
   it("el dueño tampoco puede vaciar la bitácora sin desactivar triggers (deja rastro de DDL)", async () => {
     const c = await ownerClient();
     try {

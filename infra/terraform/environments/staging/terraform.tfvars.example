@@ -1,0 +1,17 @@
+# Staging: una celda de prueba con datos ficticios; mismo código e imágenes que producción.
+dominio            = "scasystem.mx"
+cloudflare_zona_id = "0000000000000000000000000000000"
+repositorio_github = "inhse-solutions/sca"
+bucket_respaldos   = "sca-respaldos-444444444444"
+kms_respaldos_arn  = "arn:aws:kms:mx-central-1:444444444444:key/..."
+imagenes = {
+  app          = "333333333333.dkr.ecr.mx-central-1.amazonaws.com/sca-stg/sca-app@sha256:..."
+  respaldo     = "333333333333.dkr.ecr.mx-central-1.amazonaws.com/sca-stg/sca-backup@sha256:..."
+  herramientas = "333333333333.dkr.ecr.mx-central-1.amazonaws.com/sca-stg/sca-tools@sha256:..."
+}
+rds_clase = "db.t4g.small"
+clientes = {
+  demo = { prioridad = 10, tareas = 1, tareas_max = 2 }
+}
+age_destinatarios  = "age1...maestra,age1...prueba"
+contacto_seguridad = "mailto:seguridad@scasystem.mx"

@@ -55,7 +55,14 @@ END $$;
 \if :{?backup_password}
 SELECT format('CREATE ROLE sca_backup LOGIN PASSWORD %L', :'backup_password')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sca_backup') \gexec
+-- En PostgreSQL administrado (RDS, Azure) donde no se pueda otorgar BYPASSRLS: -v backup_rls=on crea el
+-- rol sin él y el respaldo corre con BACKUP_PG_DUMP_ROW_SECURITY=true (la política site_scope deja ver
+-- todo cuando la sesión no fija sca.site_ids; docs/despliegue/ARQUITECTURA.md §7).
+\if :{?backup_rls}
+SELECT format('ALTER ROLE sca_backup LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'backup_password') \gexec
+\else
 SELECT format('ALTER ROLE sca_backup LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS PASSWORD %L', :'backup_password') \gexec
+\endif
 GRANT pg_read_all_data TO sca_backup;
 SELECT format('GRANT CONNECT ON DATABASE %I TO sca_backup', current_database()) \gexec
 GRANT USAGE ON SCHEMA public TO sca_backup;

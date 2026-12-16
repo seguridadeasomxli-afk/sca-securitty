@@ -1,0 +1,24 @@
+# Copia a terraform.tfvars (no se versiona si contiene datos reales de clientes: usa *.auto.tfvars
+# local o guárdalo en el gestor de secretos). Ningún secreto va aquí: secreto_origen se pasa con
+# TF_VAR_secreto_origen y el token de Cloudflare con CLOUDFLARE_API_TOKEN.
+dominio                     = "scasystem.mx"                     # dominio que se compre (etapa 2)
+cloudflare_zona_id          = "0000000000000000000000000000000"  # Cloudflare → zona → Overview → Zone ID
+repositorio_github          = "inhse-solutions/sca"
+rol_cuenta_respaldos        = "arn:aws:iam::111111111111:role/OrganizationAccountAccessRole"
+cuentas_escritoras_respaldo = ["222222222222", "333333333333"]  # producción, staging
+imagenes = {
+  app          = "222222222222.dkr.ecr.mx-central-1.amazonaws.com/sca-prod/sca-app@sha256:..."
+  respaldo     = "222222222222.dkr.ecr.mx-central-1.amazonaws.com/sca-prod/sca-backup@sha256:..."
+  herramientas = "222222222222.dkr.ecr.mx-central-1.amazonaws.com/sca-prod/sca-tools@sha256:..."
+}
+rds_clase = "db.t4g.medium"
+clientes = {
+  # identificador = { prioridad única de regla ALB, tamaño opcional }
+  piloto = { prioridad = 10 }
+  # acme = { prioridad = 20, tareas = 2, tareas_max = 6, valkey_nodos = 2 }
+}
+age_destinatarios  = "age1...maestra,age1...prueba"              # llaves PÚBLICAS (security/RESPALDOS.md)
+contacto_seguridad = "mailto:seguridad@scasystem.mx"
+correo_reportes    = "dmarc@scasystem.mx"
+dmarc_politica     = "none"                                       # quarantine a las 2-4 semanas, luego reject
+paises_permitidos  = []                                           # p. ej. ["MX", "US"]

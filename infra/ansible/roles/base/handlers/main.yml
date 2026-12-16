@@ -1,0 +1,4 @@
+- name: Reiniciar chrony
+  ansible.builtin.service:
+    name: chrony
+    state: restarted

@@ -44,6 +44,12 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Reglas Semgrep propias (prueba + escaneo, Docker) | `docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.188.0 semgrep scan --test --config .semgrep/sca.yml .semgrep/sca.tsx` |
 | Regenerar a propósito la matriz rol × permiso | `UPDATE_AUTHZ_MATRIX=1 npx vitest run tests/unit/authz-coverage.test.ts` |
 | Regenerar documentos de seguridad (permisos, rutas, inventario, `MATRICES.xlsx`; BD migrada) | `npx tsx scripts/documentos-seguridad.ts` |
+| Pruebas de Terraform (proveedores simulados) | `cd infra/terraform/modules/celda && terraform init -backend=false && terraform test` (igual en `environments/produccion` y `staging`) |
+| Ansible (sintaxis y lint) | `cd infra/ansible && ansible-playbook -i inventario/ejemplo.yml site.yml --syntax-check && ansible-lint --profile production` |
+| Verificación externa de un despliegue | `bash scripts/healthcheck.sh https://<cliente>.<dominio>` |
+| Rotar secretos (AWS o compose) | `bash scripts/rotate-secrets.sh` (ver `docs/despliegue/runbooks/03_rotacion_secretos.md`) |
+| Prueba de carga k6 | `k6 run tests/carga/sca.k6.js` (ver `tests/carga/README.md`) |
+| Calculadora de costos (tablas de `COSTOS.md`) | `python3 infra/costos/calcular.py` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
 
@@ -108,6 +114,11 @@ scripts/           iniciar-demo.sh, respaldo*.sh, restaurar.sh, ci-pruebas.sh, v
 .github/           workflows (seguridad, codeql, zap), dependabot.yml, CODEOWNERS, plantilla de PR
 .semgrep/ .zap/    reglas propias de Semgrep (+ casos de prueba) y reglas de ZAP baseline
 docs/              ERD, DECISIONES, MANUAL_CASETA, MANUAL_ADMIN, openapi.yaml
+  despliegue/      guía de puesta en producción, arquitectura (D-055), costos, inventario, checklist, runbooks/
+  legal/           plantillas legales (avisos de privacidad, contrato SaaS, SLA, DPA, subencargados) — revisión de abogado
+infra/             terraform/ (bootstrap, environments/, modules/ celda por cliente), ansible/ (servidor único),
+                   scripts/ (desplegar, alta-cliente, ci-desplegar), costos/calcular.py
+tests/carga/       k6
 ```
 
 ## Reglas de seguridad obligatorias
@@ -201,6 +212,12 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   Servicio nuevo en el compose de producción → `read_only`, `cap_drop: [ALL]`,
   `no-new-privileges`, `pids_limit`, `logging: *logging`, y agregarlo a
   `scripts/verificar-contenedores.sh`.
+- **Despliegue (D-055):** cada cliente tiene su propia base de datos y roles `<bd>_app`, `<bd>_readonly`,
+  `<bd>_backup`, `<bd>_owner`. Migración nueva que otorgue o revoque privilegios → usar `sca_role('app'|'readonly'|'backup')`
+  (no el nombre fijo `sca_app`) y aplicarlo también en `prisma/sql/roles.sql`. La tarea de la app en ECS nunca recibe
+  `MIGRATE_DATABASE_URL` (migra la tarea `migrar`, `SCA_MIGRATE_ONLY=true`); lo verifica `modules/celda/tests`.
+  Nada de secretos en Terraform/Ansible versionados: Secrets Manager, `ansible-vault` o variables `TF_VAR_*`.
+  Variables nuevas: `S3_FORCE_PATH_STYLE`, `SCA_MIGRATE_ONLY`, `BACKUP_RESTORE_IDENTITY`, `BACKUP_PG_DUMP_ROW_SECURITY`, `SCA_TOOLS_IMAGE`.
 - **Respaldos (D-S26):** el contenedor `backup` usa `sca_backup` (lee todo, no escribe datos);
   tabla nueva → nada que hacer (lo cubre `pg_read_all_data`), pero si guarda datos personales
   revisar `runRetention()`: los respaldos remotos duran 35 días. Nunca poner llaves privadas
@@ -249,6 +266,9 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
   261 unitarias (incluye matriz de autorización y cadena de suministro), 48 de integración, 150 de seguridad
   y 39 recorridos E2E (Playwright: matriz rol × ruta × sitio, ataques CSRF/fijación/enumeración y pentest WSTG).
   Paquete documental §18 en `security/docs/` (índice en `security/docs/README.md`).
+- Puesta en producción (D-055): guía en `docs/despliegue/`, IaC en `infra/`, pipeline `.github/workflows/deploy.yml`
+  (se activa con la variable de repositorio `DESPLIEGUE_ACTIVO=true`). Pendiente: revisión legal de `docs/legal/`,
+  integrar Sentry, compra de dominio y cuentas (etapas 1–3 de la guía).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

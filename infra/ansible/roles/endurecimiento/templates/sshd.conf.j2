@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+Port {{ sca_ssh_puerto }}
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+# Primera ejecución con el usuario de la imagen; después cambia ansible_user a {{ sca_admin_usuario }} y vuelve a
+# correr el playbook: entonces solo queda el administrador.
+AllowUsers {{ sca_admin_usuario }}{{ (' ' ~ ansible_user) if (ansible_user | default(sca_admin_usuario)) != sca_admin_usuario else '' }}
+MaxAuthTries 3
+LoginGraceTime 30
+ClientAliveInterval 300
+ClientAliveCountMax 2
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+PermitTunnel no
+Banner /etc/issue.net
+LogLevel VERBOSE

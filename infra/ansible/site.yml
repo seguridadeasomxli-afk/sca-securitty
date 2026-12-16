@@ -1,0 +1,13 @@
+# Instala SCA en un servidor Ubuntu 24.04 (VM en AWS/Azure, VMware del cliente o físico):
+#   ansible-playbook -i inventario/<cliente>.local.yml site.yml --ask-vault-pass
+# Etiquetas: base, endurecimiento, docker, vpn, sca, auditoria (p. ej. --tags sca para actualizar).
+- name: Servidor SCA
+  hosts: sca
+  become: true
+  roles:
+    - { role: base, tags: [base] }
+    - { role: endurecimiento, tags: [endurecimiento] }
+    - { role: docker, tags: [docker] }
+    - { role: vpn, tags: [vpn], when: sca_vpn != 'ninguna' }
+    - { role: sca, tags: [sca] }
+    - { role: auditoria, tags: [auditoria], when: sca_lynis | bool }

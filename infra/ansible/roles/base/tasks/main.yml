@@ -1,0 +1,48 @@
+- name: Paquetes base
+  ansible.builtin.apt:
+    name: [chrony, ufw, fail2ban, unattended-upgrades, apt-listchanges, needrestart, auditd, jq, git, age]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Zona horaria UTC
+  ansible.builtin.command: timedatectl set-timezone {{ sca_zona_horaria }}
+  changed_when: false
+
+- name: NTP con chrony
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony/chrony.conf
+    mode: "0644"
+  notify: Reiniciar chrony
+
+- name: Usuario administrador sin contraseña (solo llave)
+  ansible.builtin.user:
+    name: "{{ sca_admin_usuario }}"
+    shell: /bin/bash
+    groups: [sudo]
+    append: true
+    password: "!"
+    create_home: true
+
+- name: Directorio .ssh
+  ansible.builtin.file:
+    path: "/home/{{ sca_admin_usuario }}/.ssh"
+    state: directory
+    owner: "{{ sca_admin_usuario }}"
+    mode: "0700"
+
+- name: Llaves autorizadas
+  ansible.builtin.copy:
+    dest: "/home/{{ sca_admin_usuario }}/.ssh/authorized_keys"
+    content: "{{ sca_admin_llaves | join('\n') }}\n"
+    owner: "{{ sca_admin_usuario }}"
+    mode: "0600"
+  when: sca_admin_llaves | length > 0
+
+- name: Sudo sin contraseña solo para el administrador (no hay contraseñas)
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-sca-admin
+    content: "{{ sca_admin_usuario }} ALL=(ALL) NOPASSWD:ALL\n"
+    mode: "0440"
+    validate: visudo -cf %s

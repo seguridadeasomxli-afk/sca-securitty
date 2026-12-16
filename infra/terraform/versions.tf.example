@@ -1,0 +1,2 @@
+# Referencia: cada raíz (bootstrap/ y environments/*) declara estas versiones.
+# Probado con Terraform 1.14 y compatible con OpenTofu 1.10+ (use_lockfile en S3).

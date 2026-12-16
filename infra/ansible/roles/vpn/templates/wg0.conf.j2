@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Interface]
+Address = {{ sca_wireguard.direccion }}
+PrivateKey = {{ sca_secretos.wireguard_privada }}
+ListenPort = {{ sca_wireguard.puerto | default(51820) }}
+
+{% for p in sca_wireguard.pares %}
+[Peer]
+# {{ p.nombre }}
+PublicKey = {{ p.publica }}
+AllowedIPs = {{ p.ips }}
+{% endfor %}

@@ -1,0 +1,16 @@
+# Copia a inventario/<cliente>.local.yml (no se versiona) y ajusta. Los secretos van en
+# group_vars/<cliente>/vault.yml cifrado con ansible-vault (contraseña en el gestor de secretos).
+all:
+  children:
+    sca:
+      hosts:
+        piloto:
+          ansible_host: 203.0.113.10          # IP pública, IP de Tailscale o nombre interno del cliente
+          ansible_user: ubuntu                # usuario inicial de la imagen (Azure: el que definas)
+          sca_dominio: piloto.scasystem.mx
+          sca_imagen_app: ghcr.io/inhse-solutions/sca/sca-app@sha256:...
+          sca_imagen_respaldo: ghcr.io/inhse-solutions/sca/sca-backup@sha256:...
+          sca_imagen_herramientas: ghcr.io/inhse-solutions/sca/sca-tools@sha256:...
+          sca_tls_modo: cloudflare_origen     # cloudflare_origen | letsencrypt | cliente
+          sca_vpn: tailscale                  # tailscale | wireguard | ninguna
+          sca_ssh_desde: ["100.64.0.0/10"]    # red de Tailscale; o la IP fija del integrador

@@ -109,6 +109,7 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SCA_CADDY_SITIO_DIR:-./deploy/caddy.d}:/etc/caddy/sitio.d:ro
       - caddy_data:/data
       - caddy_config:/config
     networks: [edge]
@@ -180,6 +181,8 @@ services:
 
   # Herramientas (rol dueño): ... --profile tools run --rm tools npm run db:bootstrap
   tools:
+    # En servidores sin código fuente usa la imagen publicada sca-tools (SCA_TOOLS_IMAGE, por digest)
+    image: ${SCA_TOOLS_IMAGE:-sca-tools:local}
     build: { context: ., target: builder }
     profiles: ["tools"]
     env_file: ["${SCA_ENV_FILE:-.env.prod}"]

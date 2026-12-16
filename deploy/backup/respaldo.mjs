@@ -31,7 +31,7 @@ export async function backupDatabase() {
   const file = join(CONFIG.dir, "db", `sca-${stamp(startedAt)}${ext}`);
   try {
     const counts = await tableCounts();
-    const dump = run("pg_dump", ["--format=custom", "--no-password"]);
+    const dump = run("pg_dump", ["--format=custom", "--no-password", ...(process.env.BACKUP_PG_DUMP_ROW_SECURITY === "true" ? ["--enable-row-security"] : [])]);
     const written = await writeEncrypted(dump.stdout, file);
     const { code, stderr } = await dump.done;
     if (code !== 0) {
@@ -87,6 +87,21 @@ export async function backupEvidence() {
   }
 }
 
+/**
+ * En plataformas sin archivos de secretos (ECS) la identidad DE PRUEBA llega en
+ * BACKUP_RESTORE_IDENTITY: se escribe a un archivo 0600 en el directorio de trabajo.
+ */
+export async function materializeRestoreIdentity(env = process.env, config = CONFIG) {
+  const text = (env.BACKUP_RESTORE_IDENTITY ?? "").trim();
+  if (!text || config.restoreIdentityFile) return config.restoreIdentityFile;
+  if (!text.startsWith("AGE-SECRET-KEY-")) throw new Error("BACKUP_RESTORE_IDENTITY no es una identidad age");
+  const file = join(config.workDir, "identidad-prueba.txt");
+  await fs.writeFile(file, text + "\n", { mode: 0o600 });
+  config.restoreIdentityFile = file;
+  delete env.BACKUP_RESTORE_IDENTITY;
+  return file;
+}
+
 /** La prueba automática solo corre si se montó una identidad age (secreto `respaldo_identidad`). */
 async function hasRestoreIdentity() {
   if (!CONFIG.restoreIdentityFile) return false;
@@ -111,6 +126,7 @@ export async function cycle() {
 async function main() {
   const args = process.argv.slice(2);
   assertEncryptionConfigured(); // falla al arrancar si producción no tiene cifrado
+  await materializeRestoreIdentity();
   await writeState({ serviceStartedAt: new Date().toISOString(), intervalMinutes: CONFIG.intervalMinutes });
   if (args.includes("--prueba")) process.exit((await restoreTest({ force: true })) ? 0 : 1);
   if (args.includes("--una-vez")) process.exit((await cycle()) ? 0 : 1);

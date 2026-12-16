@@ -13,3 +13,17 @@ test-results/
 /respaldos/
 .env.prod
 dump.rdb
+
+# Infraestructura (Terraform/OpenTofu y Ansible): el estado vive en S3 cifrado, nunca en el repo
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.auto.tfvars
+secretos*.tfvars
+infra/ansible/inventario/*.local.yml
+infra/ansible/.vault-pass*
+
+# Pruebas de carga: sesiones de usuarios de carga
+tests/carga/sesiones*.txt

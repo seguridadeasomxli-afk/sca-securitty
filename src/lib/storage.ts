@@ -11,6 +11,7 @@ import { malwareFailOpen, malwareScanEnabled, scanBytes } from "./security/malwa
 import { raiseSecurityAlert } from "./security/alerts";
 import { enforceQuota, QuotaError } from "./security/limits";
 import { log } from "./log";
+import { s3ClientConfig } from "./storage-s3-config";
 
 /**
  * Almacenamiento de evidencias (D-023).
@@ -41,12 +42,7 @@ const bucket = () => process.env.S3_BUCKET ?? "sca-evidencias";
 
 let client: S3Client | null = null;
 function s3(): S3Client {
-  client ??= new S3Client({
-    endpoint: process.env.S3_ENDPOINT,
-    region: process.env.S3_REGION ?? "us-east-1",
-    forcePathStyle: true,
-    credentials: { accessKeyId: process.env.S3_ACCESS_KEY ?? "", secretAccessKey: process.env.S3_SECRET_KEY ?? "" },
-  });
+  client ??= new S3Client(s3ClientConfig(process.env));
   return client;
 }
 
