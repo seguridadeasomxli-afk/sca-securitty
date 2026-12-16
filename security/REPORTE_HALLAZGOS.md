@@ -16,7 +16,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-008 | Media | Corregido | Política NIST (`src/lib/validation/password.ts`), lista local + HIBP opcional (`src/lib/auth/password-policy.ts`), NFKC (D-S12) | `tests/unit/password-policy.test.ts`, `tests/unit/identifiers.test.ts` |
 | SEC-009 | Media | Corregido | Mensaje genérico y Argon2 ficticio (`src/lib/auth/login.ts`, `burnPasswordCheck`); también en la autorización de supervisor | `tests/security/auth-bruteforce.test.ts` (código y tiempo) |
 | SEC-010 | Media | Corregido | Bloqueo progresivo por IP+usuario, usuario e IP con alertas (`src/lib/auth/throttle.ts`); IP desde el proxy de confianza | `tests/unit/throttle.test.ts`, `tests/security/auth-bruteforce.test.ts` |
-| SEC-011 | Info | Abierto | Ola 3 | — |
+| SEC-011 | Info | Corregido | Recuperación de contraseña de autoservicio (token HMAC de un uso, 15 min, respuesta genérica, límites por IP y cuenta, revoca sesiones, MFA se conserva); guía OIDC/Entra ID en `security/OIDC_ENTRA_ID.md` (D-S23) | `tests/security/password-reset.test.ts`, `tests/e2e/recuperacion.spec.ts` |
 | SEC-012 | Media | Corregido | CSP con nonce por petición sin `unsafe-inline` en scripts (`src/lib/security/csp.ts`, `src/proxy.ts`), COOP/CORP, HSTS preload, Permissions-Policy por ruta (cámara solo en caseta) (D-S18) | `tests/unit/csp.test.ts`, `tests/e2e/encabezados.spec.ts` (script inyectado no se ejecuta) |
 | SEC-013 | Media (P1) | Corregido | Cifrado por sobre AES-256-GCM (DEK por valor, KEK `field-kek/v1`) de identificación, licencia federal, teléfonos y acompañantes vía extensión de Prisma; búsqueda exacta por índice ciego HMAC; enmascarado `maskTail` en pantallas y alertas; migración en sitio `db:encrypt-fields` (D-S06, D-S16) | `tests/security/field-encryption.test.ts`, `tests/unit/field-crypto.test.ts`, `tests/integration/access.test.ts` (alerta enmascarada) |
 | SEC-014 | Baja | Corregido | Solo imágenes, reencodificadas sin EXIF/GPS ni cargas ocultas (límite de píxeles); ClamAV opcional con falla cerrada y alerta `MALWARE`; URL firmada ligada al usuario; sitio de la evidencia revalidado al servir; vistas auditadas; marca de agua con usuario y fecha en identificaciones (D-S20) | `tests/unit/evidence-hardening.test.ts`, `tests/security/evidence.test.ts` |
@@ -31,7 +31,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-023 | Baja | Abierto | Ola 3 | — |
 | SEC-024 | Baja | Corregido | `authTagLength: 16` en `src/lib/crypto.ts` | `tests/unit/crypto.test.ts` |
 | SEC-025 | Baja | Corregido | Llaves HKDF por propósito (`src/lib/keys.ts`); `.env.example` sin secretos | `tests/unit/keys.test.ts` |
-| SEC-026 | Info | Abierto | Ola 3 | — |
+| SEC-026 | Info | Corregido | Aviso de inicio de sesión desde equipo nuevo (notificación, correo, auditoría); `security.txt` (RFC 9116) y política de divulgación en `/divulgacion` (D-S23) | `tests/security/password-reset.test.ts`, `tests/unit/security-txt.test.ts`, `tests/e2e/recuperacion.spec.ts` |
 | SEC-027 | Media | Corregido | Cuotas por usuario (búsqueda, registros, evidencias, exportaciones con alerta `MASS_EXPORT`, sync por tableta); 413 por tamaño de cuerpo según la ruta en el proxy y lectura con tope; evidencia ≤ 4 MB; `statement_timeout` 30 s e `idle_in_transaction_session_timeout` en la conexión y en el rol `sca_app` (D-S21) | `tests/security/limits.test.ts`, `tests/unit/limits.test.ts`, `tests/e2e/encabezados.spec.ts` (413) |
 
 ## Hallazgos adicionales durante la remediación

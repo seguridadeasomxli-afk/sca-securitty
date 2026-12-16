@@ -10,6 +10,8 @@ import { PIN_MAX_FAILURES, verifyDeviceProof, verifyPin, type ActiveDevice } fro
 import { consumeRecoveryCode, consumeTotp, hasStrongFactor, mfaStatus, webauthnVerifyLogin } from "./mfa";
 import { burnPasswordCheck, hashPassword, needsRehash, verifyPassword } from "./password";
 import { createSession } from "./sessions";
+import { noteLoginDevice, setKnownDeviceCookie } from "./login-devices";
+import { log } from "@/lib/log";
 import { backoffSeconds, LOGIN_RULES, retryAfter } from "./throttle";
 
 /**
@@ -223,6 +225,13 @@ export async function authenticateCredentials(raw: unknown, headers: { get(name:
 
   if (sessionDevice) {
     await prisma.device.update({ where: { id: sessionDevice.id }, data: { lastSeenAt: new Date(now) } });
+  }
+  // SEC-026: aviso si entra desde un navegador que esta cuenta no había usado
+  try {
+    const kd = await noteLoginDevice(user, { cookieHeader: headers.get("cookie"), ip, userAgent, now });
+    await setKnownDeviceCookie(kd.cookieValue);
+  } catch (e) {
+    log.error("auth.known_device_failed", { userId: user.id, err: e });
   }
   const idleMinutes = user.role.idleTimeoutMinutes ?? DEFAULT_IDLE_MINUTES;
   // Sesión nueva en cada inicio de sesión: el id nunca se reutiliza (sin fijación de sesión)

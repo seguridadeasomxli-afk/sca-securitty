@@ -19,7 +19,7 @@ const cookies = {
   callbackUrl: { name: secure ? "__Host-sca.callback" : "sca.callback", options: cookieOptions },
 };
 
-const PUBLIC_PATHS = ["/login", "/api/auth", "/api/health", "/api/tareas", "/api/caseta/dispositivo/reto"]; // /api/tareas se autentica con su propio token
+const PUBLIC_PATHS = ["/login", "/recuperar", "/divulgacion", "/.well-known", "/api/security-txt", "/api/auth", "/api/health", "/api/tareas", "/api/caseta/dispositivo/reto"]; // /api/tareas se autentica con su propio token
 
 export const authConfig = {
   pages: { signIn: "/login" },

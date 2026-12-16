@@ -392,3 +392,26 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   dispositivo revocado ya alertaban (olas 1 y 2.4).
 - **Retención de la bitácora de servidor:** la define el recolector del cliente; la bitácora
   de auditoría (BD) sigue siendo la fuente de verdad de las acciones de usuario.
+
+## D-S23 — Recuperación de contraseña, aviso de equipo nuevo y divulgación (SEC-011, SEC-026)
+- **Recuperación de autoservicio:** `/recuperar` pide usuario o correo y responde siempre el
+  mismo mensaje (no revela si la cuenta existe). Límite 5 solicitudes/h por IP y 3/h por
+  cuenta. El enlace lleva un token aleatorio de 32 bytes; en BD solo se guarda su HMAC
+  (`deriveKey("password-reset/v1")`), caduca en 15 min, es de un solo uso (consumo atómico) y
+  una solicitud nueva invalida las anteriores. La página del token usa `no-referrer`.
+- **Al restablecer:** la contraseña nueva pasa por `checkNewPassword()`, se revocan todas las
+  sesiones (`password_change`), se limpian los contadores de fallos, se audita
+  `PASSWORD_RESET` y se envía correo de confirmación. **El segundo factor no se restablece:**
+  quien tenga TOTP/passkey lo seguirá necesitando para entrar; perder el factor sigue siendo
+  un trámite con un administrador (identidad verificada en persona). Los oficiales de caseta
+  siguen además atados a la tableta registrada.
+- **Aviso de equipo nuevo:** cookie `sca_kd` (httpOnly, 400 días) con un identificador
+  aleatorio; en BD solo su HMAC (`known-device/v1`) por usuario. Inicio de sesión desde un
+  equipo no conocido → notificación en la app, correo y auditoría `NEW_DEVICE_LOGIN` con
+  navegador/sistema e IP. El primer equipo de una cuenta no se notifica (evita avisos en el
+  alta). Un fallo del aviso nunca bloquea el inicio de sesión.
+- **Divulgación responsable:** `/.well-known/security.txt` (RFC 9116) con `Expires` calculado a
+  un año, contacto de `SCA_SECURITY_CONTACT` (en producción `config-check` avisa si falta, igual
+  que `SMTP_HOST`) y política en `/divulgacion`.
+- **OIDC / Entra ID:** se documenta la integración (`security/OIDC_ENTRA_ID.md`) pero no se
+  activa: depende del inquilino del cliente.

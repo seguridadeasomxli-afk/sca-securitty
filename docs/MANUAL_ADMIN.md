@@ -209,3 +209,15 @@ conexión registrado se rechazan automáticamente.
 El servicio `backup` de docker compose respalda la BD cada 24 h y guarda 14 días (volumen
 `respaldos`). Copie esos respaldos y el volumen `evidencias` **fuera del servidor**
 periódicamente y **pruebe una restauración** al menos cada trimestre. Ver README › *Respaldos*.
+
+## 13. Recuperación de contraseña y avisos de equipo nuevo (D-S23)
+- En la pantalla de inicio, «¿Olvidaste tu contraseña?» envía un enlace al correo registrado
+  del usuario. El enlace vale 15 minutos y una sola vez; al usarlo se cierran todas las
+  sesiones de esa cuenta. Requiere SMTP configurado (`SMTP_HOST`).
+- El segundo factor **no** se recupera por correo: si un usuario perdió su teléfono o llave,
+  un administrador le restablece el 2FA desde Usuarios tras verificar su identidad en persona.
+- Cuando alguien entra desde un equipo o navegador nuevo, el usuario recibe un aviso en la app y
+  por correo. Si no fue él, debe cambiar su contraseña y avisar a seguridad; el evento queda en
+  Auditoría como «inicio desde equipo nuevo».
+- Reportes de vulnerabilidades: el contacto publicado en `/.well-known/security.txt` se define
+  con `SCA_SECURITY_CONTACT`; la política está en `/divulgacion`.

@@ -10,6 +10,7 @@ function client(): Redis | null {
   if (redis !== undefined) return redis;
   if (!process.env.REDIS_URL) return (redis = null);
   redis = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 1, lazyConnect: false, enableOfflineQueue: false });
+  redis.setMaxListeners(100); // muchas llamadas concurrentes esperan «ready» al arrancar
   redis.on("error", () => {
     /* se usa el respaldo en memoria */
   });

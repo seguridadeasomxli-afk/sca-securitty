@@ -479,6 +479,8 @@ model User {
   webauthnCredentials WebAuthnCredential[]
   sessions          UserSession[]
   recoveryCodes     MfaRecoveryCode[]
+  passwordResets    PasswordResetToken[]
+  knownDevices      KnownLoginDevice[]
   visitsCreated     Visit[]                  @relation("VisitCreatedBy")
   restrictedAdded   RestrictedEntry[]        @relation("RestrictedCreatedBy")
   accessEntries     AccessRecord[]           @relation("AccessEntryUser")
@@ -1588,4 +1590,36 @@ model DeviceOutage {
 
   @@index([deviceId, endedAt])
   @@map("device_outages")
+}
+
+/// Token de recuperación de contraseña (SEC-011, D-S23): un solo uso, 15 minutos. Solo se
+/// guarda el HMAC del token; el valor viaja únicamente en el enlace del correo.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  ip        String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("password_reset_tokens")
+}
+
+/// Navegador/equipo desde el que el usuario ya inició sesión (SEC-026): cookie aleatoria de
+/// larga duración; se guarda su HMAC por usuario. Uno nuevo dispara aviso por correo.
+model KnownLoginDevice {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyHash     String
+  userAgent   String?
+  ip          String?
+  firstSeenAt DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, keyHash])
+  @@map("known_login_devices")
 }

@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "10mb" },
   },
+  // SEC-026: /.well-known/security.txt (RFC 9116) se genera con Expires siempre vigente
+  async rewrites() {
+    return [{ source: "/.well-known/security.txt", destination: "/api/security-txt" }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

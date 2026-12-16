@@ -61,6 +61,10 @@ export function checkConfig(env: Record<string, string | undefined>): ConfigIssu
   else if (base64Bytes(enc) !== 32) issues.push({ level: "error", key: "ENCRYPTION_KEY", message: "Debe ser de exactamente 32 bytes en base64." });
   else if (distinctChars(Buffer.from(enc, "base64").toString("hex")) < 10) issues.push({ level: sev(prod), key: "ENCRYPTION_KEY", message: "No parece aleatoria." });
 
+  // SEC-026: contacto de security.txt y política de divulgación
+  if (deployment && !env.SCA_SECURITY_CONTACT?.trim()) issues.push({ level: "warning", key: "SCA_SECURITY_CONTACT", message: "Define el correo o URL para reportes de seguridad (/.well-known/security.txt)." });
+  // SEC-011: sin SMTP la recuperación de contraseña no puede enviar el enlace
+  if (deployment && !env.SMTP_HOST?.trim()) issues.push({ level: "warning", key: "SMTP_HOST", message: "Sin SMTP no llegan los enlaces de recuperación de contraseña ni los avisos de seguridad." });
   if (auth && enc && auth === enc) issues.push({ level: sev(prod), key: "ENCRYPTION_KEY", message: "No debe ser igual a AUTH_SECRET." });
 
   const app = dbPassword(env.DATABASE_URL);
