@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/lib/auth/auth.config";
 import { buildCsp, newNonce, permissionsPolicy } from "@/lib/security/csp";
+import { bodyLimitFor } from "@/lib/security/limits-core";
 
 // Next 16: el antiguo middleware se llama «proxy» (corre en Node). Verifica sesión (el callback
 // `authorized` redirige al login) y fija la CSP con nonce por petición (SEC-012, D-S18).
@@ -9,6 +10,13 @@ const { auth } = NextAuth(authConfig);
 const https = (process.env.AUTH_URL ?? process.env.APP_URL ?? "").startsWith("https://");
 
 export default auth((req) => {
+  // SEC-027: cuerpo declarado mayor al límite de la ruta → 413 antes de leerlo
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    const declared = Number(req.headers.get("content-length") ?? 0);
+    if (declared > bodyLimitFor(req.nextUrl.pathname, req.headers.has("next-action"))) {
+      return NextResponse.json({ error: "Solicitud demasiado grande." }, { status: 413 });
+    }
+  }
   const nonce = newNonce();
   const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === "development", https });
   const headers = new Headers(req.headers);

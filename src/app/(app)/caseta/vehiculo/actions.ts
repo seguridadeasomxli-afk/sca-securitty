@@ -1,6 +1,5 @@
 "use server";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/auth/session";
 import { matchRestricted } from "@/lib/access/rules";
 import { resolveCheckpoint, restrictedRows } from "@/lib/access/service";
 import { fieldErrors } from "@/lib/access/schemas";
@@ -14,7 +13,7 @@ import {
   registerVehicleExit,
   type VehicleEntryResult,
 } from "@/lib/vehicles/service";
-import { failure, type ActionResult } from "../action-utils";
+import { failure, type ActionResult, requireWithQuota } from "../action-utils";
 
 export interface PlateCheck {
   vehicle: VehicleLookup | null;
@@ -26,7 +25,7 @@ export interface PlateCheck {
 /** Autocompletado por placas + revisión contra lista restringida y entradas abiertas. */
 export async function plateCheckAction(checkpointId: string, plateRaw: string): Promise<ActionResult<PlateCheck>> {
   try {
-    const user = await requirePermission("vehicle.entry.create");
+    const user = await requireWithQuota("vehicle.entry.create", "search");
     const cp = await resolveCheckpoint(user, checkpointId);
     const plate = normalizePlate(plateRaw.slice(0, 20));
     if (plate.length < 4) return { ok: true, vehicle: null, warnings: [], blocked: false, insideSince: null };
@@ -46,13 +45,13 @@ export async function plateCheckAction(checkpointId: string, plateRaw: string): 
 }
 
 export async function searchInsideAction(checkpointId: string, q: string) {
-  const user = await requirePermission("vehicle.entry.create");
+  const user = await requireWithQuota("vehicle.entry.create", "search");
   const cp = await resolveCheckpoint(user, checkpointId);
   return peopleForVehicle(cp.siteId, q.slice(0, 80));
 }
 
 export async function resolveEmployeeAction(code: string): Promise<{ label: string } | { error: string }> {
-  await requirePermission("vehicle.entry.create");
+  await requireWithQuota("vehicle.entry.create", "search");
   const c = code.trim().slice(0, 80);
   const emp = await prisma.employee.findFirst({
     where: { deletedAt: null, OR: [{ badgeCode: { equals: c, mode: "insensitive" } }, { employeeNumber: { equals: c, mode: "insensitive" } }] },
@@ -64,7 +63,7 @@ export async function resolveEmployeeAction(code: string): Promise<{ label: stri
 
 export async function vehicleEntryAction(input: unknown): Promise<ActionResult<{ result: VehicleEntryResult }>> {
   try {
-    const user = await requirePermission("vehicle.entry.create");
+    const user = await requireWithQuota("vehicle.entry.create", "write");
     const parsed = vehicleEntrySchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fields: fieldErrors(parsed.error) };
     return { ok: true, result: await registerVehicleEntry(user, parsed.data) };
@@ -75,7 +74,7 @@ export async function vehicleEntryAction(input: unknown): Promise<ActionResult<{
 
 export async function vehicleExitAction(input: unknown): Promise<ActionResult<{ message: string; warnings: string[] }>> {
   try {
-    const user = await requirePermission("vehicle.entry.create");
+    const user = await requireWithQuota("vehicle.entry.create", "write");
     const parsed = vehicleExitSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los datos.", fields: fieldErrors(parsed.error) };
     const r = await registerVehicleExit(user, parsed.data);
@@ -87,7 +86,7 @@ export async function vehicleExitAction(input: unknown): Promise<ActionResult<{ 
 
 export async function utilityDepartureAction(input: unknown): Promise<ActionResult<{ message: string; warnings: string[] }>> {
   try {
-    const user = await requirePermission("vehicle.entry.create");
+    const user = await requireWithQuota("vehicle.entry.create", "write");
     const parsed = utilityDepartureSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fields: fieldErrors(parsed.error) };
     const r = await registerUtilityDeparture(user, parsed.data);
@@ -99,7 +98,7 @@ export async function utilityDepartureAction(input: unknown): Promise<ActionResu
 
 export async function utilityReturnAction(input: unknown): Promise<ActionResult<{ message: string; warnings: string[] }>> {
   try {
-    const user = await requirePermission("vehicle.entry.create");
+    const user = await requireWithQuota("vehicle.entry.create", "write");
     const parsed = utilityReturnSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fields: fieldErrors(parsed.error) };
     const r = await registerUtilityReturn(user, parsed.data);

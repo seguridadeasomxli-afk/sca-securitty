@@ -32,7 +32,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-024 | Baja | Corregido | `authTagLength: 16` en `src/lib/crypto.ts` | `tests/unit/crypto.test.ts` |
 | SEC-025 | Baja | Corregido | Llaves HKDF por propósito (`src/lib/keys.ts`); `.env.example` sin secretos | `tests/unit/keys.test.ts` |
 | SEC-026 | Info | Abierto | Ola 3 | — |
-| SEC-027 | Media | Abierto | Ola 2 | — |
+| SEC-027 | Media | Corregido | Cuotas por usuario (búsqueda, registros, evidencias, exportaciones con alerta `MASS_EXPORT`, sync por tableta); 413 por tamaño de cuerpo según la ruta en el proxy y lectura con tope; evidencia ≤ 4 MB; `statement_timeout` 30 s e `idle_in_transaction_session_timeout` en la conexión y en el rol `sca_app` (D-S21) | `tests/security/limits.test.ts`, `tests/unit/limits.test.ts`, `tests/e2e/encabezados.spec.ts` (413) |
 
 ## Hallazgos adicionales durante la remediación
 

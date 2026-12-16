@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { recentAuthRedirect } from "@/lib/auth/reauth";
+import { quotaResponse } from "@/lib/security/limits";
 import { writeAudit } from "@/lib/audit";
 import { exportPersonData, PrivacyError } from "@/lib/privacy/arco";
 
@@ -14,6 +15,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!user.permissions.has("privacy.manage")) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
   const stepUp = recentAuthRedirect(user, req);
   if (stepUp) return stepUp;
+  const limited = await quotaResponse(user.id, "export");
+  if (limited) return limited;
   const { id } = await params;
   try {
     const data = await exportPersonData(id);

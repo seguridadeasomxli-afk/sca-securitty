@@ -9,6 +9,7 @@ import { prisma, type Tx } from "./db";
 import { sanitizeImage, type ImageMime } from "./security/image-sanitize";
 import { malwareFailOpen, malwareScanEnabled, scanBytes } from "./security/malware-scan";
 import { raiseSecurityAlert } from "./security/alerts";
+import { enforceQuota, QuotaError } from "./security/limits";
 
 /**
  * Almacenamiento de evidencias (D-023).
@@ -20,7 +21,8 @@ import { raiseSecurityAlert } from "./security/alerts";
 
 /** Solo imágenes (cámara y firma): se reencodifican al guardar. PDF ya no se acepta (SEC-014). */
 export const ALLOWED_EVIDENCE_MIME = new Set<string>(["image/jpeg", "image/png", "image/webp"]);
-export const MAX_EVIDENCE_BYTES = 8 * 1024 * 1024;
+/** La cámara entrega JPEG ≤ 1280 px (~300 KB); 4 MB deja margen sin permitir abuso (SEC-027). */
+export const MAX_EVIDENCE_BYTES = 4 * 1024 * 1024;
 
 /** Verifica la firma binaria (magic bytes) además del MIME declarado. */
 export function sniffMime(buf: Uint8Array): string | null {
@@ -111,7 +113,7 @@ export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; mime: Image
   if (!m) throw new EvidenceError("Imagen inválida.");
   const bytes = new Uint8Array(Buffer.from(m[2]!, "base64"));
   if (bytes.byteLength === 0) throw new EvidenceError("La imagen está vacía.");
-  if (bytes.byteLength > MAX_EVIDENCE_BYTES) throw new EvidenceError("La imagen excede 8 MB.");
+  if (bytes.byteLength > MAX_EVIDENCE_BYTES) throw new EvidenceError("La imagen excede 4 MB.");
   const mime = sniffMime(bytes);
   if (!mime || !ALLOWED_EVIDENCE_MIME.has(mime) || mime !== m[1]) {
     throw new EvidenceError("Tipo de archivo no permitido.");
@@ -125,6 +127,12 @@ export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; mime: Image
  */
 export async function prepareEvidence(dataUrl: string, ctx: { uploadedById: string; kind: string }): Promise<{ bytes: Uint8Array; mime: ImageMime }> {
   const { bytes, mime } = decodeDataUrl(dataUrl);
+  try {
+    await enforceQuota(ctx.uploadedById, "upload");
+  } catch (e) {
+    if (e instanceof QuotaError) throw new EvidenceError("Demasiadas fotografías en poco tiempo. Espera un momento e intenta de nuevo.");
+    throw e;
+  }
   if (malwareScanEnabled()) {
     const r = await scanBytes(bytes);
     if (r.status === "infected") {

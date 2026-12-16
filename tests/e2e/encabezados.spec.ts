@@ -38,3 +38,12 @@ test("la cámara solo se permite en caseta", async ({ page }) => {
   const { request } = page.context();
   expect((await request.get("/offline.html")).headers()["content-security-policy"]).toContain("script-src 'self';");
 });
+
+/** SEC-027: un cuerpo más grande que el límite de la ruta se rechaza antes de leerlo. */
+test("ataque: cuerpo enorme a una API pequeña recibe 413", async ({ page }) => {
+  await login(page, "supervisor.mxl");
+  const big = await page.request.post("/api/caseta/latido", { data: "x".repeat(200 * 1024), headers: { "content-type": "text/plain" } });
+  expect(big.status()).toBe(413);
+  const sync = await page.request.post("/api/caseta/sync", { data: "x".repeat(3 * 1024 * 1024), headers: { "content-type": "application/json" } });
+  expect(sync.status()).toBe(413);
+});

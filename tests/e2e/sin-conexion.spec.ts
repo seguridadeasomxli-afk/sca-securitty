@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { login, sql } from "./helpers";
+
+/** Caché de páginas del service worker con la versión vigente de public/sw.js. */
+const PAGES_CACHE = `sca-pages-${/const VERSION = "([^"]+)"/.exec(readFileSync("public/sw.js", "utf8"))![1]}`;
 
 /** Requiere el build de producción: el service worker no se registra en `next dev`. */
 test("criterio: la caseta sigue registrando sin internet y sincroniza sin duplicados", async ({ page, context }) => {
@@ -22,7 +26,7 @@ test("criterio: la caseta sigue registrando sin internet y sincroniza sin duplic
   test.skip(!hasSw, "Sin service worker (servidor de desarrollo): corre contra `npm run build && npm run start`.");
   await page.reload();
   await expect
-    .poll(async () => page.evaluate(async () => (await (await caches.open("sca-pages-v3")).keys()).map((r) => new URL(r.url).pathname)), { timeout: 20_000 })
+    .poll(async () => page.evaluate(async (name) => (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname), PAGES_CACHE), { timeout: 20_000 })
     .toContain("/caseta/entrada/empleado");
 
   await context.setOffline(true);

@@ -209,7 +209,7 @@ export function syncQueue(userId: string): Promise<SyncReport> {
       } else {
         // Error temporal: se reintenta en la siguiente corrida
         await updateItem({ ...item, attempts: item.attempts + 1, error: body.error });
-        if (res.status >= 500) break;
+        if (res.status >= 500 || res.status === 429) break; // 429: cuota (SEC-027), seguir en la próxima corrida
       }
     }
     return report;

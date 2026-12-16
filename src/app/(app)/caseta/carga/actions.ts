@@ -1,5 +1,4 @@
 "use server";
-import { requirePermission } from "@/lib/auth/session";
 import { resolveCheckpoint } from "@/lib/access/service";
 import { fieldErrors } from "@/lib/access/schemas";
 import { cargoEntrySchema, cargoExitSchema, dockActionSchema, yardLocationSchema } from "@/lib/cargo/schemas";
@@ -14,25 +13,25 @@ import {
   type CargoExitResult,
 } from "@/lib/cargo/service";
 import { normalizePlate } from "@/lib/vehicles/rules";
-import { failure, type ActionResult } from "../action-utils";
+import { failure, type ActionResult, requireWithQuota } from "../action-utils";
 
 export async function driverLookupAction(license: string): Promise<DriverLookup | null> {
-  await requirePermission("cargo.entry.create");
+  await requireWithQuota("cargo.entry.create", "search");
   return driverLookup(license.slice(0, 30));
 }
 
 export async function tractorLookupAction(term: string) {
-  await requirePermission("cargo.entry.create");
+  await requireWithQuota("cargo.entry.create", "search");
   return tractorLookup(term.slice(0, 30));
 }
 
 export async function trailerLookupAction(term: string) {
-  await requirePermission("cargo.entry.create");
+  await requireWithQuota("cargo.entry.create", "search");
   return trailerLookup(term.slice(0, 30));
 }
 
 export async function shipmentLookupAction(checkpointId: string, code: string) {
-  const user = await requirePermission("cargo.entry.create");
+  const user = await requireWithQuota("cargo.entry.create", "search");
   const cp = await resolveCheckpoint(user, checkpointId);
   return shipmentLookup(cp.siteId, code.slice(0, 40));
 }
@@ -48,7 +47,7 @@ export async function cargoPrecheckAction(args: {
   tractorPlate: string;
   trailerPlate?: string | null;
 }): Promise<{ warnings: string[]; blocked: boolean }> {
-  const user = await requirePermission("cargo.entry.create");
+  const user = await requireWithQuota("cargo.entry.create", "search");
   const cp = await resolveCheckpoint(user, args.checkpointId);
   const s = await screenCargo({
     siteId: cp.siteId,
@@ -70,7 +69,7 @@ export async function cargoPrecheckAction(args: {
 
 export async function cargoEntryAction(input: unknown): Promise<ActionResult<{ result: CargoEntryResult }>> {
   try {
-    const user = await requirePermission("cargo.entry.create");
+    const user = await requireWithQuota("cargo.entry.create", "write");
     const parsed = cargoEntrySchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fields: fieldErrors(parsed.error) };
     return { ok: true, result: await registerCargoEntry(user, parsed.data) };
@@ -81,7 +80,7 @@ export async function cargoEntryAction(input: unknown): Promise<ActionResult<{ r
 
 export async function dockActionAction(input: unknown): Promise<ActionResult<{ message: string }>> {
   try {
-    const user = await requirePermission("cargo.entry.create");
+    const user = await requireWithQuota("cargo.entry.create", "write");
     const parsed = dockActionSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los sellos capturados.", fields: fieldErrors(parsed.error) };
     return { ok: true, ...(await dockAction(user, parsed.data)) };
@@ -92,7 +91,7 @@ export async function dockActionAction(input: unknown): Promise<ActionResult<{ m
 
 export async function cargoExitAction(input: unknown): Promise<ActionResult<{ result: CargoExitResult }>> {
   try {
-    const user = await requirePermission("cargo.entry.create");
+    const user = await requireWithQuota("cargo.entry.create", "write");
     const parsed = cargoExitSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fields: fieldErrors(parsed.error) };
     return { ok: true, result: await registerCargoExit(user, parsed.data) };
@@ -103,7 +102,7 @@ export async function cargoExitAction(input: unknown): Promise<ActionResult<{ re
 
 export async function yardLocationAction(input: unknown): Promise<ActionResult<object>> {
   try {
-    const user = await requirePermission("cargo.entry.create");
+    const user = await requireWithQuota("cargo.entry.create", "write");
     const parsed = yardLocationSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Ubicación inválida.", fields: fieldErrors(parsed.error) };
     await updateYardLocation(user, parsed.data.yardStayId, parsed.data.location);

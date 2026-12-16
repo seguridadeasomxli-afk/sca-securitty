@@ -347,3 +347,23 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
 - **Marca de agua** en identificaciones (`ID_PHOTO`, `DOCUMENT`): «SCA usuario fecha UTC»
   en diagonal, aplicada al servir (no se guarda) con una fuente de mapa de bits propia (la
   imagen de producción no trae fuentes). Se sirve con `no-store`.
+
+## D-S21 — Límites por usuario, por ruta y de tiempo de consulta (SEC-027)
+- **Cuotas por usuario** (`src/lib/security/limits.ts`, ventana fija en Redis): búsquedas y
+  escaneos de caseta 120/min, registros de caseta 60/min, evidencias 400/h, exportaciones 20/h,
+  sincronización sin conexión 120/min por tableta. Son holgadas para la operación en hora pico
+  (un oficial no registra un acceso por segundo) y frenan scripts o una cuenta comprometida.
+  Las Server Actions de caseta usan `requireWithQuota(permiso, cuota)`; los route handlers
+  `quotaResponse()` (429 + `Retry-After`). Pasar la cuota de exportación levanta `MASS_EXPORT`
+  (una vez por ventana). La cola sin conexión trata el 429 como pausa y reintenta después.
+- **Cuerpo por ruta:** el proxy rechaza con 413 un `Content-Length` mayor al límite: Server
+  Actions 10 MB (una entrada de carga lleva hasta 17 fotos de inspección), `/api/caseta/sync`
+  2.5 MB, resto de `/api` 64 KB, otros POST 1 MB. Las rutas que leen cuerpo lo hacen con
+  `readBodyLimited()`, que corta el flujo aunque no haya `Content-Length`. Caddy mantiene su tope
+  global de 12 MB. Cada evidencia ≤ 4 MB (la cámara entrega JPEG ≤ 1280 px, ~300 KB).
+- **Tiempo de consulta:** la conexión de la app fija `statement_timeout` 30 s
+  (`DB_STATEMENT_TIMEOUT_MS`) e `idle_in_transaction_session_timeout` 60 s; el rol `sca_app`
+  los trae también (`roles.sql`) por si otro cliente usa sus credenciales; `sca_readonly` 120 s.
+  Migraciones, seed y bootstrap (rol dueño) no tienen límite.
+- **Compromiso aceptado:** Next solo permite un límite global para Server Actions; el límite
+  fino por acción lo dan los esquemas Zod (número de fotos) y el tamaño por evidencia.

@@ -14,6 +14,10 @@ SELECT format('ALTER ROLE sca_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBY
 SELECT format('CREATE ROLE sca_readonly LOGIN PASSWORD %L', :'readonly_password')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sca_readonly') \gexec
 SELECT format('ALTER ROLE sca_readonly LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD %L', :'readonly_password') \gexec
+-- SEC-027: tiempo máximo por consulta y por transacción ociosa (respaldo del límite que fija la app)
+ALTER ROLE sca_app SET statement_timeout = '30s';
+ALTER ROLE sca_app SET idle_in_transaction_session_timeout = '60s';
+ALTER ROLE sca_readonly SET statement_timeout = '120s';
 
 -- Ninguno puede crear objetos en el esquema público
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;

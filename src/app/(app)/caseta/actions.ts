@@ -14,7 +14,7 @@ import {
 import { findKnownPerson, resolveScan, type KnownPerson, type ScanResult } from "@/lib/access/queries";
 import { employeeEntrySchema, exitSchema, externalEntrySchema, fieldErrors } from "@/lib/access/schemas";
 import { CHECKPOINT_COOKIE } from "./checkpoint";
-import { failure, type ActionResult } from "./action-utils";
+import { failure, type ActionResult, requireWithQuota } from "./action-utils";
 
 export type { ActionResult } from "./action-utils";
 
@@ -38,7 +38,7 @@ export async function selectCheckpointAction(checkpointId: string): Promise<Acti
 
 export async function resolveScanAction(checkpointId: string, raw: string): Promise<ActionResult<{ result: ScanResult }>> {
   try {
-    const user = await requirePermission("inside.view");
+    const user = await requireWithQuota("inside.view", "search");
     const cp = await resolveCheckpoint(user, checkpointId);
     return { ok: true, result: await resolveScan(cp.siteId, raw.slice(0, 200)) };
   } catch (e) {
@@ -48,7 +48,7 @@ export async function resolveScanAction(checkpointId: string, raw: string): Prom
 
 export async function employeeEntryAction(input: unknown): Promise<ActionResult<{ result: EntryResult }>> {
   try {
-    const user = await requirePermission("access.entry.create");
+    const user = await requireWithQuota("access.entry.create", "write");
     const parsed = employeeEntrySchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los datos.", fields: fieldErrors(parsed.error) };
     const result = await registerEmployeeEntry(user, parsed.data);
@@ -61,7 +61,7 @@ export async function employeeEntryAction(input: unknown): Promise<ActionResult<
 
 export async function employeeExitAction(checkpointId: string, code: string, clientId?: string): Promise<ActionResult<{ message: string; warnings: string[] }>> {
   try {
-    const user = await requirePermission("access.exit.create");
+    const user = await requireWithQuota("access.exit.create", "write");
     const id = typeof clientId === "string" && /^[0-9a-f-]{36}$/i.test(clientId) ? clientId : undefined;
     const r = await registerEmployeeExit(user, checkpointId, code.slice(0, 80), { clientId: id });
     revalidatePath("/caseta");
@@ -87,7 +87,7 @@ export async function lookupPersonAction(args: {
   companyId?: string | null;
 }): Promise<ActionResult<PersonLookup>> {
   try {
-    const user = await requirePermission("access.entry.create");
+    const user = await requireWithQuota("access.entry.create", "search");
     const cp = await resolveCheckpoint(user, args.checkpointId);
     const person = args.idTypeId && args.idNumber ? await findKnownPerson(args.idTypeId, args.idNumber.slice(0, 40)) : null;
     const s = await screenPerson({
@@ -111,7 +111,7 @@ export async function lookupPersonAction(args: {
 
 export async function externalEntryAction(input: unknown): Promise<ActionResult<{ result: EntryResult }>> {
   try {
-    const user = await requirePermission("access.entry.create");
+    const user = await requireWithQuota("access.entry.create", "write");
     const parsed = externalEntrySchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fields: fieldErrors(parsed.error) };
     const result = await registerExternalEntry(user, parsed.data);
@@ -124,7 +124,7 @@ export async function externalEntryAction(input: unknown): Promise<ActionResult<
 
 export async function exitAction(input: unknown): Promise<ActionResult<{ message: string; warnings: string[] }>> {
   try {
-    const user = await requirePermission("access.exit.create");
+    const user = await requireWithQuota("access.exit.create", "write");
     const parsed = exitSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los datos.", fields: fieldErrors(parsed.error) };
     const r = await registerExit(user, parsed.data);

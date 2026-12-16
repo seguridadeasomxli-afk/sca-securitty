@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createDeviceChallenge } from "@/lib/auth/devices";
 import { isSameOrigin } from "@/lib/csrf";
 import { rateLimit } from "@/lib/rate-limit";
+import { readBodyLimited } from "@/lib/security/limits";
 import { clientIpFromHeaders } from "@/lib/request-meta";
 
 export const runtime = "nodejs";
@@ -18,7 +19,14 @@ export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) return NextResponse.json({ error: "Origen no permitido." }, { status: 403 });
   const rl = await rateLimit(`device-challenge:${clientIpFromHeaders(req.headers) ?? "?"}`, 30, 60);
   if (!rl.allowed) return NextResponse.json({ error: "Demasiadas solicitudes." }, { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } });
-  const p = body.safeParse(await req.json().catch(() => null));
+  const raw = await readBodyLimited(req, 4096);
+  let json: unknown = null;
+  try {
+    json = raw ? JSON.parse(raw) : null;
+  } catch {
+    /* inválido */
+  }
+  const p = body.safeParse(json);
   if (!p.success) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
   const c = await createDeviceChallenge(p.data.deviceId);
   return NextResponse.json(c, { headers: { "Cache-Control": "no-store" } });

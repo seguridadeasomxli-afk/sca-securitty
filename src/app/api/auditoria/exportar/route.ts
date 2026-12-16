@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { recentAuthRedirect } from "@/lib/auth/reauth";
+import { quotaResponse } from "@/lib/security/limits";
 import { writeAudit } from "@/lib/audit";
 import { buildSignedAuditExport } from "@/lib/security/audit-export";
 
@@ -16,6 +17,8 @@ export async function GET(req: NextRequest) {
   if (!user.permissions.has("audit.view")) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
   const stepUp = recentAuthRedirect(user, req);
   if (stepUp) return stepUp;
+  const limited = await quotaResponse(user.id, "export");
+  if (limited) return limited;
   const sp = req.nextUrl.searchParams;
   const desde = sp.get("desde") ?? "";
   const hasta = sp.get("hasta") ?? "";

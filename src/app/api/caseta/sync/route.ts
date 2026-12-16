@@ -8,6 +8,7 @@ import { EvidenceError } from "@/lib/storage";
 import { isSameOrigin } from "@/lib/csrf";
 import { activeDevice, capturedDuringOutage, markDeviceSeen, SYNC_GRACE_MS, SYNC_REVIEW_MS, verifySignedRequest } from "@/lib/auth/devices";
 import { raiseSecurityAlert } from "@/lib/security/alerts";
+import { BODY_LIMITS, quotaResponse, readBodyLimited } from "@/lib/security/limits";
 import { writeAudit } from "@/lib/audit";
 import { capturedAtError, OFFLINE_KINDS } from "@/lib/offline/rules";
 import type { PermissionKey } from "@/lib/rbac/permissions";
@@ -50,8 +51,10 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ status: "auth", error: "Inicia sesión para sincronizar." }, { status: 401 });
   const device = await activeDevice(user.deviceId);
   if (!device) return NextResponse.json({ status: "device", error: "Solo una tableta registrada puede sincronizar registros sin conexión." }, { status: 403 });
-  const raw = await req.text();
-  if (raw.length > 2_000_000) return conflict("Registro demasiado grande.");
+  const limited = await quotaResponse(`device:${device.id}`, "sync");
+  if (limited) return limited;
+  const raw = await readBodyLimited(req, BODY_LIMITS.sync); // corta el flujo, no lo carga entero
+  if (raw === null) return conflict("Registro demasiado grande.");
   if (!verifySignedRequest(device, req.headers, "POST", "/api/caseta/sync", raw)) {
     return NextResponse.json({ status: "device", error: "Firma de la tableta inválida o vencida." }, { status: 403 });
   }
