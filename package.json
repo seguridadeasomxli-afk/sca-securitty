@@ -62,7 +62,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.20.8",
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
