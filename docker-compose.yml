@@ -3,7 +3,7 @@ name: sca
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:7f634ea2234cfa863bbc86534c76263ad759af36bd36c1354d486f512efd279d
     environment:
       POSTGRES_USER: sca
       POSTGRES_PASSWORD: sca
@@ -22,7 +22,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     command: ["redis-server", "--appendonly", "yes"]
     ports: ["127.0.0.1:${SCA_REDIS_PORT:-6379}:6379"]  # SCA_REDIS_PORT: otro puerto si 6379 está ocupado
     volumes: [redisdata:/data]
@@ -48,7 +48,7 @@ services:
   # Respaldo automático de la BD (D-053): pg_dump comprimido cada BACKUP_INTERVAL_HOURS,
   # conserva BACKUP_KEEP_DAYS días en el volumen "respaldos". Ver README › Respaldos.
   backup:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:7f634ea2234cfa863bbc86534c76263ad759af36bd36c1354d486f512efd279d
     environment:
       PGHOST: postgres
       PGUSER: sca

@@ -437,3 +437,25 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   3 en 10 min en un sitio → alerta `FORGED_CODE`.
 - **SEC-024:** ya corregido en la ola 1; una prueba recorre el código y falla si algún
   `createCipheriv/createDecipheriv` GCM no fija `authTagLength: 16`.
+
+## D-S25 — Imagen y contenedores de producción endurecidos (SEC-017)
+- **Imagen final distroless** (`gcr.io/distroless/nodejs22-debian12:nonroot`): sin shell, sin
+  gestor de paquetes, sin npm, usuario 65532. Se compila en `node:22-bookworm` (trae openssl y
+  certificados: no hay `apt-get`). El arranque (`scripts/docker-entrypoint.mjs`) migra con el rol
+  dueño en un proceso hijo y quita `MIGRATE_DATABASE_URL` del entorno antes de cargar la app.
+  Consecuencia: no se puede entrar al contenedor de la app con `sh`; diagnóstico con
+  `docker logs`, `docker cp` o una imagen de depuración aparte.
+- **Todas las imágenes fijadas por digest** (base, postgres, redis, caddy, clamav; también en el
+  compose de desarrollo). Dependabot propone las actualizaciones (3.3).
+- **Compose de producción:** todos los servicios con `read_only`, `cap_drop: [ALL]` (postgres y
+  redis solo recuperan las capacidades que su entrypoint usa para ajustar el volumen y bajar de
+  usuario; caddy solo `NET_BIND_SERVICE`), `no-new-privileges`, `pids_limit`, bitácora rotada
+  (10 MB × 5) e `init` en la app. El código es de root y la app solo escribe en `/app/storage`
+  (volumen) y en la caché tmpfs.
+- **Verificación automática:** `bash scripts/verificar-contenedores.sh [reporte.md]` levanta la
+  pila de producción con secretos aleatorios y comprueba 50 controles (usuario, shell, solo
+  lectura, capacidades, digests, puertos, red interna, contraseña de Redis, HTTPS/HSTS/CSP,
+  migraciones y rol `sca_app`). Evidencia: `security/EVIDENCIAS/ola3/contenedores-sec017.md`.
+- **Construcción detrás de un proxy con CA propia:** `docker build --secret id=ca,src=ca.crt`.
+- **SBOM** CycloneDX 1.6 de dependencias de producción en `security/sbom/`; escaneo Trivy y
+  firma de la imagen (Cosign) en el pipeline (3.3).

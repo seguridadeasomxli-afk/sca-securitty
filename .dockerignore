@@ -8,3 +8,9 @@ test-results
 storage
 respaldos
 .env.prod
+tests
+security
+data
+tsconfig.tsbuildinfo
+.github
+*.log

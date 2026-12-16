@@ -38,6 +38,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Roles de BD en el volumen de dev | `bash scripts/db-roles.sh` |
 | Producción (compose endurecido) | `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d` |
 | Cifrar en sitio datos personales existentes (idempotente) | `npm run db:encrypt-fields` |
+| Verificar contenedores de producción endurecidos (Docker) | `bash scripts/verificar-contenedores.sh` |
 | Verificar exportación firmada de bitácora | `node scripts/verificar-bitacora.mjs <archivo.json>` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
@@ -175,6 +176,11 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Cada corrección** lleva prueba de regresión y prueba de que el ataque falla
   (`tests/security/`); commit `security: SEC-xxx …`; actualizar `security/REPORTE_HALLAZGOS.md`.
 - Producción solo con `docker-compose.prod.yml`: sin puertos de BD/Redis publicados.
+- **Contenedores (D-S25):** imagen nueva o actualizada → fijada por digest. La app es distroless
+  (sin shell): nada de `sh -c` ni `exec app <comando>`; usar `docker cp` o el servicio `tools`.
+  Servicio nuevo en el compose de producción → `read_only`, `cap_drop: [ALL]`,
+  `no-new-privileges`, `pids_limit`, `logging: *logging`, y agregarlo a
+  `scripts/verificar-contenedores.sh`.
 
 ## Convenciones
 - **Idioma:** UI en español (México); código, tablas, variables y commits en inglés.

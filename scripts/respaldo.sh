@@ -9,7 +9,11 @@ docker compose exec -T postgres pg_dump -U sca -d sca --format=custom --no-owner
 echo "BD → respaldos/sca-$STAMP.dump"
 # Evidencias (fotos y firmas) del volumen "evidencias", solo si el contenedor app existe
 if docker compose ps --status running --services 2>/dev/null | grep -qx app; then
-  docker compose exec -T app tar -czf - -C /app/storage . > "respaldos/evidencias-$STAMP.tar.gz"
+  # La imagen de la app no tiene shell ni tar (distroless, SEC-017): se copia y se empaqueta aquí
+  TMP="respaldos/.evidencias-$STAMP"
+  docker compose cp app:/app/storage "$TMP" >/dev/null
+  tar -czf "respaldos/evidencias-$STAMP.tar.gz" -C "$TMP" .
+  rm -rf "$TMP"
   echo "Evidencias → respaldos/evidencias-$STAMP.tar.gz"
 else
   echo "(app no está corriendo en Docker: copia la carpeta STORAGE_LOCAL_DIR manualmente)"
