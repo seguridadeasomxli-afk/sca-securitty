@@ -213,7 +213,7 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
    enmiendas con doble control, CSRF en sync, E2E en repo, OpenAPI, respaldos, despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Las 6 fases están completas; fase de seguridad ola 1 terminada y ola 2 en curso (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados): 181 unitarias, 48 de integración,
+- Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados): 181 unitarias, 48 de integración,
   126 de seguridad y 20 recorridos E2E (Playwright).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
