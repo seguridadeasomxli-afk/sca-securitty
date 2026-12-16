@@ -101,7 +101,7 @@ src/components/    ui/ (shadcn-style), app/ y caseta/ (cámara, firma, lector QR
 tests/unit/        Vitest (unitarias)
 tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/salida, vehículos y carga, analítica,
                    sin conexión, privacidad, enmiendas)
-tests/e2e/         Playwright (caseta, carga/monitor, evacuación, sin conexión, analítica)
+tests/e2e/         Playwright (caseta, carga/monitor, evacuación, sin conexión, analítica, matriz de autorización)
 public/            sw.js (service worker), offline.html, icons/ (PWA); manifest en src/app/manifest.ts
 scripts/           iniciar-demo.sh, respaldo*.sh, restaurar.sh, ci-pruebas.sh, verificar-contenedores.sh
 .github/           workflows (seguridad, codeql, zap), dependabot.yml, CODEOWNERS, plantilla de PR
@@ -181,6 +181,7 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   `permissions` mínimos, checkout con `persist-credentials: false`, nunca `pull_request_target` ni
   `${{ github.event.* }}` en `run:`. Excepción de vulnerabilidad → VEX + `osv-scanner.toml` con
   `ignoreUntil` ≤ 6 meses. Nada de `.gitleaksignore` para secretos reales (rotar: `security/PROTECCION_RAMAS.md` §6).
+  Página nueva con `[id]` → agregar su entidad en `ENTITY` de `tests/e2e/matriz-autorizacion.spec.ts` (D-S28).
   Regla de CLAUDE.md que pueda verificarse estáticamente → agregarla a `.semgrep/sca.yml` con su caso en `.semgrep/sca.tsx`.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
@@ -238,8 +239,8 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 ## Estado actual / pendientes conocidos
 - Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados);
   ola 3 terminada (3.1 contenedores, 3.2 respaldos, 3.3 CI de seguridad en GitHub Actions): 259 unitarias
-  (incluye matriz de autorización y cadena de suministro), 48 de integración, 134 de seguridad y 20 recorridos E2E (Playwright).
-  Siguiente: ola 4 (matriz dinámica rol × endpoint × sitio, pentest y paquete documental).
+  (incluye matriz de autorización y cadena de suministro), 48 de integración, 134 de seguridad y 28 recorridos E2E (Playwright, incluye la matriz dinámica rol × ruta × sitio).
+  Ola 4 en curso: 4.1 matriz dinámica lista (D-S28); faltan 4.2 pruebas de ataque y 4.3 paquete documental.
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

@@ -1,0 +1,10142 @@
+[
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/auditoria",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Fauditoria"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/configuracion",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Fconfiguracion"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/dispositivos",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Fdispositivos"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/privacidad",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Fprivacidad"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/roles",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Froles"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/usuarios/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Fusuarios%2Fusr_anfitrion_mxl"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/usuarios/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Fusuarios%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/admin/usuarios",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Fusuarios"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/alertas/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Falertas%2Fcmxq9s6ag001fys7dtu2lie0h"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/alertas",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Falertas"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/analitica/detalle",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fanalitica%2Fdetalle"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/analitica",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fanalitica"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/analitica/reportes",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fanalitica%2Freportes"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fcarga%2Fca_0001otf"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fcarga%2Fca_0001otf%2Fsalida"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/carga/entrada",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fcarga%2Fentrada"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/carga",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fcarga"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/dentro",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fdentro"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/entrada/empleado",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fentrada%2Fempleado"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/entrada/externo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fentrada%2Fexterno"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/entrada",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fentrada"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/novedades",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fnovedades"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/patio",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fpatio"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/pendientes",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fpendientes"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fsalida%2Fcmxpqoef40001tk7d59rxel24"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/salida",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fsalida"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/turno/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fturno%2Fmatriz_handover_MXL"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/turno",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fturno"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Futilitario%2Fregreso%2Fut_0001opd"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/utilitario/salida",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Futilitario%2Fsalida"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/vehiculo/entrada",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fvehiculo%2Fentrada"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/vehiculo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fvehiculo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcaseta%2Fvehiculo%2Fsalida%2Fva_0001omw"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/empleados/importar",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fempleados%2Fimportar"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/gafetes/[employeeId]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fgafetes%2Femp_000003a"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fmonitor%2Fevacuacion%2Fmatriz_muster_MXL"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/monitor/evacuacion",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fmonitor%2Fevacuacion"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/monitor",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fmonitor"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/notificaciones",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fnotificaciones"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2F"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/perfil",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fperfil"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/registros/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fregistros%2Fcmxpqoef40001tk7d59rxel24"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/registros/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fregistros%2Fcarga%2Fca_0001otf"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/registros/carga",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fregistros%2Fcarga"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/registros",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fregistros"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/registros/utilitarios",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fregistros%2Futilitarios"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/registros/vehiculos/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fregistros%2Fvehiculos%2Fva_0001omw"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/registros/vehiculos",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fregistros%2Fvehiculos"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/visitas/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fvisitas%2Fvis_00004tm"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/visitas/nueva",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fvisitas%2Fnueva"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/visitas",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fvisitas"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/sitios",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fsitios"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/sitios/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fsitios%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/zonas",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fzonas"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/zonas/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fzonas%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/andenes",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fandenes"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/andenes/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fandenes%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/casetas",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fcasetas"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/casetas/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fcasetas%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/dispositivos",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fdispositivos"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/dispositivos/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fdispositivos%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/turnos",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fturnos"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/turnos/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fturnos%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/empresas",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fempresas"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/empresas/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fempresas%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/documentos",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fdocumentos"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/documentos/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fdocumentos%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/empleados",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fempleados"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/empleados/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fempleados%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/personas",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fpersonas"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/personas/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fpersonas%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/choferes",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fchoferes"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/choferes/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fchoferes%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/vehiculos",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fvehiculos"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/vehiculos/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fvehiculos%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/remolques",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fremolques"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/remolques/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fremolques%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/niveles-acceso",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fniveles-acceso"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/niveles-acceso/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fniveles-acceso%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/gafetes",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fgafetes"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/gafetes/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fgafetes%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/lista-restringida",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Flista-restringida"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/lista-restringida/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Flista-restringida%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/tipos-identificacion",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Ftipos-identificacion"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/tipos-identificacion/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Ftipos-identificacion%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/motivos-visita",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fmotivos-visita"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/motivos-visita/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fmotivos-visita%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/tipos-movimiento",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Ftipos-movimiento"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/tipos-movimiento/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Ftipos-movimiento%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/tipos-operacion",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Ftipos-operacion"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/tipos-operacion/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Ftipos-operacion%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/sobreestancia",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fsobreestancia"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/sobreestancia/nuevo",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fsobreestancia%2Fnuevo"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fcatalogos%2Fempleados%2Femp_000003a"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/api/monitor",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fmonitor"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/api/analitica/exportar?formato=xlsx",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fanalitica%2Fexportar%3Fformato%3Dxlsx"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/api/analitica/detalle?vista=personas&formato=xlsx",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fanalitica%2Fdetalle%3Fvista%3Dpersonas%26formato%3Dxlsx"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/api/auditoria/exportar?desde=2026-12-15&hasta=2026-12-15",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fauditoria%2Fexportar%3Fdesde%3D2026-12-15%26hasta%3D2026-12-15"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/api/catalogos/empleados/plantilla",
+  "site": "-",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fcatalogos%2Fempleados%2Fplantilla"
+ },
+ {
+  "user": "(sin sesión)",
+  "role": "-",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "MXL",
+  "expected": [
+   "login"
+  ],
+  "got": "login",
+  "status": 302,
+  "location": "/login?callbackUrl=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fevacuacion%2Fmatriz_muster_MXL%2Fpdf"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/auditoria",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/configuracion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/dispositivos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/privacidad",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/roles",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/usuarios/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/usuarios/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/usuarios/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/admin/usuarios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/alertas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/alertas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/alertas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/analitica/detalle",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/analitica",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/analitica/reportes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/carga/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/dentro",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/entrada/empleado",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/entrada/externo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/novedades",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/patio",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/pendientes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/turno/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/turno/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/turno",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/utilitario/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/vehiculo/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/vehiculo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/empleados/importar",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/gafetes/[employeeId]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/gafetes/[employeeId]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/monitor/evacuacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/notificaciones",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/perfil",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/utilitarios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/vehiculos/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/vehiculos/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/registros/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/visitas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/visitas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/visitas/nueva",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/visitas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/sitios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/sitios/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/zonas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/zonas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/andenes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/andenes/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/casetas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/casetas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/dispositivos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/dispositivos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/turnos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/turnos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/empresas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/empresas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/documentos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/documentos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/empleados",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/empleados/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/personas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/personas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/choferes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/choferes/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/vehiculos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/remolques",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/remolques/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/niveles-acceso",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/niveles-acceso/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/gafetes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/gafetes/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/lista-restringida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/lista-restringida/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/tipos-identificacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/tipos-identificacion/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/motivos-visita",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/motivos-visita/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/tipos-movimiento",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/tipos-movimiento/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/tipos-operacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/tipos-operacion/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/sobreestancia",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/sobreestancia/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/api/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/api/analitica/exportar?formato=xlsx",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/api/analitica/detalle?vista=personas&formato=xlsx",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/api/auditoria/exportar?desde=2026-12-15&hasta=2026-12-15",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/api/catalogos/empleados/plantilla",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "superadmin",
+  "role": "SUPERADMIN",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/auditoria",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/configuracion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/dispositivos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/privacidad",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/roles",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/usuarios/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/usuarios/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/usuarios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/admin/usuarios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/alertas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/alertas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/alertas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/analitica/detalle",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/analitica",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/analitica/reportes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/carga/entrada",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/carga",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/dentro",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/entrada/empleado",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/entrada/externo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/entrada",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/novedades",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/patio",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/pendientes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/turno/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/turno/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/turno",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/utilitario/salida",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/vehiculo/entrada",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/vehiculo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/empleados/importar",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/gafetes/[employeeId]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/gafetes/[employeeId]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/monitor/evacuacion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/notificaciones",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/perfil",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/utilitarios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/vehiculos/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/vehiculos/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/registros/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/visitas/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/visitas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/visitas/nueva",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/visitas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/sitios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/sitios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/zonas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/zonas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/andenes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/andenes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/casetas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/casetas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/dispositivos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/dispositivos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/turnos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/turnos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/empresas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/empresas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/documentos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/documentos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/empleados",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/empleados/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/personas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/personas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/choferes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/choferes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/vehiculos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/remolques",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/remolques/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/niveles-acceso",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/niveles-acceso/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/gafetes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/gafetes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/lista-restringida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/lista-restringida/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/tipos-identificacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/tipos-identificacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/motivos-visita",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/motivos-visita/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/tipos-movimiento",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/tipos-movimiento/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/tipos-operacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/tipos-operacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/sobreestancia",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/sobreestancia/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/api/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/api/analitica/exportar?formato=xlsx",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/api/analitica/detalle?vista=personas&formato=xlsx",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/api/auditoria/exportar?desde=2026-12-15&hasta=2026-12-15",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/api/catalogos/empleados/plantilla",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "auditor",
+  "role": "AUDITOR",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/auditoria",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/configuracion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/dispositivos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/privacidad",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/roles",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/usuarios/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/usuarios/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/usuarios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/admin/usuarios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/alertas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/alertas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/alertas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/analitica/detalle",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/analitica",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/analitica/reportes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/carga/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/dentro",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/entrada/empleado",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/entrada/externo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/novedades",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/patio",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/pendientes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/turno/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/turno/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/turno",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/utilitario/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/vehiculo/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/vehiculo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/empleados/importar",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/gafetes/[employeeId]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/gafetes/[employeeId]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/monitor/evacuacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/notificaciones",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/perfil",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/utilitarios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/vehiculos/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/vehiculos/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/registros/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/visitas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/visitas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/visitas/nueva",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/visitas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/sitios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/sitios/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/zonas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/zonas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/andenes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/andenes/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/casetas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/casetas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/dispositivos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/dispositivos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/turnos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/turnos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/empresas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/empresas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/documentos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/documentos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/empleados",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/empleados/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/personas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/personas/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/choferes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/choferes/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/vehiculos/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/remolques",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/remolques/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/niveles-acceso",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/niveles-acceso/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/gafetes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/gafetes/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/lista-restringida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/lista-restringida/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/tipos-identificacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/tipos-identificacion/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/motivos-visita",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/motivos-visita/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/tipos-movimiento",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/tipos-movimiento/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/tipos-operacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/tipos-operacion/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/sobreestancia",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/sobreestancia/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/api/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/api/analitica/exportar?formato=xlsx",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/api/analitica/detalle?vista=personas&formato=xlsx",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/api/auditoria/exportar?desde=2026-12-15&hasta=2026-12-15",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/api/catalogos/empleados/plantilla",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "seguridad",
+  "role": "SECURITY_MANAGER",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "TIJ",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/auditoria",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/configuracion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/dispositivos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/privacidad",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/roles",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/usuarios/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/usuarios/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/usuarios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/admin/usuarios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/alertas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/alertas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/alertas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/analitica/detalle",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/analitica",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/analitica/reportes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/carga/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/dentro",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/entrada/empleado",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/entrada/externo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/novedades",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/patio",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/pendientes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/turno/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/turno/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/turno",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/utilitario/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/vehiculo/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/vehiculo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/empleados/importar",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/gafetes/[employeeId]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/gafetes/[employeeId]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/monitor/evacuacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/notificaciones",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/perfil",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/utilitarios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/vehiculos/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/vehiculos/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/registros/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/visitas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/visitas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/visitas/nueva",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/visitas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/sitios",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/sitios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/zonas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/zonas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/andenes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/andenes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/casetas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/casetas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/dispositivos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/dispositivos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/turnos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/turnos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/empresas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/empresas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/documentos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/documentos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/empleados",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/empleados/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/personas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/personas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/choferes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/choferes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/vehiculos",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/vehiculos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/remolques",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/remolques/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/niveles-acceso",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/niveles-acceso/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/gafetes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/gafetes/nuevo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/lista-restringida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/lista-restringida/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/tipos-identificacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/tipos-identificacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/motivos-visita",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/motivos-visita/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/tipos-movimiento",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/tipos-movimiento/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/tipos-operacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/tipos-operacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/sobreestancia",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/sobreestancia/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/api/monitor",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/api/analitica/exportar?formato=xlsx",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/api/analitica/detalle?vista=personas&formato=xlsx",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/api/auditoria/exportar?desde=2026-12-15&hasta=2026-12-15",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/api/catalogos/empleados/plantilla",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "supervisor.mxl",
+  "role": "SHIFT_SUPERVISOR",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/auditoria",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/configuracion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/dispositivos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/privacidad",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/roles",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/usuarios/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/usuarios/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/usuarios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/admin/usuarios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/alertas/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/alertas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/alertas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/analitica/detalle",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/analitica",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/analitica/reportes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/carga/entrada",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/carga",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/dentro",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/entrada/empleado",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/entrada/externo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/entrada",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/novedades",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/patio",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/pendientes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/salida",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/turno/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/turno/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/turno",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/utilitario/salida",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/vehiculo/entrada",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/vehiculo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/empleados/importar",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/gafetes/[employeeId]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/gafetes/[employeeId]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/monitor/evacuacion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/monitor",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/notificaciones",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 307,
+  "location": "/visitas"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/perfil",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/carga",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/utilitarios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/vehiculos/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/vehiculos/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/registros/vehiculos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/visitas/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/visitas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/visitas/nueva",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/visitas",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/sitios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/sitios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/zonas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/zonas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/andenes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/andenes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/casetas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/casetas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/dispositivos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/dispositivos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/turnos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/turnos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/empresas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/empresas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/documentos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/documentos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/empleados",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/empleados/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/personas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/personas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/choferes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/choferes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/vehiculos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/vehiculos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/remolques",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/remolques/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/niveles-acceso",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/niveles-acceso/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/gafetes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/gafetes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/lista-restringida",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/lista-restringida/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/tipos-identificacion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/tipos-identificacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/motivos-visita",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/motivos-visita/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/tipos-movimiento",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/tipos-movimiento/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/tipos-operacion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/tipos-operacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/sobreestancia",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/sobreestancia/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/api/monitor",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/api/analitica/exportar?formato=xlsx",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/api/analitica/detalle?vista=personas&formato=xlsx",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/api/auditoria/exportar?desde=2026-12-15&hasta=2026-12-15",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/api/catalogos/empleados/plantilla",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "anfitrion.mxl",
+  "role": "HOST",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/auditoria",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/configuracion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/dispositivos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/privacidad",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/roles",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/usuarios/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/usuarios/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/usuarios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/admin/usuarios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/alertas/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/alertas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/alertas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/analitica/detalle",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/analitica",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/analitica/reportes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/carga/[id]/salida",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/carga/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/carga",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/dentro",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/entrada/empleado",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/entrada/externo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/novedades",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/patio",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/pendientes",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/turno/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/turno/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/turno",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/utilitario/regreso/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/utilitario/salida",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/vehiculo/entrada",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/vehiculo",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/caseta/vehiculo/salida/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/empleados/importar",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/gafetes/[employeeId]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/gafetes/[employeeId]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/monitor/evacuacion/[id]",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/monitor/evacuacion",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/monitor",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/notificaciones",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "checkpoint",
+  "status": 307,
+  "location": "/caseta"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/perfil",
+  "site": "-",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/carga/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/carga/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/carga",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/utilitarios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/vehiculos/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/vehiculos/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/registros/vehiculos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/visitas/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/visitas/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/visitas/nueva",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/visitas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/sitios",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/sitios/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/zonas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/zonas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/andenes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/andenes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/casetas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/casetas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/dispositivos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/dispositivos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/turnos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/turnos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/empresas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/empresas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/documentos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/documentos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/empleados",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/empleados/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/personas",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/personas/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/choferes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/choferes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/vehiculos",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/vehiculos/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/remolques",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/remolques/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/niveles-acceso",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/niveles-acceso/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/gafetes",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/gafetes/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/lista-restringida",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/lista-restringida/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/tipos-identificacion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/tipos-identificacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/motivos-visita",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/motivos-visita/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/tipos-movimiento",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/tipos-movimiento/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/tipos-operacion",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/tipos-operacion/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/sobreestancia",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/sobreestancia/nuevo",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "MXL",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/catalogos/[catalog]/[id]",
+  "site": "TIJ",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 307,
+  "location": "/sin-acceso"
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/api/monitor",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/api/analitica/exportar?formato=xlsx",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/api/analitica/detalle?vista=personas&formato=xlsx",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/api/auditoria/exportar?desde=2026-12-15&hasta=2026-12-15",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/api/catalogos/empleados/plantilla",
+  "site": "-",
+  "expected": [
+   "forbidden"
+  ],
+  "got": "forbidden",
+  "status": 403
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "MXL",
+  "expected": [
+   "ok",
+   "reauth",
+   "checkpoint"
+  ],
+  "got": "ok",
+  "status": 200
+ },
+ {
+  "user": "guardia.mxl1",
+  "role": "GUARD",
+  "route": "/api/evacuacion/[id]/pdf",
+  "site": "TIJ",
+  "expected": [
+   "notfound",
+   "checkpoint"
+  ],
+  "got": "notfound",
+  "status": 404
+ }
+]

@@ -843,8 +843,11 @@ async function main() {
           if (!t) continue;
           const badgeType = type;
           const untilMs = t.open ? Number.POSITIVE_INFINITY : t.exit!.getTime();
+          // Una persona externa no puede estar dentro dos veces a la vez (índice access_records_open_person_key)
+          if (!busy.isFree(person.id, entry.getTime(), untilMs)) continue;
           const badgeId = busy.acquire(badges[badgeType]!.filter((b) => !lostBadges.has(b)), entry.getTime(), untilMs);
           if (!badgeId) continue;
+          busy.take(person.id, entry.getTime(), untilMs);
           const cp = s.pedestrianCp;
           const host = type === "VISITOR" ? rng.pick(officeHosts) : rng.pick(siteEmps);
           const guard = guardFor(cp, entry, tz);

@@ -12,3 +12,4 @@ test-results/
 /storage
 /respaldos/
 .env.prod
+dump.rdb

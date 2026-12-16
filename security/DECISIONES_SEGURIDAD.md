@@ -537,3 +537,27 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
 - **Fuera del código (requiere administrador del repositorio):** reglas de protección de `main`,
   secret scanning con push protection, alertas de Dependabot, reporte privado de
   vulnerabilidades y permisos de Actions. Pasos exactos en `security/PROTECCION_RAMAS.md`.
+
+## D-S28 — Matriz dinámica de autorización rol × ruta × sitio (ola 4.1)
+- **Generada del código, verificada contra la app en ejecución:** `tests/e2e/matriz-autorizacion.spec.ts`
+  lee cada `page.tsx` de `src/app/(app)` (su `requirePagePermission`), los catálogos de
+  `src/lib/catalogs/definitions.ts` y las APIs GET, inicia sesión real con los 6 roles demo
+  (contraseña + TOTP; el oficial con tableta registrada) y pide cada ruta sin seguir
+  redirecciones. 810 celdas: sin sesión, sin permiso, con permiso y, en las rutas con `[id]`,
+  un recurso del sitio propio (MXL) y otro de un sitio ajeno (TIJ).
+- **Resultados aceptados:** sin permiso solo `/sin-acceso` (403 en API); con permiso 200,
+  reautenticación o «elige caseta» (no muestra datos); recurso ajeno a un rol limitado solo 404.
+  Las pantallas de caseta ligadas a la caseta activa niegan el recurso ajeno incluso a roles
+  organizacionales (correcto: la caseta es de un sitio).
+- **Una página nueva entra sola a la matriz**; si tiene `[id]`, falla hasta que se agregue su
+  tipo de entidad en `ENTITY` (así nadie la deja sin la prueba de sitio ajeno).
+- **Prueba de que detecta regresiones:** quitando el filtro de sitio y RLS del detalle de
+  registros, la matriz falló en la celda `supervisor.mxl /registros/[id] TIJ` (ok en vez de 404).
+  Quitando solo el filtro de la aplicación no falló porque RLS seguía negando: la defensa en
+  profundidad (D-S10) funciona.
+- **Límite:** las Server Actions (POST con id de acción de Next) no se recorren por HTTP; las
+  cubre la cobertura estática de guardas (D-S27) y las pruebas de ataque de `tests/security/`.
+- **Hallazgo durante la prueba (calidad del seed):** el generador podía dar a una persona
+  externa dos entradas abiertas a la vez si corría a media jornada (choque con el índice
+  `access_records_open_person_key`; fallaba al azar también en CI). Corregido con el mismo
+  control de ocupación que ya usaban choferes y gafetes.
