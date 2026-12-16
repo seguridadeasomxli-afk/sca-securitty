@@ -1,0 +1,204 @@
+import "./helpers";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+/**
+ * Ola 4.2 — IDOR y escalamiento horizontal a nivel de servicio: un usuario con el permiso correcto
+ * intenta actuar sobre un recurso de OTRO sitio (o de otro anfitrión) adivinando su id. Cada intento
+ * debe fallar y la BD debe quedar igual.
+ */
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ host: "localhost:3000" }),
+  cookies: async () => ({ get: () => undefined }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+
+import type { CurrentUser } from "@/lib/auth/session";
+import { prisma } from "@/lib/db";
+import { acknowledgeAlert, releaseCargoRemotely, resolveAlert } from "@/lib/alerts/service";
+import { requestAmendment } from "@/lib/access/amendments";
+import { confirmHostArrival, registerExit } from "@/lib/access/service";
+import { cancelVisit } from "@/lib/visits/service";
+import { checkMuster, closeMuster, startMuster } from "@/lib/muster/service";
+import { CATALOGS } from "@/lib/catalogs/definitions";
+import { deactivateCatalogRecord, saveCatalogRecord } from "@/lib/catalogs/service";
+import { dockAction, updateYardLocation } from "@/lib/cargo/service";
+import { addShiftLog } from "@/lib/shift/service";
+import { createSession } from "@/lib/auth/sessions";
+import { clearOnce, rateLimitReset } from "@/lib/rate-limit";
+import { loadUser } from "./helpers";
+
+let sup: CurrentUser; // supervisor.mxl: solo MXL
+let host: CurrentUser; // anfitrion.mxl
+let guard: CurrentUser; // guardia.mxl1: sin seal.release
+let sec: CurrentUser; // seguridad: prepara escenarios en TIJ
+let mxl: string;
+let tij: string;
+let tijCheckpoint: string;
+let mxlCheckpoint: string;
+const sids: string[] = [];
+const createdAlerts: string[] = [];
+let tijMuster: string | null = null;
+
+async function withRecentAuth(u: CurrentUser): Promise<CurrentUser> {
+  const { sid } = await createSession({ userId: u.id, idleMinutes: 30, ip: "192.0.2.91", userAgent: "vitest", mfaMethod: "totp" });
+  sids.push(sid);
+  const reauthAt = new Date();
+  await prisma.userSession.update({ where: { id: sid }, data: { reauthAt } });
+  return { ...u, sid, reauthAt };
+}
+
+async function resetAnomaly(u: CurrentUser) {
+  await rateLimitReset(`xsite:${u.id}`);
+  await clearOnce(`xsite-alert:${u.id}`);
+  await prisma.securityAlert.updateMany({ where: { dedupeKey: `xsite:${u.id}`, acknowledgedAt: null }, data: { acknowledgedAt: new Date() } });
+}
+
+async function tijAlert(status: "OPEN" | "ACKNOWLEDGED" = "OPEN") {
+  const a = await prisma.alert.create({
+    data: { siteId: tij, checkpointId: tijCheckpoint, type: "SEAL_MISMATCH", severity: "HIGH", title: "Prueba IDOR (ficticia)", status },
+  });
+  createdAlerts.push(a.id);
+  return a;
+}
+
+beforeAll(async () => {
+  [sup, host, guard, sec] = (await Promise.all(["supervisor.mxl", "anfitrion.mxl", "guardia.mxl1", "seguridad"].map((u) => loadUser(u)))) as [CurrentUser, CurrentUser, CurrentUser, CurrentUser];
+  const sites = await prisma.site.findMany({ where: { code: { in: ["MXL", "TIJ"] } } });
+  mxl = sites.find((s) => s.code === "MXL")!.id;
+  tij = sites.find((s) => s.code === "TIJ")!.id;
+  tijCheckpoint = (await prisma.checkpoint.findFirstOrThrow({ where: { siteId: tij, active: true, deletedAt: null } })).id;
+  mxlCheckpoint = sup.checkpointIds[0] ?? (await prisma.checkpoint.findFirstOrThrow({ where: { siteId: mxl, active: true, deletedAt: null } })).id;
+  expect(sup.siteIds).toEqual([mxl]);
+  await resetAnomaly(sup);
+});
+
+afterAll(async () => {
+  if (tijMuster) await closeMuster(sec, tijMuster, "Cierre de prueba IDOR");
+  if (createdAlerts.length) await prisma.alert.updateMany({ where: { id: { in: createdAlerts } }, data: { status: "RESOLVED", resolvedAt: new Date(), resolution: "Prueba IDOR" } });
+  if (sids.length) await prisma.userSession.updateMany({ where: { id: { in: sids } }, data: { revokedAt: new Date() } });
+  await resetAnomaly(sup);
+  await resetAnomaly(host);
+});
+
+describe("IDOR entre sitios (supervisor de MXL contra recursos de TIJ)", () => {
+  it("no atiende ni resuelve una alerta de otro sitio", async () => {
+    const a = await tijAlert();
+    await expect(acknowledgeAlert(sup, a.id)).rejects.toThrow(/no pertenece a tus sitios/);
+    await expect(resolveAlert(sup, a.id, "Intento de resolver ajena")).rejects.toThrow(/no pertenece a tus sitios/);
+    const after = await prisma.alert.findUniqueOrThrow({ where: { id: a.id } });
+    expect(after).toMatchObject({ status: "OPEN", acknowledgedById: null, resolvedById: null });
+  });
+
+  it("no libera remotamente una salida bloqueada de otro sitio, ni con identidad recién confirmada", async () => {
+    const a = await tijAlert();
+    const fresh = await withRecentAuth(sup);
+    await expect(releaseCargoRemotely(fresh, a.id, "Liberación desde otro sitio")).rejects.toThrow(/no pertenece a tus sitios/);
+    expect((await prisma.alert.findUniqueOrThrow({ where: { id: a.id } })).status).toBe("OPEN");
+  });
+
+  it("no pide enmiendas de registros cerrados de otro sitio", async () => {
+    const rec = await prisma.accessRecord.findFirstOrThrow({ where: { siteId: tij, status: "CLOSED", deletedAt: null } });
+    const before = await prisma.recordAmendment.count({ where: { entityId: rec.id } });
+    await expect(requestAmendment(sup, rec.id, { exitNotes: "x" } as never, "Justificación suficientemente larga")).rejects.toThrow(/Registro no encontrado/);
+    expect(await prisma.recordAmendment.count({ where: { entityId: rec.id } })).toBe(before);
+  });
+
+  it("no inicia, marca ni cierra una evacuación de otro sitio", async () => {
+    await expect(startMuster(sup, tij)).rejects.toThrow(/No tienes acceso/);
+    tijMuster = (await startMuster(sec, tij)).musterId;
+    const check = await prisma.musterCheck.findFirst({ where: { musterId: tijMuster } });
+    if (check) await expect(checkMuster(sup, tijMuster, check.id, "PRESENT" as never)).rejects.toThrow();
+    await expect(closeMuster(sup, tijMuster, "Cierre ajeno")).rejects.toThrow();
+    expect((await prisma.musterEvent.findUniqueOrThrow({ where: { id: tijMuster } })).closedAt).toBeNull();
+    if (check) expect((await prisma.musterCheck.findUniqueOrThrow({ where: { id: check.id } })).status).toBe(check.status);
+  });
+
+  it("no registra la salida de un registro de otro sitio desde su caseta ni usando una caseta ajena", async () => {
+    const rec = await prisma.accessRecord.findFirst({ where: { siteId: tij, status: "OPEN", deletedAt: null, cargoAccessId: null } });
+    if (!rec) return;
+    const input = { recordId: rec.id, badgeReturned: true, verifiedItemIds: [], exitNotes: null };
+    await expect(registerExit(sup, { ...input, checkpointId: mxlCheckpoint })).rejects.toThrow(/No se encontró el registro en este sitio/);
+    await expect(registerExit(sup, { ...input, checkpointId: tijCheckpoint })).rejects.toThrow(/No estás asignado/);
+    expect((await prisma.accessRecord.findUniqueOrThrow({ where: { id: rec.id } })).status).toBe("OPEN");
+  });
+
+  it("no mueve remolques del patio ni opera andenes de otro sitio", async () => {
+    const stay = await prisma.yardStay.findFirst({ where: { siteId: tij, status: "IN_YARD" } });
+    if (stay) {
+      await expect(updateYardLocation(sup, stay.id, "Z-99")).rejects.toThrow(/No tienes acceso/);
+      expect((await prisma.yardStay.findUniqueOrThrow({ where: { id: stay.id } })).location).toBe(stay.location);
+    }
+    const ca = await prisma.cargoAccess.findFirst({ where: { siteId: tij, status: "OPEN", deletedAt: null } });
+    if (ca) {
+      await expect(dockAction(sup, { action: "arrive", checkpointId: mxlCheckpoint, cargoAccessId: ca.id })).rejects.toThrow(/No se encontró la unidad/);
+      await expect(dockAction(sup, { action: "arrive", checkpointId: tijCheckpoint, cargoAccessId: ca.id })).rejects.toThrow(/No estás asignado/);
+      const after = await prisma.cargoAccess.findUniqueOrThrow({ where: { id: ca.id } });
+      expect(after.dockArrivalAt?.getTime() ?? null).toBe(ca.dockArrivalAt?.getTime() ?? null);
+    }
+  });
+
+  it("no escribe novedades en la bitácora de una caseta de otro sitio", async () => {
+    const before = await prisma.shiftLogEntry.count({ where: { checkpointId: tijCheckpoint } });
+    await expect(addShiftLog(sup, { checkpointId: tijCheckpoint, text: "Novedad inyectada", photos: [] })).rejects.toThrow(/No estás asignado/);
+    expect(await prisma.shiftLogEntry.count({ where: { checkpointId: tijCheckpoint } })).toBe(before);
+  });
+
+  it("no da de baja ni edita registros de catálogos de otro sitio, ni mueve los propios a otro sitio", async () => {
+    const defs = CATALOGS.filter((d) => d.siteScope && sup.permissions.has(d.managePermission));
+    expect(defs.length).toBeGreaterThan(0);
+    for (const def of defs) {
+      const delegate = (prisma as unknown as Record<string, { findFirst: (a: unknown) => Promise<Record<string, unknown> | null> }>)[def.model]!;
+      const scope = def.siteScope!;
+      const foreign = await delegate.findFirst({ where: { AND: [def.baseWhere ?? {}, scope.where([tij]), { NOT: scope.where([mxl]) }] } });
+      if (!foreign) continue;
+      const res = await deactivateCatalogRecord(def, sup, String(foreign.id));
+      expect(res.ok, `${def.key}: baja de registro de TIJ`).toBe(false);
+      const still = await delegate.findFirst({ where: { id: foreign.id } });
+      expect(still?.deletedAt ?? null).toEqual(foreign.deletedAt ?? null);
+      expect(still?.active ?? null).toEqual(foreign.active ?? null);
+      // Editar el ajeno con un siteId propio también se niega (el registro no está en su alcance).
+      const asOwn = { ...foreign, siteId: mxl } as Record<string, unknown>;
+      const saved = await saveCatalogRecord(def, sup, String(foreign.id), asOwn).then((r) => r.ok, () => false);
+      expect(saved, `${def.key}: edición de registro de TIJ`).toBe(false);
+      // Mover un registro propio a TIJ también se niega.
+      const own = await delegate.findFirst({ where: { AND: [def.baseWhere ?? {}, { siteId: mxl }] } }).catch(() => null);
+      if (own && "siteId" in own) {
+        const moved = await saveCatalogRecord(def, sup, String(own.id), { ...own, siteId: tij }).then((r) => r.ok, () => false);
+        expect(moved, `${def.key}: mover registro propio a TIJ`).toBe(false);
+        expect((await delegate.findFirst({ where: { id: own.id } }))?.siteId).toBe(mxl);
+      }
+    }
+  });
+});
+
+describe("IDOR entre usuarios del mismo sitio", () => {
+  it("un anfitrión no cancela la visita de otro anfitrión", async () => {
+    const me = await prisma.user.findUniqueOrThrow({ where: { id: host.id }, select: { employeeId: true } });
+    const v = await prisma.visit.findFirst({ where: { siteId: mxl, status: "SCHEDULED", NOT: { hostEmployeeId: me.employeeId ?? "" } } });
+    if (!v) return;
+    await expect(cancelVisit(host, v.id)).rejects.toThrow();
+    expect((await prisma.visit.findUniqueOrThrow({ where: { id: v.id } })).status).toBe("SCHEDULED");
+  });
+
+  it("un anfitrión no confirma la llegada del visitante de otro anfitrión", async () => {
+    const me = await prisma.user.findUniqueOrThrow({ where: { id: host.id }, select: { employeeId: true } });
+    const rec = await prisma.accessRecord.findFirst({
+      where: { siteId: mxl, hostEmployeeId: { not: null }, hostConfirmedAt: null, NOT: { hostEmployeeId: me.employeeId ?? "" } },
+    });
+    if (!rec) return;
+    await expect(confirmHostArrival(host, rec.id)).rejects.toThrow(/no es tuya/);
+    expect((await prisma.accessRecord.findUniqueOrThrow({ where: { id: rec.id } })).hostConfirmedAt).toBeNull();
+  });
+});
+
+describe("Escalamiento vertical: liberación de sello sin permiso", () => {
+  it("un oficial no libera una salida bloqueada de su propio sitio", async () => {
+    expect(guard.permissions.has("seal.release")).toBe(false);
+    const a = await prisma.alert.create({
+      data: { siteId: mxl, checkpointId: mxlCheckpoint, type: "SEAL_MISMATCH", severity: "HIGH", title: "Prueba escalamiento (ficticia)" },
+    });
+    createdAlerts.push(a.id);
+    await expect(releaseCargoRemotely(await withRecentAuth(guard), a.id, "Me libero solo")).rejects.toThrow(/No tienes permiso/);
+    expect((await prisma.alert.findUniqueOrThrow({ where: { id: a.id } })).status).toBe("OPEN");
+  });
+});

@@ -561,3 +561,17 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   externa dos entradas abiertas a la vez si corría a media jornada (choque con el índice
   `access_records_open_person_key`; fallaba al azar también en CI). Corregido con el mismo
   control de ocupación que ya usaban choferes y gafetes.
+
+## D-S29 — Pruebas de ataque a nivel de servicio y contra la app (ola 4.2)
+- **IDOR a nivel de servicio** (`tests/security/idor.test.ts`): se llama directo a las funciones
+  de dominio con un usuario real que *sí* tiene el permiso pero no el sitio (o no es el dueño),
+  porque ahí vive la validación por id; la matriz HTTP (D-S28) no puede recorrer Server Actions.
+  Cada caso revisa que la BD no cambie, no solo que haya error.
+- **CSRF de Server Actions**: se confía en la verificación de origen de Next (Origin ≠ Host →
+  rechazo) más `SameSite=Strict`; no se agrega token propio. La prueba E2E obtiene el id real de
+  una acción y comprueba rechazo con Origin ajeno y éxito con el propio (control positivo). Next
+  registra el rechazo como error no manejado (`request.unhandled`): es ruido aceptado y sirve
+  de señal en la bitácora.
+- **Datos ausentes**: los casos que dependen del seed (p. ej. un remolque en patio de TIJ) se
+  omiten si no hay datos; el seed de 90 días siempre los tiene, y la evidencia lo registra.
+- Sin hallazgos nuevos: no se abrió SEC-030.

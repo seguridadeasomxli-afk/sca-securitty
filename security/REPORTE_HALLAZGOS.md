@@ -40,3 +40,10 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 |---|---|---|---|---|
 | SEC-028 | Media | Corregido | IDOR / escalamiento: las operaciones de administrador sobre usuarios no verificaban el alcance por sitio y un administrador limitado podía asignar un rol organizacional (`src/lib/users/service.ts`) | `tests/security/sessions.test.ts` › alcance de administradores |
 | SEC-029 | Alta | Corregido | Trivy (al montar 3.3) detectó en la imagen base `distroless/nodejs22-debian12` CVE corregibles de OpenSSL (CVE-2026-31789 crítica y 6 altas) y glibc, sin reconstrucción upstream. Base cambiada a `distroless/nodejs22-debian13` (y `node:22-trixie` para compilar); `gosu` sin uso eliminado de la imagen de respaldos (26 CVE de Go). Ambas imágenes: 0 altas/críticas corregibles | job `contenedores` (Trivy `--exit-code 1`), `security/EVIDENCIAS/ola3/pipeline-sec019.md` |
+
+## Pruebas de ataque (ola 4.2)
+
+Inventario ataque → prueba en `security/EVIDENCIAS/ola4/pruebas-ataque.md` (D-S29): IDOR entre
+sitios y entre usuarios, liberación de sello sin autorización, CSRF en APIs y Server Actions,
+fijación de sesión, enumeración de ids y cuentas, horas futuras, suplantación en la sync y SVG/HTML
+maliciosos. Ninguno prosperó; no se abrieron hallazgos nuevos.

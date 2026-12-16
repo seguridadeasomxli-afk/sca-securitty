@@ -235,6 +235,21 @@ describe("cola cifrada y sincronización firmada (SEC-022, D-S03)", () => {
     expect(r.body.error).toMatch(/corte de conexión/);
   });
 
+  it("ataque: hora de captura en el futuro (reloj adelantado a propósito) → rechazada", async () => {
+    const raw = body(new Date(Date.now() + 60 * 60_000), await freeEmployee());
+    const r = await sync(raw, tablet.signedHeaders(raw));
+    expect(r.body.status).toBe("conflict");
+    expect(r.body.error).toMatch(/adelantada/);
+  });
+
+  it("ataque: registro a nombre de otro usuario desde la misma tableta → rechazado", async () => {
+    const other = await loadUser("guardia.mxl2").catch(() => null);
+    const raw = body(new Date(), await freeEmployee(), other?.id ?? "usr_inexistente");
+    const r = await sync(raw, tablet.signedHeaders(raw));
+    expect(r.status).toBe(409);
+    expect(r.body.status).toBe("user");
+  });
+
   it("corte real: se acepta con su hora y si pasa de 15 min genera revisión del supervisor", async () => {
     const t0 = new Date();
     // La tableta perdió la red hace 40 min; al reconectar se registra el corte

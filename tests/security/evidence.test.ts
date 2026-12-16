@@ -71,6 +71,14 @@ describe("al guardar (SEC-014)", () => {
     await expect(store("PERSON_PHOTO", "MXL", pdf)).rejects.toBeInstanceOf(EvidenceError);
   });
 
+  it("ataque: SVG con script, HTML disfrazado de imagen y tipo declarado falso se rechazan", async () => {
+    const b64 = (t: string) => Buffer.from(t).toString("base64");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>fetch('/api/monitor')</script></svg>`;
+    await expect(store("PERSON_PHOTO", "MXL", `data:image/svg+xml;base64,${b64(svg)}`)).rejects.toBeInstanceOf(EvidenceError);
+    await expect(store("PERSON_PHOTO", "MXL", `data:image/png;base64,${b64(svg)}`)).rejects.toBeInstanceOf(EvidenceError);
+    await expect(store("PERSON_PHOTO", "MXL", `data:image/jpeg;base64,${b64("<html><script>alert(1)</script></html>")}`)).rejects.toBeInstanceOf(EvidenceError);
+  });
+
   it("ataque: con antivirus configurado, un archivo infectado se rechaza y alerta", async () => {
     const server = net.createServer((s) => s.on("data", (d) => d.subarray(-4).readUInt32BE() === 0 && s.end("stream: Win.Test.EICAR_HDB-1 FOUND\0")));
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
