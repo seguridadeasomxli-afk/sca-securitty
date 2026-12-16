@@ -96,7 +96,7 @@ export default async function VehicleRecordPage({ params }: { params: Promise<{ 
               <CardContent className="grid gap-4 sm:grid-cols-3">
                 {evidences.map((e) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={e.id} src={evidenceUrl(e.id)} alt="Fotografía del vehículo" className="aspect-[4/3] w-full rounded-md border bg-white object-contain" />
+                  <img key={e.id} src={evidenceUrl(e.id, user.id)} alt="Fotografía del vehículo" className="aspect-[4/3] w-full rounded-md border bg-white object-contain" />
                 ))}
               </CardContent>
             </Card>

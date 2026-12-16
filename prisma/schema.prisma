@@ -1384,6 +1384,8 @@ model Evidence {
   mimeType     String
   sizeBytes    Int
   sha256       String
+  /// Sitio de la evidencia: se revalida el alcance del usuario al servirla (SEC-014)
+  siteId       String?
   uploadedById String?
   uploadedBy   User?        @relation(fields: [uploadedById], references: [id])
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
@@ -1391,6 +1393,7 @@ model Evidence {
 
   @@index([entityType, entityId])
   @@index([kind, createdAt])
+  @@index([siteId])
   @@map("evidences")
 }
 
@@ -1480,6 +1483,7 @@ enum SecurityAlertType {
   DEVICE_REVOKED
   OFFLINE_SYNC_REVIEW
   CONFIG
+  MALWARE
 }
 
 /// Alerta de seguridad de la plataforma (no ligada a un sitio). Se avisa por correo a

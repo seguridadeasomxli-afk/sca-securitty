@@ -121,3 +121,18 @@ export async function clearFailures(key: string): Promise<void> {
   const r = await readyClient();
   if (r) await r.del(`fail:${key}`).catch(() => undefined);
 }
+
+const memoryOnce = new Map<string, number>();
+
+/** true la primera vez que se pide `key` dentro de `seconds` (dedupe de eventos repetidos). */
+export async function onceWithin(key: string, seconds: number, now = Date.now()): Promise<boolean> {
+  const r = await readyClient();
+  if (r) {
+    const ok = await r.set(`once:${key}`, "1", "EX", seconds, "NX").catch(() => null);
+    if (ok !== null || r.status === "ready") return ok === "OK";
+  }
+  const until = memoryOnce.get(key);
+  if (until && until > now) return false;
+  memoryOnce.set(key, now + seconds * 1000);
+  return true;
+}

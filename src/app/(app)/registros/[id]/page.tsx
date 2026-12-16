@@ -103,7 +103,7 @@ export default async function RegistroPage({ params, searchParams }: { params: P
                 {evidences.map((e) => (
                   <figure key={e.id} className="space-y-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={evidenceUrl(e.id)} alt={KIND_LABEL[e.kind] ?? e.kind} className="aspect-[4/3] w-full rounded-md border bg-white object-contain" />
+                    <img src={evidenceUrl(e.id, user.id)} alt={KIND_LABEL[e.kind] ?? e.kind} className="aspect-[4/3] w-full rounded-md border bg-white object-contain" />
                     <figcaption className="text-xs text-muted-foreground">{KIND_LABEL[e.kind] ?? e.kind}</figcaption>
                   </figure>
                 ))}

@@ -30,7 +30,7 @@ export default async function NovedadesPage() {
     orderBy: { createdAt: "asc" },
   });
   const byEntry = new Map<string, string[]>();
-  for (const p of photos) byEntry.set(p.entityId, [...(byEntry.get(p.entityId) ?? []), evidenceUrl(p.id)]);
+  for (const p of photos) byEntry.set(p.entityId, [...(byEntry.get(p.entityId) ?? []), evidenceUrl(p.id, user.id)]);
   const tz = checkpoint.site.timezone;
 
   return (

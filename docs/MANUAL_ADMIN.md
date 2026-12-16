@@ -128,6 +128,9 @@ Un registro cerrado **no se edita**: se enmienda con doble control.
 - borra las **fotografías** de visitantes con más de *N* días (365);
 - **anonimiza** los registros de acceso con más de *N* años (5).
 
+Las fotografías se guardan sin metadatos (ubicación GPS, equipo) y las identificaciones se
+muestran con una marca de agua con tu usuario y la hora; cada vista queda en Auditoría
+(`EVIDENCE_VIEW`). Un enlace de imagen copiado no funciona en otra cuenta ni después de 5 minutos.
 Las evidencias purgadas siguen listadas como «purgada» (sin archivo). *Privacidad (ARCO)*
 muestra la última purga y permite **Aplicar retención ahora**. Cada purga con cambios queda en
 auditoría (`PURGE`).

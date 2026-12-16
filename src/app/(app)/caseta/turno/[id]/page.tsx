@@ -34,7 +34,7 @@ export default async function HandoverDetailPage({ params }: { params: Promise<{
   });
   const sigFor = (userId: string | undefined) => {
     const e = sigs.find((s) => s.uploadedById === userId);
-    return e ? evidenceUrl(e.id) : null;
+    return e ? evidenceUrl(e.id, user.id) : null;
   };
   const tz = h.checkpoint.site.timezone;
   const people = [

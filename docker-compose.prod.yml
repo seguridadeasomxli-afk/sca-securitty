@@ -63,7 +63,7 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    networks: [data, edge]
+    networks: [data, edge, av]
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -103,6 +103,16 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  # Antivirus opcional de evidencias (SEC-014, D-S20). Activar con --profile antivirus y
+  # CLAMAV_HOST=clamav en .env.prod. Red propia con salida (freshclam actualiza firmas).
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["antivirus"]
+    restart: unless-stopped
+    volumes: [clamdb:/var/lib/clamav]
+    networks: [av]
+    security_opt: ["no-new-privileges:true"]
+
   # Herramientas (rol dueño): ... --profile tools run --rm tools npm run db:bootstrap
   tools:
     build: { context: ., target: builder }
@@ -121,11 +131,13 @@ networks:
   data:
     internal: true
   edge: {}
+  av: {}
 
 volumes:
   pgdata:
   redisdata:
   evidencias:
   respaldos:
+  clamdb:
   caddy_data:
   caddy_config:

@@ -6,6 +6,9 @@ import path from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { EvidenceKind } from "@prisma/client";
 import { prisma, type Tx } from "./db";
+import { sanitizeImage, type ImageMime } from "./security/image-sanitize";
+import { malwareFailOpen, malwareScanEnabled, scanBytes } from "./security/malware-scan";
+import { raiseSecurityAlert } from "./security/alerts";
 
 /**
  * Almacenamiento de evidencias (D-023).
@@ -15,7 +18,8 @@ import { prisma, type Tx } from "./db";
  * se sirven por `/api/evidencias/:id` con URL firmada (HMAC) que expira y sesión activa.
  */
 
-export const ALLOWED_EVIDENCE_MIME = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+/** Solo imágenes (cámara y firma): se reencodifican al guardar. PDF ya no se acepta (SEC-014). */
+export const ALLOWED_EVIDENCE_MIME = new Set<string>(["image/jpeg", "image/png", "image/webp"]);
 export const MAX_EVIDENCE_BYTES = 8 * 1024 * 1024;
 
 /** Verifica la firma binaria (magic bytes) además del MIME declarado. */
@@ -102,7 +106,7 @@ export async function purgeEvidences(ids: string[]): Promise<number> {
 export class EvidenceError extends Error {}
 
 /** Convierte un data URL (cámara / firma) en bytes validando tipo real y tamaño. */
-export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; mime: string } {
+export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; mime: ImageMime } {
   const m = /^data:([a-z/+.-]+);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m) throw new EvidenceError("Imagen inválida.");
   const bytes = new Uint8Array(Buffer.from(m[2]!, "base64"));
@@ -112,7 +116,36 @@ export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; mime: strin
   if (!mime || !ALLOWED_EVIDENCE_MIME.has(mime) || mime !== m[1]) {
     throw new EvidenceError("Tipo de archivo no permitido.");
   }
-  return { bytes, mime };
+  return { bytes, mime: mime as ImageMime };
+}
+
+/**
+ * Prepara una evidencia para guardarse (SEC-014): antimalware opcional sobre lo recibido y
+ * reencodificación (quita EXIF/GPS y todo dato ajeno a los píxeles).
+ */
+export async function prepareEvidence(dataUrl: string, ctx: { uploadedById: string; kind: string }): Promise<{ bytes: Uint8Array; mime: ImageMime }> {
+  const { bytes, mime } = decodeDataUrl(dataUrl);
+  if (malwareScanEnabled()) {
+    const r = await scanBytes(bytes);
+    if (r.status === "infected") {
+      await raiseSecurityAlert({
+        type: "MALWARE",
+        severity: "HIGH",
+        title: `Evidencia rechazada por el antivirus (${r.signature})`,
+        details: { userId: ctx.uploadedById, kind: ctx.kind, signature: r.signature, sizeBytes: bytes.byteLength },
+      });
+      throw new EvidenceError("El archivo fue rechazado por el antivirus.");
+    }
+    if (r.status === "unavailable") {
+      await raiseSecurityAlert({ type: "CONFIG", severity: "MEDIUM", title: "Antivirus de evidencias no disponible", details: { error: r.error, failOpen: malwareFailOpen() }, dedupeKey: "clamav:unavailable" });
+      if (!malwareFailOpen()) throw new EvidenceError("No se pudo verificar el archivo (antivirus no disponible). Intenta de nuevo.");
+    }
+  }
+  try {
+    return await sanitizeImage(bytes, mime);
+  } catch {
+    throw new EvidenceError("La imagen está dañada o es demasiado grande.");
+  }
 }
 
 const EXT: Record<string, string> = {
@@ -131,7 +164,8 @@ export async function storeEvidence(
   tx: Tx,
   input: { kind: EvidenceKind; entityType: string; entityId: string; dataUrl: string; uploadedById: string; siteCode?: string },
 ): Promise<string> {
-  const { bytes, mime } = decodeDataUrl(input.dataUrl);
+  const { bytes, mime } = await prepareEvidence(input.dataUrl, input);
+  const site = input.siteCode ? await tx.site.findUnique({ where: { code: input.siteCode }, select: { id: true } }) : null;
   const now = new Date();
   const key = [
     input.siteCode?.toLowerCase() ?? "general",
@@ -148,6 +182,7 @@ export async function storeEvidence(
       objectKey: key,
       mimeType: mime,
       sizeBytes: bytes.byteLength,
+      siteId: site?.id ?? null,
       sha256: createHash("sha256").update(bytes).digest("hex"),
       uploadedById: input.uploadedById,
     },
@@ -162,27 +197,41 @@ function signingKey(): Buffer {
   return deriveKey("evidence-url/v1");
 }
 
-function sign(id: string, exp: number): string {
-  return createHmac("sha256", signingKey()).update(`evidence:${id}:${exp}`).digest("base64url");
+/** La firma liga la URL a la evidencia, al usuario que la verá y a la expiración (SEC-014). */
+function sign(id: string, viewerId: string, exp: number): string {
+  return createHmac("sha256", signingKey()).update(`evidence:v2:${id}:${viewerId}:${exp}`).digest("base64url");
 }
 
-/** URL relativa firmada con expiración (S3_SIGNED_URL_TTL segundos, 300 por defecto). */
-export function evidenceUrl(id: string, ttlSeconds = Number(process.env.S3_SIGNED_URL_TTL ?? 300)): string {
+/** URL relativa firmada para `viewerId`, con expiración (S3_SIGNED_URL_TTL segundos, 300 por defecto). */
+export function evidenceUrl(id: string, viewerId: string, ttlSeconds = Number(process.env.S3_SIGNED_URL_TTL ?? 300)): string {
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
-  return `/api/evidencias/${id}?e=${exp}&s=${sign(id, exp)}`;
+  return `/api/evidencias/${id}?e=${exp}&s=${sign(id, viewerId, exp)}`;
 }
 
-export function verifyEvidenceSignature(id: string, exp: number, sig: string): boolean {
+/** Válida solo para el mismo usuario que la recibió: copiada a otra cuenta no sirve. */
+export function verifyEvidenceSignature(id: string, viewerId: string, exp: number, sig: string): boolean {
   if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
-  const expected = Buffer.from(sign(id, exp));
+  const expected = Buffer.from(sign(id, viewerId, exp));
   const given = Buffer.from(sig);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
-/** Mapa kind → URL firmada de la evidencia más reciente de una entidad. */
-export async function latestEvidenceUrls(entityType: string, entityIds: string[]): Promise<Map<string, Partial<Record<EvidenceKind, string>>>> {
+/** Usuario de la petición actual (las URLs se firman para él); null fuera de una petición. */
+async function currentViewerId(): Promise<string | null> {
+  try {
+    const { getSessionUser } = await import("./auth/session");
+    return (await getSessionUser())?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Mapa kind → URL firmada (para el usuario de la petición) de la evidencia más reciente de una entidad. */
+export async function latestEvidenceUrls(entityType: string, entityIds: string[], viewerId?: string): Promise<Map<string, Partial<Record<EvidenceKind, string>>>> {
   const out = new Map<string, Partial<Record<EvidenceKind, string>>>();
   if (entityIds.length === 0) return out;
+  const viewer = viewerId ?? (await currentViewerId());
+  if (!viewer) return out;
   const rows = await prisma.evidence.findMany({
     where: { entityType, entityId: { in: entityIds }, purgedAt: null },
     orderBy: { createdAt: "desc" },
@@ -190,7 +239,7 @@ export async function latestEvidenceUrls(entityType: string, entityIds: string[]
   });
   for (const r of rows) {
     const m = out.get(r.entityId) ?? {};
-    m[r.kind] ??= evidenceUrl(r.id);
+    m[r.kind] ??= evidenceUrl(r.id, viewer);
     out.set(r.entityId, m);
   }
   return out;

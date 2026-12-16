@@ -151,6 +151,9 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   liberaciones, configuración, exportaciones) → `await requireRecentAuth(user)` tras el permiso
   en Server Actions, `recentAuthRedirect(user, req)` en route handlers. Si la acción atrapa
   errores, no tragarse `redirect()` (`failure()` ya usa `unstable_rethrow`).
+- **Evidencias (D-S20):** solo por `storeEvidence()` (reencodifica, quita EXIF, antivirus
+  opcional, guarda `siteId`). URL siempre con `evidenceUrl(id, user.id)` o `latestEvidenceUrls`
+  (firma para el usuario de la petición); nunca servir bytes de evidencias por otra ruta.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación
@@ -196,8 +199,8 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
    enmiendas con doble control, CSRF en sync, E2E en repo, OpenAPI, respaldos, despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Las 6 fases están completas; fase de seguridad ola 1 terminada y ola 2 en curso (2.1 CSP, 2.2 reautenticación): 158 unitarias, 48 de integración,
-  80 de seguridad y 13 recorridos E2E (Playwright).
+- Las 6 fases están completas; fase de seguridad ola 1 terminada y ola 2 en curso (2.1 CSP, 2.2 reautenticación, 2.3 evidencias): 169 unitarias, 48 de integración,
+  89 de seguridad y 13 recorridos E2E (Playwright).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

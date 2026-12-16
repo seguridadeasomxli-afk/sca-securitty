@@ -322,3 +322,28 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   poco frecuente y preferible a conservar datos en el cliente.
 - **No se protege** el PDF de evacuación (emergencia: no debe haber fricción) ni las acciones
   de caseta.
+
+## D-S20 — Evidencias: reencodificación, antimalware, alcance y marca de agua (SEC-014)
+- **Solo imágenes.** Las evidencias salen de la cámara o del panel de firma; el PDF ya no se
+  acepta (no había flujo que lo subiera y era el vector de contenido activo).
+- **Reencodificación** con `sharp` (`src/lib/security/image-sanitize.ts`) antes de guardar:
+  se aplica la orientación y se descartan EXIF/XMP/IPTC (GPS, equipo, fecha), perfiles y todo
+  byte ajeno a los píxeles (polyglots, cargas tras el fin del archivo). Lado mayor ≤ 2560 px;
+  más de 40 MP se rechaza (bomba de descompresión). El `sha256` guardado es el del archivo
+  limpio.
+- **Antimalware opcional:** ClamAV (`clamd`, INSTREAM) si existe `CLAMAV_HOST` (perfil
+  `antivirus` de `docker-compose.prod.yml`). Infectado → rechazo + alerta `MALWARE`. Caído →
+  rechazo (falla cerrado) + alerta `CONFIG`, salvo `CLAMAV_FAIL_OPEN=true`. Es opcional porque
+  la reencodificación ya neutraliza las cargas en imágenes; el escaneo deja evidencia del
+  intento. Tiempo máximo 4 s (corre dentro de la transacción del registro).
+- **URL firmada ligada al usuario:** el HMAC (`evidence-url/v1`) cubre id + usuario +
+  expiración; una URL copiada a otra cuenta da 403. `latestEvidenceUrls` firma para el usuario
+  de la petición (sin usuario no genera URLs).
+- **Alcance:** `evidences.siteId` (migración que lo rellena desde el prefijo de la llave). Al
+  servir se exige `canAccessSite`; si no tiene sitio solo la ve quien tiene alcance global.
+  Fuera de alcance responde 404 (no confirma que exista).
+- **Auditoría de vistas:** `EVIDENCE_VIEW` en la bitácora, una por usuario y evidencia por hora
+  (las miniaturas de las listas se piden muchas veces; sin dedupe saturarían la cadena).
+- **Marca de agua** en identificaciones (`ID_PHOTO`, `DOCUMENT`): «SCA usuario fecha UTC»
+  en diagonal, aplicada al servir (no se guarda) con una fuente de mapa de bits propia (la
+  imagen de producción no trae fuentes). Se sirve con `no-store`.

@@ -19,7 +19,7 @@ prueba automatizada + evidencia), **Aceptado** (riesgo documentado en D-Sxx).
 | SEC-011 | Info | Abierto | Ola 3 | — |
 | SEC-012 | Media | Corregido | CSP con nonce por petición sin `unsafe-inline` en scripts (`src/lib/security/csp.ts`, `src/proxy.ts`), COOP/CORP, HSTS preload, Permissions-Policy por ruta (cámara solo en caseta) (D-S18) | `tests/unit/csp.test.ts`, `tests/e2e/encabezados.spec.ts` (script inyectado no se ejecuta) |
 | SEC-013 | Media (P1) | Corregido | Cifrado por sobre AES-256-GCM (DEK por valor, KEK `field-kek/v1`) de identificación, licencia federal, teléfonos y acompañantes vía extensión de Prisma; búsqueda exacta por índice ciego HMAC; enmascarado `maskTail` en pantallas y alertas; migración en sitio `db:encrypt-fields` (D-S06, D-S16) | `tests/security/field-encryption.test.ts`, `tests/unit/field-crypto.test.ts`, `tests/integration/access.test.ts` (alerta enmascarada) |
-| SEC-014 | Baja | Abierto | Ola 2 | — |
+| SEC-014 | Baja | Corregido | Solo imágenes, reencodificadas sin EXIF/GPS ni cargas ocultas (límite de píxeles); ClamAV opcional con falla cerrada y alerta `MALWARE`; URL firmada ligada al usuario; sitio de la evidencia revalidado al servir; vistas auditadas; marca de agua con usuario y fecha en identificaciones (D-S20) | `tests/unit/evidence-hardening.test.ts`, `tests/security/evidence.test.ts` |
 | SEC-015 | Baja | Corregido | El SSE revalida sesión, permisos y alcance cada 30 s y cierra con `revoked` | `tests/security/sessions.test.ts` (validación de sesión) |
 | SEC-016 | Baja | Abierto | Ola 2 | — |
 | SEC-017 | Baja | En curso | `read_only`, `cap_drop: ALL`, `no-new-privileges`, `HEALTHCHECK` (ola 1.1); digest, escaneo, SBOM y firma en ola 2 | — |
