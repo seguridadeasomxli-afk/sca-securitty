@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { prisma, withSiteScope } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/audit";
 import { onceWithin } from "@/lib/rate-limit";
@@ -31,6 +31,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!ev || ev.purgedAt) return new Response("No encontrado", { status: 404 });
   // Sin sitio solo la ve quien tiene alcance global
   if (ev.siteId ? !(await siteAllowed(user, ev.siteId, "evidence")) : user.siteIds !== null) return new Response("No encontrado", { status: 404 });
+  // Segunda barrera (SEC-030): la fila se relee con el alcance del usuario; RLS la oculta si es de otro sitio.
+  const scoped = await withSiteScope(user.siteIds, () => prisma.evidence.findUnique({ where: { id }, select: { id: true } }));
+  if (!scoped) return new Response("No encontrado", { status: 404 });
 
   let bytes: Uint8Array;
   try {

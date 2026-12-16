@@ -124,6 +124,25 @@ describe("Row-Level Security por sitio (segunda capa)", () => {
     expect(scoped.all).toBe(scoped.own);
   });
 
+  it("SEC-030: las evidencias de otro sitio tampoco se ven ni se escriben con alcance de un sitio", async () => {
+    const other = await prisma.site.findFirstOrThrow({ where: { id: { not: siteId } } });
+    const key = `prueba-rls/${Date.now()}.jpg`;
+    const foreign = await prisma.evidence.create({
+      data: { kind: "PERSON_PHOTO", entityType: "AccessRecord", entityId: "prueba-rls", objectKey: key, mimeType: "image/jpeg", sizeBytes: 1, sha256: "0".repeat(64), siteId: other.id },
+    });
+    const scoped = await withSiteScope([siteId], async () => ({
+      byId: await prisma.evidence.findUnique({ where: { id: foreign!.id } }),
+      raw: (await prisma.$queryRaw`SELECT count(*)::int AS n FROM evidences WHERE "siteId" = ${other.id}`) as { n: number }[],
+      upd: await prisma.evidence.updateMany({ where: { id: foreign!.id }, data: { purgedAt: new Date() } }),
+    }));
+    expect(scoped.byId).toBeNull();
+    expect(scoped.raw[0]!.n).toBe(0);
+    expect(scoped.upd.count).toBe(0);
+    expect((await prisma.evidence.findUniqueOrThrow({ where: { id: foreign!.id } })).purgedAt).toBeNull();
+    expect(await withSiteScope([other.id], () => prisma.evidence.count({ where: { id: foreign!.id } }))).toBe(1);
+    await prisma.evidence.update({ where: { id: foreign!.id }, data: { purgedAt: new Date() } });
+  });
+
   it("con alcance de un sitio no se pueden escribir filas de otro sitio", async () => {
     const other = await prisma.site.findFirstOrThrow({ where: { id: { not: siteId } } });
     const rec = await prisma.accessRecord.findFirstOrThrow({ where: { siteId: other.id, status: "OPEN" } });

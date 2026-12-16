@@ -575,3 +575,20 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
 - **Datos ausentes**: los casos que dependen del seed (p. ej. un remolque en patio de TIJ) se
   omiten si no hay datos; el seed de 90 días siempre los tiene, y la evidencia lo registra.
 - Sin hallazgos nuevos: no se abrió SEC-030.
+
+## D-S30 — Paquete documental generado desde el código y RLS de evidencias (ola 4.3)
+- **Documentos generados, no escritos a mano:** `scripts/documentos-seguridad.ts` produce
+  `security/docs/generados/` (permisos por rol, rutas/APIs/Server Actions con su guarda e
+  inventario de datos con cifrado, RLS y triggers leídos del catálogo de PostgreSQL) y
+  `security/MATRICES.xlsx`. `tests/security/documentos.test.ts` falla si quedan desactualizados,
+  así el inventario no envejece. El Excel no se compara (binario): se regenera con el mismo comando.
+- **SEC-030:** `evidences` entra a RLS. La ruta de evidencias valida el sitio en la aplicación
+  (y registra el intento cruzado, D-S22) **y** relee la fila con `withSiteScope`.
+- **Riesgo aceptado:** quedan sin RLS las tablas con `siteId` que son catálogo o configuración
+  (`badges`, `checkpoints`, `docks`, `zones`, `shifts`, `overstay_rules`, `shipments`,
+  `user_sites`) y dos con datos personales: `employees` y `restricted_entries`. En la lista
+  restringida un renglón sin sitio es **global** y debe verse siempre; con la política actual
+  (`siteId` nulo no coincide) RLS lo ocultaría y una persona vetada podría entrar. `employees`
+  se consulta al resolver gafetes y anfitriones fuera de `withSiteScope`. Compensación: el
+  filtro por sitio del motor de catálogos (`baseWhere`/`assertSiteAllowed`), la matriz dinámica
+  (D-S28) y las pruebas IDOR (D-S29). Revisar si se agrega una política que admita `NULL`.

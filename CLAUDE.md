@@ -43,6 +43,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Pruebas como en CI (BD vacía: roles, seed, integración, seguridad; `E2E=1` agrega Playwright) | `PG_SUPERUSER_PASSWORD=… bash scripts/ci-pruebas.sh` |
 | Reglas Semgrep propias (prueba + escaneo, Docker) | `docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.188.0 semgrep scan --test --config .semgrep/sca.yml .semgrep/sca.tsx` |
 | Regenerar a propósito la matriz rol × permiso | `UPDATE_AUTHZ_MATRIX=1 npx vitest run tests/unit/authz-coverage.test.ts` |
+| Regenerar documentos de seguridad (permisos, rutas, inventario, `MATRICES.xlsx`; BD migrada) | `npx tsx scripts/documentos-seguridad.ts` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
 
@@ -116,7 +117,7 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   `BYPASSRLS` ni `UPDATE/DELETE` en `audit_logs`. Tabla nueva inmutable → trigger
   `sca_immutable_row` + REVOKE en `prisma/sql/roles.sql` y en la migración.
 - **RLS:** tabla nueva con `siteId` y datos operativos → política `site_scope` + `FORCE RLS`.
-  Consultas de lectura por sitio (listados, detalle, analítica, exportaciones) van dentro de
+  `evidences` también tiene RLS (SEC-030). Consultas de lectura por sitio (listados, detalle, analítica, exportaciones) van dentro de
   `withSiteScope(scopedSiteIds(user), …)` además del filtro de la aplicación (D-S10).
 - **Registros cerrados:** el trigger `access_records_guard` solo permite confirmación del
   anfitrión, anonimización y enmiendas aprobadas (fijar `sca.amendment_id` en la tx).
@@ -182,6 +183,8 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   `${{ github.event.* }}` en `run:`. Excepción de vulnerabilidad → VEX + `osv-scanner.toml` con
   `ignoreUntil` ≤ 6 meses. Nada de `.gitleaksignore` para secretos reales (rotar: `security/PROTECCION_RAMAS.md` §6).
   Página nueva con `[id]` → agregar su entidad en `ENTITY` de `tests/e2e/matriz-autorizacion.spec.ts` (D-S28).
+  Cambio de permisos, rutas, esquema, cifrado o RLS → `npx tsx scripts/documentos-seguridad.ts` (D-S30; lo exige
+  `tests/security/documentos.test.ts`).
   Regla de CLAUDE.md que pueda verificarse estáticamente → agregarla a `.semgrep/sca.yml` con su caso en `.semgrep/sca.tsx`.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
@@ -241,7 +244,7 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 ## Estado actual / pendientes conocidos
 - Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados);
   ola 3 terminada (3.1 contenedores, 3.2 respaldos, 3.3 CI de seguridad en GitHub Actions): 259 unitarias
-  (incluye matriz de autorización y cadena de suministro), 48 de integración, 148 de seguridad y 32 recorridos E2E (Playwright, incluye la matriz dinámica rol × ruta × sitio y ataques CSRF/fijación/enumeración).
+  (incluye matriz de autorización y cadena de suministro), 48 de integración, 150 de seguridad y 32 recorridos E2E (Playwright, incluye la matriz dinámica rol × ruta × sitio y ataques CSRF/fijación/enumeración).
   Ola 4 en curso: 4.1 matriz dinámica (D-S28) y 4.2 pruebas de ataque (D-S29, `tests/security/idor.test.ts`, `tests/e2e/ataques.spec.ts`) listas; falta 4.3 paquete documental.
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
