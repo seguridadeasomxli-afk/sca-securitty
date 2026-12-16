@@ -50,4 +50,6 @@ export function containerCheckDigit(first10: string): number {
 export const EMPLOYEE_NUMBER_REGEX = /^[A-Z0-9-]{3,20}$/;
 
 /** Teléfono MX de 10 dígitos (permite espacios, guiones y +52). */
+// Repetición acotada ({10}) y cada vuelta exige un dígito: sin retroceso exponencial (revisado SEC-019)
+// eslint-disable-next-line security/detect-unsafe-regex
 export const PHONE_REGEX = /^(\+?52\s?)?(\d[\s-]?){10}$/;

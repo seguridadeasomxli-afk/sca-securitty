@@ -1,0 +1,72 @@
+# DAST: ZAP baseline nocturno contra la app construida en el runner (SEC-019, D-S27).
+# Todo hallazgo pasivo falla salvo las excepciones revisadas en .zap/rules.tsv. Contra staging
+# real: ejecutar a mano con la URL en `objetivo` (requiere que el runner llegue a ella).
+name: zap
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      objetivo:
+        description: "URL a escanear (vacío = la app levantada en el runner)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  ZAP_IMAGE: zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+
+jobs:
+  baseline:
+    name: ZAP baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:7f634ea2234cfa863bbc86534c76263ad759af36bd36c1354d486f512efd279d
+        env:
+          POSTGRES_PASSWORD: ci_superusuario_efimero
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.objetivo == ''
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Levantar la app (build de producción, BD con seed)
+        if: inputs.objetivo == ''
+        env:
+          PG_SUPERUSER_PASSWORD: ci_superusuario_efimero
+          PG_OWNER_PASSWORD: ci_dueno_efimero
+          SOLO_PREPARAR: "1"
+        run: |
+          npm ci --no-audit --no-fund
+          npx prisma generate
+          bash scripts/ci-pruebas.sh
+          npm run build
+          nohup npm run start > app.log 2>&1 &
+          for _ in $(seq 1 60); do curl -sf http://localhost:3000/api/health && break; sleep 2; done
+      - name: ZAP baseline
+        env:
+          OBJETIVO: ${{ inputs.objetivo }}
+        run: |
+          target="${OBJETIVO:-http://localhost:3000}"
+          mkdir -p zap && chmod 777 zap && cp .zap/rules.tsv zap/
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t "$target" -c rules.tsv -m 3 -J zap.json -r zap.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap
+          path: zap

@@ -1,0 +1,9 @@
+# Configuración de Gitleaks (SEC-019, D-S27): reglas por defecto + excepciones revisadas.
+title = "SCA"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Pruebas unitarias: valores de prueba sintéticos (nunca secretos reales)"
+paths = ['''^tests/unit/''']

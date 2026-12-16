@@ -1,0 +1,139 @@
+# Reglas propias de Semgrep: convierten en compuertas automáticas las «Reglas de seguridad
+# obligatorias» de CLAUDE.md (SEC-019, D-S27). Se corren en CI junto con los paquetes
+# p/typescript, p/nodejs, p/react, p/nextjs, p/secrets y p/dockerfile del registro.
+rules:
+  - id: sca-raw-sql-unsafe
+    message: >-
+      $queryRawUnsafe / $executeRawUnsafe arman SQL con texto: usar $queryRaw`…` (parámetros)
+      o Prisma. Excepción revisada: field-migration.ts (identificadores constantes de TARGETS).
+    severity: ERROR
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-89", control: "D-S16" }
+    pattern-either:
+      - pattern: $DB.$queryRawUnsafe(...)
+      - pattern: $DB.$executeRawUnsafe(...)
+    paths:
+      include: ["/src/"]
+      exclude: ["/src/lib/security/field-migration.ts"]
+
+  - id: sca-server-console
+    message: "En el servidor nunca console.*: usar log.info/warn/error(\"area.evento\", {...}) de src/lib/log.ts (D-S22)."
+    severity: ERROR
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-532", control: "D-S22" }
+    pattern-either:
+      - pattern: console.log(...)
+      - pattern: console.info(...)
+      - pattern: console.warn(...)
+      - pattern: console.error(...)
+      - pattern: console.debug(...)
+    paths:
+      include: ["/src/lib/", "/src/app/", "/src/instrumentation*.ts"]
+      exclude: ["/src/lib/log.ts", "/src/lib/offline/queue.ts"]
+
+  - id: sca-dangerously-set-inner-html
+    message: "dangerouslySetInnerHTML rompe la CSP con nonces y abre XSS (D-S18)."
+    severity: ERROR
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-79", control: "D-S18" }
+    pattern: <$EL dangerouslySetInnerHTML={...} />
+
+  - id: sca-gcm-without-tag-length
+    message: "AES-GCM sin authTagLength: 16 acepta etiquetas truncadas (SEC-024)."
+    severity: ERROR
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-310", control: "SEC-024" }
+    patterns:
+      - pattern-either:
+          - pattern: $C.createDecipheriv($ALG, $K, $IV)
+          - pattern: createDecipheriv($ALG, $K, $IV)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i).*gcm.*
+
+  - id: sca-eval
+    message: "eval / new Function ejecutan código arbitrario."
+    severity: ERROR
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-95" }
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: sca-math-random-security
+    message: "Math.random no es criptográfico: usar crypto.randomBytes / randomUUID / randomInt."
+    severity: ERROR
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-338" }
+    pattern: Math.random()
+    paths:
+      include: ["/src/"]
+
+  - id: sca-badge-code-direct-lookup
+    message: "No buscar empleados por badgeCode directo: usar resolveEmployeeCode() (D-S24, gafete firmado)."
+    severity: ERROR
+    languages: [typescript]
+    metadata: { cwe: "CWE-294", control: "D-S24" }
+    pattern-either:
+      - pattern: "$P.employee.$F({..., where: {..., badgeCode: $X, ...}, ...})"
+      - pattern: "$P.employee.$F({where: {..., badgeCode: $X, ...}})"
+    paths:
+      include: ["/src/"]
+      exclude: ["/src/lib/access/badges.ts", "/src/lib/catalogs/"]
+
+  - id: sca-secret-compare-with-equals
+    message: "Comparar firmas/tokens/hashes con === filtra tiempo: usar timingSafeEqual."
+    severity: WARNING
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-208" }
+    patterns:
+      - pattern-either:
+          - pattern: $A === $B
+          - pattern: $A !== $B
+      - metavariable-regex:
+          metavariable: $A
+          regex: (?i)^[\w.]*(signature|sig|mac|hmac|digest|tokenHash)$
+      - metavariable-pattern:
+          metavariable: $B
+          patterns:
+            - pattern-not: "null"
+            - pattern-not: undefined
+            - pattern-not: '"..."'
+    paths:
+      include: ["/src/"]
+
+  - id: sca-child-process-shell
+    message: "exec/execSync pasan por shell: usar execFile/spawn con arreglo de argumentos."
+    severity: ERROR
+    languages: [typescript, javascript]
+    metadata: { cwe: "CWE-78" }
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  import { ..., exec, ... } from "$M";
+                  ...
+              - pattern-inside: |
+                  import { ..., execSync, ... } from "$M";
+                  ...
+          - metavariable-regex: { metavariable: $M, regex: ^(node:)?child_process$ }
+          - pattern-either:
+              - pattern: exec(...)
+              - pattern: execSync(...)
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  import * as $CP from "$M";
+                  ...
+              - pattern-inside: |
+                  import $CP from "$M";
+                  ...
+              - pattern-inside: |
+                  $CP = require("$M");
+                  ...
+          - metavariable-regex: { metavariable: $M, regex: ^(node:)?child_process$ }
+          - pattern-either:
+              - pattern: $CP.exec(...)
+              - pattern: $CP.execSync(...)
+    paths:
+      include: ["/src/", "/scripts/", "/deploy/"]

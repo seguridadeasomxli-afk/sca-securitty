@@ -1,0 +1,20 @@
+# Revisión obligatoria de seguridad (SEC-019, D-S27). Con la protección de rama
+# «Require review from Code Owners», ningún cambio en estas rutas se fusiona sin su revisión.
+# Sustituir por el equipo de seguridad de la organización (p. ej. @organizacion/seguridad).
+*                                   @seguridadeasomxli-afk
+/security/                          @seguridadeasomxli-afk
+/.github/                           @seguridadeasomxli-afk
+/prisma/sql/                        @seguridadeasomxli-afk
+/prisma/migrations/                 @seguridadeasomxli-afk
+/src/lib/auth/                      @seguridadeasomxli-afk
+/src/lib/security/                  @seguridadeasomxli-afk
+/src/lib/rbac/                      @seguridadeasomxli-afk
+/src/proxy.ts                       @seguridadeasomxli-afk
+/Dockerfile                         @seguridadeasomxli-afk
+/docker-compose.prod.yml            @seguridadeasomxli-afk
+/deploy/                            @seguridadeasomxli-afk
+/.semgrep/                          @seguridadeasomxli-afk
+/.gitleaks.toml                     @seguridadeasomxli-afk
+/.gitleaksignore                    @seguridadeasomxli-afk
+/osv-scanner.toml                   @seguridadeasomxli-afk
+/.zap/                              @seguridadeasomxli-afk

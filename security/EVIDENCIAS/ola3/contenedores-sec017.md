@@ -1,6 +1,6 @@
 # Verificación de contenedores de producción (SEC-017, SEC-018)
 
-Fecha: 2026-12-16T06:11:55Z · Imagen: `sca-app:local` (sha256:9554974f945b)
+Fecha: 2026-12-16T06:37:39Z · Imagen: `sca-app:local` (sha256:7469a0cc07ff)
 
 | Contenedor | Control | Resultado |
 |---|---|---|

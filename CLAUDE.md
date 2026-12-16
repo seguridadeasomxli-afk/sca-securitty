@@ -40,6 +40,9 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Cifrar en sitio datos personales existentes (idempotente) | `npm run db:encrypt-fields` |
 | Verificar contenedores de producción endurecidos (Docker) | `bash scripts/verificar-contenedores.sh` |
 | Verificar exportación firmada de bitácora | `node scripts/verificar-bitacora.mjs <archivo.json>` |
+| Pruebas como en CI (BD vacía: roles, seed, integración, seguridad; `E2E=1` agrega Playwright) | `PG_SUPERUSER_PASSWORD=… bash scripts/ci-pruebas.sh` |
+| Reglas Semgrep propias (prueba + escaneo, Docker) | `docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.188.0 semgrep scan --test --config .semgrep/sca.yml .semgrep/sca.tsx` |
+| Regenerar a propósito la matriz rol × permiso | `UPDATE_AUTHZ_MATRIX=1 npx vitest run tests/unit/authz-coverage.test.ts` |
 | Tipos / lint | `npm run typecheck` · `npm run lint` |
 | Build | `npm run build` |
 
@@ -100,7 +103,9 @@ tests/integration/ Vitest contra la BD (auditoría, índices, seed, entrada/sali
                    sin conexión, privacidad, enmiendas)
 tests/e2e/         Playwright (caseta, carga/monitor, evacuación, sin conexión, analítica)
 public/            sw.js (service worker), offline.html, icons/ (PWA); manifest en src/app/manifest.ts
-scripts/           iniciar-demo.sh, respaldo*.sh, restaurar.sh
+scripts/           iniciar-demo.sh, respaldo*.sh, restaurar.sh, ci-pruebas.sh, verificar-contenedores.sh
+.github/           workflows (seguridad, codeql, zap), dependabot.yml, CODEOWNERS, plantilla de PR
+.semgrep/ .zap/    reglas propias de Semgrep (+ casos de prueba) y reglas de ZAP baseline
 docs/              ERD, DECISIONES, MANUAL_CASETA, MANUAL_ADMIN, openapi.yaml
 ```
 
@@ -169,6 +174,14 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Códigos QR (D-S24):** QR que se presente en caseta va firmado (`src/lib/security/signed-codes.ts`)
   y se verifica en línea; empleados por código solo con `resolveEmployeeCode()` y citas
   escaneadas con su firma (`findVisitByToken(…, sig)`). Nunca buscar `badgeCode` directo.
+- **CI y cadena de suministro (D-S27):** ruta de API o Server Action nueva → guarda
+  (`requirePermission`/`getCurrentUser`…) o entrada justificada en `PUBLIC_ROUTES`/`PUBLIC_ACTIONS` de
+  `tests/unit/authz-coverage.test.ts`; cambio de permisos de un rol → regenerar
+  `security/matriz-permisos.json` y explicarlo en el PR. Acción de GitHub nueva fijada por SHA de commit,
+  `permissions` mínimos, checkout con `persist-credentials: false`, nunca `pull_request_target` ni
+  `${{ github.event.* }}` en `run:`. Excepción de vulnerabilidad → VEX + `osv-scanner.toml` con
+  `ignoreUntil` ≤ 6 meses. Nada de `.gitleaksignore` para secretos reales (rotar: `security/PROTECCION_RAMAS.md` §6).
+  Regla de CLAUDE.md que pueda verificarse estáticamente → agregarla a `.semgrep/sca.yml` con su caso en `.semgrep/sca.tsx`.
 - **Comparaciones de secretos/tokens:** `timingSafeEqual`. AES-GCM siempre con
   `authTagLength: 16`.
 - **Eventos de seguridad** (cadena rota, fuerza bruta, cambios de privilegio, exportación
@@ -224,8 +237,9 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 
 ## Estado actual / pendientes conocidos
 - Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados);
-  ola 3 en curso (3.1 contenedores y 3.2 respaldos listos; falta 3.3 CI de seguridad): 181 unitarias, 48 de integración,
-  134 de seguridad y 20 recorridos E2E (Playwright).
+  ola 3 terminada (3.1 contenedores, 3.2 respaldos, 3.3 CI de seguridad en GitHub Actions): 259 unitarias
+  (incluye matriz de autorización y cadena de suministro), 48 de integración, 134 de seguridad y 20 recorridos E2E (Playwright).
+  Siguiente: ola 4 (matriz dinámica rol × endpoint × sitio, pentest y paquete documental).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

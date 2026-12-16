@@ -238,6 +238,14 @@ npm run db:seed             # deja la demo limpia otra vez
 Para correr los E2E contra otro servidor: `E2E_BASE_URL=https://sca.ejemplo.mx npm run test:e2e`.
 Si Playwright no tiene navegador: `npx playwright install chromium`.
 
+### CI de seguridad (GitHub Actions)
+Cada PR y cada push a `main` corren `.github/workflows/seguridad.yml` (secretos, Semgrep, dependencias,
+lint con eslint-plugin-security, matriz de autorización, integración/seguridad/E2E sobre una BD nueva,
+contenedores con Trivy, SBOM y firma Cosign en `main`) y `codeql.yml`; ZAP baseline corre cada noche
+(`zap.yml`). Dependabot abre PRs semanales. Para reproducir las pruebas del CI contra una BD vacía:
+`PG_SUPERUSER_PASSWORD=… E2E=1 bash scripts/ci-pruebas.sh`. Protección de rama y ajustes del
+repositorio: `security/PROTECCION_RAMAS.md`.
+
 ## Despliegue en producción
 
 ### 1. Servidor

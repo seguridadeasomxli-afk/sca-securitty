@@ -130,7 +130,7 @@ function uniqueViolationMessage(err: Prisma.PrismaClientKnownRequestError, def: 
   // Prisma 7 (adaptador pg) informa el índice, no los campos: se buscan los campos del catálogo en él
   const target = uniqueViolationTarget(err) ?? "";
   const fields = def.fields
-    .filter((f) => new RegExp(`(^|[_,])${f.name}([_,]|$)`).test(target))
+    .filter((f) => target.split(/[_,]/).includes(f.name))
     .map((f) => f.label)
     .join(", ");
   return `Ya existe un registro con el mismo valor${fields ? ` en: ${fields}` : ""}.`;

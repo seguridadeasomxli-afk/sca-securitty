@@ -19,7 +19,9 @@ WORKDIR /opt/respaldo
 COPY --from=deps /opt/respaldo/node_modules ./node_modules
 COPY package.json *.mjs ./
 # Volúmenes nuevos heredan el dueño postgres (uid 70): el servicio no corre como root
-RUN mkdir -p /backups /trabajo && chown 70:70 /backups /trabajo && chmod 0700 /backups /trabajo \
+# gosu (del entrypoint oficial de postgres) no se usa aquí y arrastra CVE de Go: se quita (Trivy, SEC-019)
+RUN rm -f /usr/local/bin/gosu \
+ && mkdir -p /backups /trabajo && chown 70:70 /backups /trabajo && chmod 0700 /backups /trabajo \
  && node -e "require('node:crypto'); import('age-encryption').then(()=>process.exit(0))"
 USER 70:70
 ENV BACKUP_DIR=/backups BACKUP_WORK_DIR=/trabajo

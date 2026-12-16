@@ -1,0 +1,6 @@
+# OSV-Scanner (SEC-019, D-S27). Cada excepción debe tener su declaración en
+# security/vex/sca.openvex.json y fecha límite: al vencer, el CI vuelve a fallar.
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-31
+reason = "glob 7 vía exceljs→archiver no se ejecuta (VEX not_affected, vulnerable_code_not_in_execute_path)"

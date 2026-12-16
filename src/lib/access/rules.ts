@@ -162,11 +162,21 @@ export function stayLevel(minutes: number, rule: Pick<OverstayRuleLike, "warnMin
   return "ok";
 }
 
+/** Largo máximo de un código escaneado (QR de cita, gafete firmado o código de barras). */
+export const MAX_SCAN_LENGTH = 512;
+
 /** Gafete o QR de visita: identifica qué escaneó el guardia. */
 export function classifyScan(raw: string): { kind: "visit"; token: string; sig: string | null } | { kind: "code"; value: string } {
   const v = raw.trim();
-  // `SCA-VISITA:<token>[.<firma>]` (firma desde SEC-023; sin firma solo citas anteriores)
-  const m = /^(?:SCA-VISITA:|.*\/v\/)([A-Za-z0-9_-]{16,64})(?:\.([A-Za-z0-9_-]{22}))?$/.exec(v);
+  // Nada legítimo pasa de 512 caracteres: se corta antes de cualquier expresión regular (SEC-019)
+  if (v.length > MAX_SCAN_LENGTH) return { kind: "code", value: v.slice(0, MAX_SCAN_LENGTH) };
+  // `SCA-VISITA:<token>[.<firma>]` o la URL `…/v/<token>[.<firma>]` (firma desde SEC-023;
+  // sin firma solo citas anteriores). Sin `.*`: se toma lo que sigue al último `/v/`.
+  const slash = v.lastIndexOf("/v/");
+  const tail = v.startsWith("SCA-VISITA:") ? v.slice("SCA-VISITA:".length) : slash >= 0 ? v.slice(slash + 3) : null;
+  // Clases disjuntas de largo acotado sobre ≤512 caracteres: sin retroceso catastrófico (prueba ReDoS)
+  // eslint-disable-next-line security/detect-unsafe-regex
+  const m = tail === null ? null : /^([A-Za-z0-9_-]{16,64})(?:\.([A-Za-z0-9_-]{22}))?$/.exec(tail);
   if (m) return { kind: "visit", token: m[1]!, sig: m[2] ?? null };
   return { kind: "code", value: v };
 }

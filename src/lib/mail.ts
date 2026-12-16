@@ -44,7 +44,13 @@ export function sendMailInBackground(input: MailInput): void {
 
 /** Dominios reservados (RFC 2606) de los datos de demostración: nunca se envían. */
 export function isReservedAddress(address: string): boolean {
-  return /@([a-z0-9-]+\.)*example(\.[a-z]+)?$/i.test(address.trim()) || /\.(test|invalid|example)$/i.test(address.trim());
+  // Por etiquetas del dominio, sin expresiones con cuantificadores anidados (SEC-019)
+  const at = address.trim().toLowerCase().lastIndexOf("@");
+  const labels = address.trim().toLowerCase().slice(at + 1).split(".");
+  const tld = labels[labels.length - 1] ?? "";
+  if (["test", "invalid", "example"].includes(tld)) return true;
+  // example.com / example.net / example.org / *.example.com …
+  return at >= 0 && (labels[labels.length - 2] === "example" || labels[labels.length - 1] === "example");
 }
 
 /**

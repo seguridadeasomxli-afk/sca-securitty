@@ -1,0 +1,41 @@
+# Dependabot (SEC-019, D-S27): npm (app y respaldos), imágenes Docker fijadas por digest
+# (Dockerfiles y compose) y acciones de GitHub fijadas por SHA. Cada PR pasa el pipeline
+# completo de seguridad antes de poder fusionarse.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Tijuana }
+    open-pull-requests-limit: 10
+    labels: [dependencias, seguridad]
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+    commit-message: { prefix: "deps", include: scope }
+
+  - package-ecosystem: npm
+    directory: "/deploy/backup"
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Tijuana }
+    labels: [dependencias, seguridad, respaldos]
+    commit-message: { prefix: "deps(respaldo)" }
+
+  - package-ecosystem: docker
+    directories: ["/", "/deploy/backup"]
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Tijuana }
+    labels: [dependencias, seguridad, contenedores]
+    commit-message: { prefix: "deps(docker)" }
+
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Tijuana }
+    labels: [dependencias, seguridad, contenedores]
+    commit-message: { prefix: "deps(compose)" }
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: America/Tijuana }
+    labels: [dependencias, seguridad, ci]
+    groups:
+      acciones:
+        patterns: ["*"]
+    commit-message: { prefix: "ci" }

@@ -2,8 +2,8 @@
 # SEC-017 (D-S25): imágenes fijadas por digest (un tag cambia de contenido; el digest no) y
 # final distroless: sin shell, sin gestor de paquetes, usuario no root. Dependabot propone
 # las actualizaciones de digest (.github/dependabot.yml).
-ARG BUILD_IMAGE=node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
-ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs22-debian12:nonroot@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
+ARG BUILD_IMAGE=node:22-trixie@sha256:d09116e794549cf944cff440eefab7edd3bc111ee53ecc9cca27dafdc22ad534
+ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533
 
 # Imagen completa solo para compilar (ya trae openssl y certificados: sin apt-get).
 # CA corporativa opcional para el proxy de la red de compilación:

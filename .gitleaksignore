@@ -1,0 +1,10 @@
+# Hallazgos de Gitleaks revisados y aceptados (SEC-019, D-S27). Formato: commit:archivo:regla:línea
+# Nunca agregar aquí un secreto real: si se filtró uno, rotarlo y documentarlo (security/PROTECCION_RAMAS.md §Secretos).
+# secreto TOTP de los usuarios DEMO (público a propósito, D-S13)
+b3d6c36014d60570f2deec1441bf5ac2441c4d98:prisma/seed/demo-credentials.ts:generic-api-key:10
+# secreto TOTP de los usuarios DEMO (público a propósito, D-S13)
+b3d6c36014d60570f2deec1441bf5ac2441c4d98:scripts/codigo-demo.mjs:generic-api-key:9
+# lista de valores de ejemplo PROHIBIDOS (config-check los rechaza)
+c034b7d09e9f2a113369c1f778efaea0ca756e40:src/lib/config-check.ts:generic-api-key:16
+# llave de ejemplo histórica (SEC-025): eliminada y rechazada por config-check; nunca se usó en producción
+da13f83d57b2fa0803b2010a6a92ae4d9c32f91d:.env.example:generic-api-key:11

@@ -269,7 +269,7 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   exceljs 5.
 - **Verificación:** unitarias, integración, seguridad, build, E2E sobre `next start` y E2E
   completo contra la imagen Docker de producción construida con estos cambios.
-- **Pendiente (ola 2, SEC-019):** Dependabot/Renovate y `npm audit --audit-level=high` en CI
+- **Resuelto en SEC-019 (D-S27):** Dependabot semanal y `npm audit --audit-level=high` + OSV en CI
   para que no vuelva a acumularse deuda.
 
 ## D-S18 — CSP con nonce y encabezados de aislamiento (SEC-012)
@@ -439,8 +439,8 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   `createCipheriv/createDecipheriv` GCM no fija `authTagLength: 16`.
 
 ## D-S25 — Imagen y contenedores de producción endurecidos (SEC-017)
-- **Imagen final distroless** (`gcr.io/distroless/nodejs22-debian12:nonroot`): sin shell, sin
-  gestor de paquetes, sin npm, usuario 65532. Se compila en `node:22-bookworm` (trae openssl y
+- **Imagen final distroless** (`gcr.io/distroless/nodejs22-debian13:nonroot`; Debian 13 desde SEC-019, la 12 traía CVE de OpenSSL/glibc sin reconstruir): sin shell, sin
+  gestor de paquetes, sin npm, usuario 65532. Se compila en `node:22-trixie` (trae openssl y
   certificados: no hay `apt-get`). El arranque (`scripts/docker-entrypoint.mjs`) migra con el rol
   dueño en un proceso hijo y quita `MIGRATE_DATABASE_URL` del entorno antes de cargar la app.
   Consecuencia: no se puede entrar al contenedor de la app con `sh`; diagnóstico con
@@ -487,3 +487,53 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
   evidencias. En producción no arranca sin destinatarios age.
 - **Restauración:** `scripts/restaurar.sh` verifica el hash del manifiesto, descifra con la imagen
   de respaldo (sin instalar age, sin red) y restaura con `--role` del dueño en una transacción.
+
+## D-S27 — Pipeline de seguridad en CI, cadena de suministro y proceso de cambios (SEC-019)
+- **Herramientas por imagen fijada, no por acción de terceros:** Gitleaks, Semgrep, Trivy y ZAP
+  corren como contenedores fijados por digest; OSV-Scanner como binario de GitHub Releases
+  verificado por SHA-256. Así se evita el riesgo de una acción de terceros comprometida (caso
+  real: etiquetas reescritas en acciones populares). Las acciones que sí se usan (checkout,
+  setup-node, upload-artifact, CodeQL, dependency-review, cosign-installer) van fijadas por SHA
+  de commit; Dependabot las actualiza. `zizmor` y `actionlint` auditan los workflows en cada PR.
+- **Qué bloquea y qué informa:**
+  - *Bloquea:* secretos nuevos (Gitleaks), las 9 reglas propias de Semgrep (`.semgrep/sca.yml`,
+    que convierten en compuerta las reglas de CLAUDE.md), eslint-plugin-security, npm audit
+    alto/crítico, OSV sin excepción vigente, dependencia nueva con vulnerabilidad alta o licencia
+    GPL/AGPL (PR), tipos/lint/pruebas (unitarias, integración, seguridad, E2E), controles de
+    contenedores, Trivy alto/crítico *con corrección* en las imágenes propias y en los
+    Dockerfiles, ZAP con cualquier hallazgo pasivo nuevo.
+  - *Informa (Code Scanning / artefactos):* paquetes del registro de Semgrep (se triagean y lo
+    confirmado se vuelve regla propia), Trivy de imágenes de terceros (postgres, redis, caddy:
+    hoy tienen CVE corregibles sin reconstrucción upstream; servicios sin puertos publicados y sin
+    capacidades; Dependabot sube el digest en cuanto salga).
+- **Matriz de autorización en CI:** `tests/unit/authz-coverage.test.ts` recorre todas las rutas de
+  API y Server Actions y exige una guarda (`requirePermission`, `getCurrentUser`, …) salvo las
+  públicas listadas con su justificación; y fija la matriz rol × permiso en
+  `security/matriz-permisos.json` para que un cambio de privilegios aparezca en el diff y lo
+  revise CODEOWNERS. Límite: es estático (verifica que la guarda exista, no que vaya antes del
+  acceso a datos); la matriz dinámica rol × endpoint × sitio es de la ola 4.
+- **BD de CI como producción:** el dueño del esquema no es superusuario (con superusuario, RLS no
+  aplica y las pruebas de FORCE RLS pasarían sin probar nada; la simulación local lo detectó).
+  `scripts/ci-pruebas.sh` lo crea así y falla si el dueño resulta superusuario.
+- **eslint-plugin-security:** `detect-object-injection` y `detect-non-literal-fs-filename`
+  apagadas (ruido en TypeScript tipado; lo cubren Semgrep/CodeQL). Los regex marcados se
+  reescribieron sin `.*` ni cuantificadores anidados y con límite de longitud (pruebas ReDoS);
+  los dos acotados que quedan llevan comentario de revisión.
+- **Excepciones con caducidad:** `osv-scanner.toml` exige `ignoreUntil` (≤ 6 meses) y una
+  declaración VEX `not_affected`; `tests/unit/supply-chain.test.ts` lo verifica. Gitleaks:
+  `.gitleaksignore` solo por huella (commit:archivo:regla:línea) para valores de demo y la llave de
+  ejemplo histórica de SEC-025; las pruebas unitarias van en la lista de rutas permitidas.
+- **ZAP:** baseline (pasivo) nocturno contra la app construida en el runner sin sesión;
+  `.zap/rules.tsv` pone todo en FAIL salvo dos excepciones revisadas (`style-src 'unsafe-inline'`,
+  D-S18; «sin token anti-CSRF», falso positivo por la verificación de Origin de Server Actions y el
+  token de Auth.js) e informativas. El escaneo contra staging real queda manual
+  (`workflow_dispatch` con la URL) porque requiere infraestructura del cliente.
+- **Firma:** en `main`, imágenes publicadas en GHCR por digest, firmadas con Cosign sin llaves
+  (OIDC de GitHub, Rekor) y con el SBOM CycloneDX adjunto como atestación. En producción se
+  recomienda desplegar por digest y verificar la firma (`security/PROTECCION_RAMAS.md` §5).
+- **Base distroless Debian 13:** Trivy detectó CVE corregibles en la base Debian 12 sin
+  reconstrucción upstream (SEC-029); se cambió a `nodejs22-debian13` y se compila en
+  `node:22-trixie` (mismo glibc).
+- **Fuera del código (requiere administrador del repositorio):** reglas de protección de `main`,
+  secret scanning con push protection, alertas de Dependabot, reporte privado de
+  vulnerabilidades y permisos de Actions. Pasos exactos en `security/PROTECCION_RAMAS.md`.

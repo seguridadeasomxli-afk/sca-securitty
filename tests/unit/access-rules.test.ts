@@ -135,6 +135,19 @@ describe("escaneo", () => {
     expect(classifyScan("SCA-GAFETE:emp_1.2.AAAAAAAAAAAAAAAAAAAAAA").kind).toBe("code");
     expect(classifyScan(" EMP-1001-ABC123 ")).toEqual({ kind: "code", value: "EMP-1001-ABC123" });
   });
+  it("toma el token después del último /v/ y rechaza basura alrededor", () => {
+    expect(classifyScan("https://x/v/otra/v/0123456789abcdef0123")).toEqual({ kind: "visit", token: "0123456789abcdef0123", sig: null });
+    expect(classifyScan("https://x/v/0123456789abcdef0123?x=1").kind).toBe("code");
+    expect(classifyScan("XSCA-VISITA:0123456789abcdef0123").kind).toBe("code");
+  });
+  it("ataque: una lectura enorme no bloquea la caseta (ReDoS, SEC-019)", () => {
+    const evil = "/v/".repeat(200_000) + "a".repeat(63) + "!";
+    const t = performance.now();
+    const r = classifyScan(evil);
+    expect(performance.now() - t).toBeLessThan(50);
+    expect(r.kind).toBe("code");
+    expect(r.kind === "code" && r.value.length).toBe(512);
+  });
 });
 
 import { diffAmendment } from "@/lib/access/amendment-rules";
