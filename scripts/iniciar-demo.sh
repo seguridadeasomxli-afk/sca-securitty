@@ -48,6 +48,9 @@ fi
 
 if [ "${SKIP_DOCKER:-0}" != "1" ]; then
   paso "3/6 Levantando base de datos y Redis (la primera vez descarga imágenes, puede tardar)"
+  # Si otro programa usa 5432/6379 (p. ej. Redis o PostgreSQL instalado en Windows), usar otro puerto
+  docker compose stop postgres redis >/dev/null 2>&1 || true
+  node scripts/puertos-demo.mjs || falla "No hay puertos libres para la base de datos o Redis."
   docker compose up -d postgres redis || falla "Docker no pudo levantar la base de datos. Revisa que Docker Desktop diga Engine running."
   printf "Esperando a la base de datos"
   for _ in $(seq 1 60); do

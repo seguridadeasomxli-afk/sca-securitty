@@ -10,7 +10,7 @@ services:
       POSTGRES_DB: sca
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:-sca_app_dev}
       DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:-sca_ro_dev}
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${SCA_PG_PORT:-5432}:5432"]  # SCA_PG_PORT: otro puerto si 5432 está ocupado
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
@@ -24,7 +24,7 @@ services:
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
-    ports: ["127.0.0.1:6379:6379"]
+    ports: ["127.0.0.1:${SCA_REDIS_PORT:-6379}:6379"]  # SCA_REDIS_PORT: otro puerto si 6379 está ocupado
     volumes: [redisdata:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
