@@ -1,6 +1,6 @@
-# Verificación de contenedores de producción (SEC-017)
+# Verificación de contenedores de producción (SEC-017, SEC-018)
 
-Fecha: 2026-12-16T05:49:22Z · Imagen: `sca-app:local` (sha256:9557d01b5178)
+Fecha: 2026-12-16T06:11:55Z · Imagen: `sca-app:local` (sha256:9554974f945b)
 
 | Contenedor | Control | Resultado |
 |---|---|---|
@@ -37,10 +37,11 @@ Fecha: 2026-12-16T05:49:22Z · Imagen: `sca-app:local` (sha256:9557d01b5178)
 | backup | no-new-privileges | OK |
 | backup | Límite de procesos | OK |
 | backup | Bitácora rotada | OK |
+| backup | Imágenes base del Dockerfile fijadas por digest | OK |
+| app | Imágenes base del Dockerfile fijadas por digest | OK |
 | postgres | Imagen fijada por digest | OK |
 | redis | Imagen fijada por digest | OK |
 | proxy | Imagen fijada por digest | OK |
-| backup | Imagen fijada por digest | OK |
 | postgres | Sin puertos publicados | OK |
 | redis | Sin puertos publicados | OK |
 | app | Sin puertos publicados | OK |
@@ -52,6 +53,15 @@ Fecha: 2026-12-16T05:49:22Z · Imagen: `sca-app:local` (sha256:9557d01b5178)
 | app | Migraciones aplicadas al arrancar | OK |
 | app | La app se conecta como sca_app (mínimo privilegio) | OK |
 | proxy | Inicio de sesión responde 200 con CSP | OK |
+| backup | Corre como usuario postgres (uid 70), no root | OK |
+| backup | Conecta con el rol sca_backup (no el dueño) | OK |
+| backup | Sin credencial del dueño en el contenedor | OK |
+| backup | Respaldo de BD cifrado con age | OK |
+| backup | Respaldo registrado OK y cifrado en backup_runs | OK |
+| backup | Prueba de restauración automática verificada | OK |
+| backup | Respaldo de evidencias cifrado | OK |
+| backup | La app no puede escribir en backup_runs | OK |
+| app | Sin secretos de respaldo ni de superusuario en el entorno de la app | OK |
 | app | Arrancó sin errores de configuración | OK |
 
 **Resultado: todos los controles pasan.**

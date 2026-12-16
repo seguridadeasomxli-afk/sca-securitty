@@ -459,3 +459,31 @@ Implementa D-S04. Resultado: `npm audit --audit-level=high` sin hallazgos (evide
 - **Construcción detrás de un proxy con CA propia:** `docker build --secret id=ca,src=ca.crt`.
 - **SBOM** CycloneDX 1.6 de dependencias de producción en `security/sbom/`; escaneo Trivy y
   firma de la imagen (Cosign) en el pipeline (3.3).
+
+## D-S26 — Respaldos cifrados, inmutables fuera de sitio y restauración probada (SEC-018)
+- **Hallazgo durante la corrección:** con `FORCE RLS` (D-S10) `pg_dump` con el rol dueño falla
+  («query would be affected by row-level security policy»): el servicio de respaldo de producción
+  no generaba archivos. Nuevo rol `sca_backup` (BYPASSRLS + `pg_read_all_data`, transacciones de
+  solo lectura por omisión, solo `INSERT` en `backup_runs`); el contenedor ya no tiene la
+  credencial del dueño. Prueba: `tests/security/backups.test.ts`.
+- **RPO 1 h:** `pg_dump` horario alineado al reloj. WAL continuo queda documentado como opción
+  (`security/RESPALDOS.md` §6), no activado: más operación para el cliente.
+- **Cifrado age** por streaming (librería oficial `age-encryption`): el formato es estándar y se
+  descifra también con la CLI `age`. En el servidor solo hay llaves públicas; dos destinatarios:
+  maestra (fuera del servidor, dos custodios) y de prueba (secreto de Docker para la prueba
+  mensual; riesgo aceptado y opción de omitirla documentados).
+- **Fuera de sitio inmutable:** S3 o compatible con Object Lock **COMPLIANCE** 35 días; la
+  credencial del servidor no puede borrar (política IAM sin `Delete*`). Probado contra un S3
+  emulado: borrar y acortar retención → `AccessDenied`.
+- **Prueba de restauración mensual automática:** hash vs manifiesto, copia remota y retención,
+  descifrado, `pg_restore` en un PostgreSQL temporal dentro del contenedor, tablas y filas vs
+  conteo al respaldar, RTO medido, reporte `.md`/`.json` en `respaldos/pruebas`.
+- **Vigilancia desde la app:** `backup_runs` (inmutable; la app solo lee) + tarea `respaldos`
+  cada 15 min → `BACKUP_FAILED` (correo y notificación) por respaldo de más de 2.5 h, fallido, sin
+  copia remota, sin cifrar en producción, prueba fallida o más de 35 días sin prueba. Tarjeta en
+  Auditoría.
+- **Imagen de respaldo:** `postgres:16-alpine` + Node copiado de `node:22-alpine` (ambas por
+  digest, sin `apk`); usuario 70, solo lectura, sin capacidades, grupo de la app para leer
+  evidencias. En producción no arranca sin destinatarios age.
+- **Restauración:** `scripts/restaurar.sh` verifica el hash del manifiesto, descifra con la imagen
+  de respaldo (sin instalar age, sin red) y restaura con `--role` del dueño en una transacción.

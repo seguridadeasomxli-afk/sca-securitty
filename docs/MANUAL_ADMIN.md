@@ -204,11 +204,16 @@ conexión registrado se rechazan automáticamente.
   pendientes). Los registros de otro usuario se ven en *Pendientes* pero solo él puede
   enviarlos.
 
-## 12. Respaldos
+## 12. Respaldos (SEC-018)
 
-El servicio `backup` de docker compose respalda la BD cada 24 h y guarda 14 días (volumen
-`respaldos`). Copie esos respaldos y el volumen `evidencias` **fuera del servidor**
-periódicamente y **pruebe una restauración** al menos cada trimestre. Ver README › *Respaldos*.
+El servicio `backup` respalda la base **cada hora**, cifrada, y las evidencias a diario; si se
+configuró, deja una copia en la nube que nadie puede borrar durante 35 días. Cada mes prueba
+solo que el respaldo se pueda restaurar. En **Auditoría → Respaldos** se ve el último respaldo,
+si tiene copia fuera del servidor y la última prueba; si algo falla llega una alerta de seguridad.
+
+- La **llave maestra** para descifrar los respaldos no está en el servidor: la custodia el área
+  de seguridad (bóveda y sobre sellado). Sin ella no se puede recuperar ante un desastre.
+- Procedimiento de restauración y configuración del bucket: `security/RESPALDOS.md`.
 
 ## 13. Recuperación de contraseña y avisos de equipo nuevo (D-S23)
 - En la pantalla de inicio, «¿Olvidaste tu contraseña?» envía un enlace al correo registrado

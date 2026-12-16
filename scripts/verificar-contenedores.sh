@@ -26,6 +26,15 @@ cleanup() {
 trap cleanup EXIT
 
 export SCA_IMAGE="${SCA_IMAGE:-sca-app:verif}"
+export SCA_BACKUP_IMAGE="${SCA_BACKUP_IMAGE:-sca-backup:verif}"
+if [ "$SCA_BACKUP_IMAGE" = "sca-backup:verif" ]; then
+  echo "Construyendo imagen de respaldos..."
+  docker build -q -t "$SCA_BACKUP_IMAGE" deploy/backup >/dev/null || { echo "No se pudo construir la imagen de respaldos"; exit 1; }
+fi
+# Llaves age de prueba: la pública cifra, la privada solo para la prueba de restauración
+docker run --rm --entrypoint node "$SCA_BACKUP_IMAGE" /opt/respaldo/llaves.mjs > "$WORK/identidad.txt" 2>/dev/null
+chmod 644 "$WORK/identidad.txt"
+AGE_PUB="$(grep 'llave pública' "$WORK/identidad.txt" | awk '{print $NF}')"
 cat > "$ENVF" <<ENV
 SCA_DOMAIN=localhost
 POSTGRES_PASSWORD=$(rnd)
@@ -39,6 +48,10 @@ AUTH_TRUST_HOST=true
 SCA_SECURITY_CONTACT=mailto:seguridad@example.com
 SCA_SCHEDULER=off
 SCA_IMAGE=$SCA_IMAGE
+SCA_BACKUP_IMAGE=$SCA_BACKUP_IMAGE
+DB_BACKUP_PASSWORD=$(rnd)
+BACKUP_AGE_RECIPIENTS=$AGE_PUB
+BACKUP_RESTORE_IDENTITY_PATH=$WORK/identidad.txt
 ENV
 export SCA_ENV_FILE="$ENVF"
 DC=(docker compose -p "$PROJECT" -f docker-compose.prod.yml --env-file "$ENVF")
@@ -56,8 +69,14 @@ for _ in $(seq 1 60); do
   echo -n "."; sleep 3
 done
 echo
+echo -n "Esperando el primer respaldo y su prueba de restauración"
+for _ in $(seq 1 40); do
+  docker exec "${PROJECT}-backup-1" sh -c 'ls /backups/pruebas/*.json' >/dev/null 2>&1 && break
+  echo -n "."; sleep 3
+done
+echo
 
-say "# Verificación de contenedores de producción (SEC-017)"
+say "# Verificación de contenedores de producción (SEC-017, SEC-018)"
 say ""
 say "Fecha: $(date -u +%FT%TZ) · Imagen: \`$SCA_IMAGE\` ($(docker image inspect -f '{{.Id}}' "$SCA_IMAGE" | cut -c1-19))"
 say ""
@@ -81,7 +100,9 @@ for c in postgres redis app proxy backup; do
   check "$c" "Límite de procesos" "[ \"\$(docker inspect -f '{{.HostConfig.PidsLimit}}' $n)\" -gt 0 ]"
   check "$c" "Bitácora rotada" "docker inspect -f '{{.HostConfig.LogConfig.Config}}' $n | grep -q max-size"
 done
-for c in postgres redis proxy backup; do
+check backup "Imágenes base del Dockerfile fijadas por digest" "[ \"\$(grep -c '^ARG .*_IMAGE=.*@sha256:' deploy/backup/Dockerfile)\" -ge 2 ]"
+check app "Imágenes base del Dockerfile fijadas por digest" "[ \"\$(grep -c '^ARG .*_IMAGE=.*@sha256:' Dockerfile)\" -ge 2 ]"
+for c in postgres redis proxy; do
   n="${PROJECT}-${c}-1"
   check "$c" "Imagen fijada por digest" "docker inspect -f '{{.Config.Image}}' $n | grep -q '@sha256:'"
 done
@@ -96,6 +117,17 @@ check data "Red de datos sin salida a internet" "[ \"\$(docker network inspect -
 check app "Migraciones aplicadas al arrancar" "[ \"\$(docker exec ${PROJECT}-postgres-1 psql -U postgres -d sca -tAc 'SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL')\" -gt 0 ]"
 check app "La app se conecta como sca_app (mínimo privilegio)" "docker exec ${PROJECT}-postgres-1 psql -U postgres -d sca -tAc \"SELECT 1 FROM pg_stat_activity WHERE usename='sca_app'\" | grep -q 1"
 check proxy "Inicio de sesión responde 200 con CSP" "curl -skI --max-time 15 https://localhost/login | grep -qi content-security-policy"
+BK="${PROJECT}-backup-1"
+PSQL=(docker exec "${PROJECT}-postgres-1" psql -U postgres -d sca -tAc)
+check backup "Corre como usuario postgres (uid 70), no root" "[ \"\$(docker exec $BK id -u)\" = 70 ]"
+check backup "Conecta con el rol sca_backup (no el dueño)" "[ \"\$(docker exec $BK printenv PGUSER)\" = sca_backup ]"
+check backup "Sin credencial del dueño en el contenedor" "! docker exec $BK printenv | grep -q sca_owner"
+check backup "Respaldo de BD cifrado con age" "docker exec $BK sh -c 'head -c 21 /backups/db/sca-*.dump.age | grep -q age-encryption.org/v1'"
+check backup "Respaldo registrado OK y cifrado en backup_runs" "[ \"\$(\${PSQL[@]} \"SELECT count(*) FROM backup_runs WHERE kind='DATABASE' AND status='OK' AND encrypted\")\" -ge 1 ]"
+check backup "Prueba de restauración automática verificada" "[ \"\$(\${PSQL[@]} \"SELECT count(*) FROM backup_runs WHERE kind='RESTORE_TEST' AND status='OK'\")\" -ge 1 ]"
+check backup "Respaldo de evidencias cifrado" "[ \"\$(\${PSQL[@]} \"SELECT count(*) FROM backup_runs WHERE kind='EVIDENCE' AND status='OK' AND encrypted\")\" -ge 1 ]"
+check backup "La app no puede escribir en backup_runs" "[ \"\$(\${PSQL[@]} \"SELECT has_table_privilege('sca_app','backup_runs','INSERT')\")\" = f ]"
+check app "Sin secretos de respaldo ni de superusuario en el entorno de la app" "! docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $APP | grep -E '^(POSTGRES_PASSWORD|DB_BACKUP_PASSWORD|BACKUP_S3_SECRET_KEY)=.+'"
 check app "Arrancó sin errores de configuración" "! docker logs $APP 2>&1 | grep -q '\"level\":\"error\"'"
 
 say ""

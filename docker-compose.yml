@@ -10,6 +10,7 @@ services:
       POSTGRES_DB: sca
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:-sca_app_dev}
       DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:-sca_ro_dev}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:-sca_backup_dev}
     ports: ["127.0.0.1:${SCA_PG_PORT:-5432}:5432"]  # SCA_PG_PORT: otro puerto si 5432 está ocupado
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -45,21 +46,23 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
-  # Respaldo automático de la BD (D-053): pg_dump comprimido cada BACKUP_INTERVAL_HOURS,
-  # conserva BACKUP_KEEP_DAYS días en el volumen "respaldos". Ver README › Respaldos.
+  # Respaldo automático de la BD (D-053, SEC-018): cada BACKUP_INTERVAL_MINUTES con el rol
+  # sca_backup. En desarrollo puede ir sin cifrar; producción exige llave age (security/RESPALDOS.md).
   backup:
-    image: postgres:16-alpine@sha256:7f634ea2234cfa863bbc86534c76263ad759af36bd36c1354d486f512efd279d
+    build: { context: ./deploy/backup }
+    image: sca-backup:local
     environment:
       PGHOST: postgres
-      PGUSER: sca
-      PGPASSWORD: sca
+      PGUSER: sca_backup
+      PGPASSWORD: ${DB_BACKUP_PASSWORD:-sca_backup_dev}
       PGDATABASE: sca
-      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:-}
+      BACKUP_ALLOW_PLAINTEXT: "true"
+      BACKUP_INTERVAL_MINUTES: ${BACKUP_INTERVAL_MINUTES:-60}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
     volumes:
       - respaldos:/backups
-      - ./scripts/respaldo-loop.sh:/respaldo-loop.sh:ro
-    entrypoint: ["sh", "/respaldo-loop.sh"]
+      - respaldo_trabajo:/trabajo
     depends_on:
       postgres: { condition: service_healthy }
     restart: unless-stopped
@@ -80,3 +83,4 @@ volumes:
   redisdata:
   evidencias:
   respaldos:
+  respaldo_trabajo:

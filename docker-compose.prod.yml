@@ -25,6 +25,7 @@ services:
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Define DB_OWNER_PASSWORD}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Define DB_APP_PASSWORD}
       DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:?Define DB_READONLY_PASSWORD}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?Define DB_BACKUP_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
@@ -81,6 +82,12 @@ services:
       STORAGE_LOCAL_DIR: /app/storage
       AUTH_URL: https://${SCA_DOMAIN:?Define SCA_DOMAIN}
       APP_URL: https://${SCA_DOMAIN}
+      # Mínimo privilegio (SEC-017/018): secretos de otros servicios fuera del contenedor de la app
+      POSTGRES_PASSWORD: ""
+      DB_READONLY_PASSWORD: ""
+      DB_BACKUP_PASSWORD: ""
+      BACKUP_S3_ACCESS_KEY: ""
+      BACKUP_S3_SECRET_KEY: ""
     expose: ["3000"]
     volumes: [evidencias:/app/storage]
     tmpfs: ["/tmp", "/app/.next/cache"]
@@ -113,29 +120,52 @@ services:
     pids_limit: 200
     depends_on: [app]
 
+  # Respaldos (SEC-018, D-S26): cada hora, cifrados con age (solo llaves públicas en el servidor),
+  # copia a S3 con Object Lock si se configura, prueba de restauración mensual y registro en
+  # backup_runs (la app alerta si fallan). Rol sca_backup: lee todo sin RLS, no escribe datos.
   backup:
-    image: postgres:16-alpine@sha256:7f634ea2234cfa863bbc86534c76263ad759af36bd36c1354d486f512efd279d
+    build: { context: ./deploy/backup }
+    image: ${SCA_BACKUP_IMAGE:-sca-backup:local}
     restart: unless-stopped
     logging: *logging
     environment:
+      SCA_DEPLOYMENT: production
       PGHOST: postgres
-      PGUSER: sca_owner
-      PGPASSWORD: ${DB_OWNER_PASSWORD}
+      PGUSER: sca_backup
+      PGPASSWORD: ${DB_BACKUP_PASSWORD:?Define DB_BACKUP_PASSWORD}
       PGDATABASE: sca
-      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_AGE_RECIPIENTS: ${BACKUP_AGE_RECIPIENTS:?Define BACKUP_AGE_RECIPIENTS (llave pública age; ver security/RESPALDOS.md)}
+      BACKUP_INTERVAL_MINUTES: ${BACKUP_INTERVAL_MINUTES:-60}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_EVIDENCE_DIR: /evidencias
+      BACKUP_EVIDENCE_EVERY_HOURS: ${BACKUP_EVIDENCE_EVERY_HOURS:-24}
+      BACKUP_RESTORE_IDENTITY_FILE: /run/secrets/respaldo_identidad
+      BACKUP_RESTORE_EVERY_DAYS: ${BACKUP_RESTORE_EVERY_DAYS:-30}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-us-east-1}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_FORCE_PATH_STYLE: ${BACKUP_S3_FORCE_PATH_STYLE:-false}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-sca/}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_S3_LOCK_MODE: ${BACKUP_S3_LOCK_MODE:-COMPLIANCE}
+      BACKUP_S3_RETENTION_DAYS: ${BACKUP_S3_RETENTION_DAYS:-35}
+    secrets: [respaldo_identidad]
     volumes:
       - respaldos:/backups
-      - ./scripts/respaldo-loop.sh:/respaldo-loop.sh:ro
-    entrypoint: ["sh", "/respaldo-loop.sh"]
-    networks: [data]
+      - respaldo_trabajo:/trabajo
+      - evidencias:/evidencias:ro
+    group_add: ["65532"] # lee /app/storage (0750, grupo de la app)
+    # salida: solo para la copia a S3; data: interna
+    networks: [data, salida]
     read_only: true
     tmpfs: ["/tmp"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    pids_limit: 50
+    pids_limit: 100
     depends_on:
       postgres: { condition: service_healthy }
+      app: { condition: service_healthy } # la app aplica las migraciones al arrancar
 
   # Antivirus opcional de evidencias (SEC-014, D-S20). Activar con --profile antivirus y
   # CLAMAV_HOST=clamav en .env.prod. Red propia con salida (freshclam actualiza firmas).
@@ -167,12 +197,20 @@ networks:
     internal: true
   edge: {}
   av: {}
+  salida: {}
+
+# Identidad age para la prueba de restauración mensual (SEC-018). Sin ella (/dev/null) la prueba
+# automática no corre y la app avisa al pasar 35 días sin prueba. Ver security/RESPALDOS.md.
+secrets:
+  respaldo_identidad:
+    file: ${BACKUP_RESTORE_IDENTITY_PATH:-/dev/null}
 
 volumes:
   pgdata:
   redisdata:
   evidencias:
   respaldos:
+  respaldo_trabajo:
   clamdb:
   caddy_data:
   caddy_config:

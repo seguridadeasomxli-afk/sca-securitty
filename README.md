@@ -69,7 +69,7 @@ Ver [`.env.example`](.env.example). Las principales:
 | `SMTP_*` | Correo (QR de citas, avisos). Vacío: los correos solo se escriben en el log |
 | `APP_URL` | URL pública (enlaces en correos y QR) |
 | `SCA_SCHEDULER` | Programador interno de tareas (`on` por defecto, `off` lo apaga) |
-| `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP_DAYS` | Respaldo automático (24 h, 14 días) |
+| `BACKUP_INTERVAL_MINUTES`, `BACKUP_KEEP_DAYS`, `BACKUP_AGE_RECIPIENTS`, `BACKUP_S3_*` | Respaldo automático (cada 60 min, 7 días locales, cifrado age, copia inmutable en S3; `security/RESPALDOS.md`) |
 | `SEED_RANDOM` | Semilla del generador de demo (determinístico) |
 
 El seed se niega a correr con `NODE_ENV=production` salvo que se defina `SEED_FORCE=1`:
@@ -310,18 +310,16 @@ vivo usa `LISTEN/NOTIFY` de PostgreSQL, así que funciona entre réplicas.
 `GET /api/health` (200 = BD disponible) para el monitoreo. Bitácoras: `docker compose logs app`.
 
 ## Respaldos
-- **Automático:** el servicio `backup` (D-053) ejecuta `pg_dump` cada
-  `BACKUP_INTERVAL_HOURS` (24) y conserva `BACKUP_KEEP_DAYS` (14) días en el volumen
-  `respaldos`. Ver: `docker compose logs backup`.
-- **Manual inmediato** (BD + evidencias a `./respaldos/`): `bash scripts/respaldo.sh`
-- **Restaurar:** `docker compose stop app` → `bash scripts/restaurar.sh respaldos/sca-….dump`
-  → `docker compose start app`.
-- Copiar los respaldos fuera del servidor:
-  `docker run --rm -v sca_respaldos:/r -v "$PWD":/out alpine cp -r /r /out/respaldos-servidor`
-  y llevar esa carpeta (y la de evidencias) a otro equipo o a almacenamiento externo.
-- **Evidencias:** con `STORAGE_DRIVER=local` están en el volumen `evidencias` (incluidas en
-  `scripts/respaldo.sh`); con S3, active el versionado del bucket.
-- Pruebe una restauración en un equipo aparte al menos cada trimestre.
+Guía completa: [`security/RESPALDOS.md`](security/RESPALDOS.md) (SEC-018, D-S26).
+- **Automático (producción):** el servicio `backup` respalda la BD **cada hora** con el rol
+  `sca_backup`, cifrado con **age** (en el servidor solo llaves públicas), copia a S3 con
+  **Object Lock** si se configura, respalda evidencias a diario y **prueba la restauración cada
+  mes**. Estado en Administración → Auditoría → *Respaldos*; si algo falla llega una alerta.
+- **Manual inmediato** (desarrollo, BD + evidencias a `./respaldos/`): `bash scripts/respaldo.sh`
+- **Restaurar:** `docker compose stop app` →
+  `bash scripts/restaurar.sh respaldos/sca-….dump.age llave-maestra.txt` → `docker compose start app`.
+- **Evidencias:** con `STORAGE_DRIVER=local` las respalda el servicio `backup`; con S3, active el
+  versionado y Object Lock del bucket.
 
 ## API
 Los endpoints HTTP están en [`docs/openapi.yaml`](docs/openapi.yaml) (ábralo en

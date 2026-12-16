@@ -1,0 +1,11 @@
+{
+  "name": "sca-respaldo",
+  "private": true,
+  "type": "module",
+  "description": "Respaldos cifrados (age), copia fuera de sitio inmutable (S3 Object Lock) y prueba de restauración (SEC-018)",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1191.0",
+    "age-encryption": "0.3.1"
+  }
+}

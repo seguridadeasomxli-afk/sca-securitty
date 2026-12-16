@@ -12,6 +12,9 @@ SELECT format('ALTER DATABASE %I OWNER TO %I', current_database(), :'owner') \ge
 SELECT format('ALTER SCHEMA public OWNER TO %I', :'owner') \gexec
 SQL
 fi
+# sca_backup (SEC-018) solo si se definió su contraseña
+set --
+[ -n "${DB_BACKUP_PASSWORD:-}" ] && set -- -v backup_password="$DB_BACKUP_PASSWORD"
 psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -v owner="$OWNER" -v app_password="${DB_APP_PASSWORD:?Define DB_APP_PASSWORD}" -v readonly_password="${DB_READONLY_PASSWORD:?Define DB_READONLY_PASSWORD}" \
-  -f /sql/roles.sql
+  "$@" -f /sql/roles.sql

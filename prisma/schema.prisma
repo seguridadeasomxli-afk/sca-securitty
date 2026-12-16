@@ -1493,6 +1493,37 @@ enum SecurityAlertType {
   MALWARE
   TRAFFIC_SPIKE
   FORGED_CODE
+  BACKUP_FAILED
+}
+
+enum BackupRunKind {
+  DATABASE
+  EVIDENCE
+  RESTORE_TEST
+}
+
+enum BackupRunStatus {
+  OK
+  FAILED
+}
+
+/// Corrida del servicio de respaldos (SEC-018). La escribe el contenedor `backup` con el rol
+/// dueño; la app solo la lee (estado y alertas). Inmutable.
+model BackupRun {
+  id         String          @id
+  kind       BackupRunKind
+  status     BackupRunStatus
+  startedAt  DateTime        @db.Timestamptz(3)
+  finishedAt DateTime        @db.Timestamptz(3)
+  file       String?
+  sizeBytes  BigInt?
+  sha256     String?
+  encrypted  Boolean         @default(false)
+  offsite    Boolean         @default(false)
+  details    Json            @default("{}")
+
+  @@index([kind, finishedAt])
+  @@map("backup_runs")
 }
 
 /// Alerta de seguridad de la plataforma (no ligada a un sitio). Se avisa por correo a

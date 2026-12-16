@@ -32,10 +32,12 @@ export async function registerNode() {
     setInterval(() => run("reportes"), 60_000).unref();
     setInterval(() => run("retencion"), 60 * 60_000).unref();
     setInterval(() => run("cadena"), 60 * 60_000).unref(); // SEC-003: verificación de la bitácora
+    setInterval(() => run("respaldos"), 15 * 60_000).unref(); // SEC-018: vigilancia de respaldos
     run("cadena");
     run("alertas");
     run("reportes");
     run("retencion");
+    run("respaldos");
   }, 15_000).unref();
   log.info("tasks.scheduler_started");
 }

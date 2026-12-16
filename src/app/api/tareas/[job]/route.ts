@@ -5,6 +5,7 @@ import { ensureReportWorker, enqueueReport } from "@/lib/analytics/report-queue"
 import { claimDueReports } from "@/lib/analytics/reports";
 import { runRetention } from "@/lib/privacy/retention";
 import { verifyAuditChainJob } from "@/lib/security/audit-chain";
+import { checkBackupsJob } from "@/lib/security/backup-monitor";
 import { isValidTaskToken } from "@/lib/tasks";
 import { denied } from "@/lib/security/anomalies";
 import { log } from "@/lib/log";
@@ -18,6 +19,7 @@ const JOBS: Record<string, { ttlMs: number; run: () => Promise<unknown> }> = {
   reportes: { ttlMs: 55_000, run: () => runDueReports() },
   retencion: { ttlMs: 50 * 60_000, run: () => runRetention() },
   cadena: { ttlMs: 30 * 60_000, run: () => verifyAuditChainJob() },
+  respaldos: { ttlMs: 10 * 60_000, run: () => checkBackupsJob() }, // SEC-018
 };
 
 /** Reportes programados vencidos → cola de BullMQ (o en línea sin Redis). */

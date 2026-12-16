@@ -33,7 +33,7 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 | Pruebas de integración (requiere BD con seed) | `npm run test:integration` |
 | Pruebas E2E (Playwright, build de prod + BD con seed; limpia cuotas en Redis al iniciar) | `npm run build && npm run test:e2e` |
 | Arranque de producción (roles, catálogos base, 1er admin) | `npm run db:bootstrap` |
-| Respaldo / restauración (Docker) | `bash scripts/respaldo.sh` · `bash scripts/restaurar.sh <archivo>` |
+| Respaldo / restauración (Docker) | `bash scripts/respaldo.sh` · `bash scripts/restaurar.sh <archivo.dump.age> <llave>` (ver `security/RESPALDOS.md`) |
 | Pruebas de seguridad (BD con seed, roles aplicados) | `npm run test:security` |
 | Roles de BD en el volumen de dev | `bash scripts/db-roles.sh` |
 | Producción (compose endurecido) | `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d` |
@@ -181,6 +181,10 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   Servicio nuevo en el compose de producción → `read_only`, `cap_drop: [ALL]`,
   `no-new-privileges`, `pids_limit`, `logging: *logging`, y agregarlo a
   `scripts/verificar-contenedores.sh`.
+- **Respaldos (D-S26):** el contenedor `backup` usa `sca_backup` (lee todo, no escribe datos);
+  tabla nueva → nada que hacer (lo cubre `pg_read_all_data`), pero si guarda datos personales
+  revisar `runRetention()`: los respaldos remotos duran 35 días. Nunca poner llaves privadas
+  age en `.env`; `backup_runs` solo lo escribe el respaldo.
 
 ## Convenciones
 - **Idioma:** UI en español (México); código, tablas, variables y commits en inglés.
@@ -219,8 +223,9 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
    enmiendas con doble control, CSRF en sync, E2E en repo, OpenAPI, respaldos, despliegue y manuales.
 
 ## Estado actual / pendientes conocidos
-- Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados): 181 unitarias, 48 de integración,
-  126 de seguridad y 20 recorridos E2E (Playwright).
+- Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados);
+  ola 3 en curso (3.1 contenedores y 3.2 respaldos listos; falta 3.3 CI de seguridad): 181 unitarias, 48 de integración,
+  134 de seguridad y 20 recorridos E2E (Playwright).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

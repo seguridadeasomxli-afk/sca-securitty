@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileSignature, Filter, ShieldCheck, ShieldX } from "lucide-react";
+import { DatabaseBackup, FileSignature, Filter, ShieldCheck, ShieldX } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { verifyAuditChain } from "@/lib/audit";
+import { backupIssues, backupStatus } from "@/lib/security/backup-monitor";
 import { acknowledgeSecurityAlertAction } from "./actions";
 import { requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
@@ -40,10 +41,12 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       : {}),
     ...(at.gte || at.lt ? { at } : {}),
   };
-  const [securityAlerts, chainCheckpoint] = await Promise.all([
+  const [securityAlerts, chainCheckpoint, backups] = await Promise.all([
     prisma.securityAlert.findMany({ where: { acknowledgedAt: null }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.systemSetting.findUnique({ where: { key: "audit.chainCheckpoint" } }),
+    backupStatus(),
   ]);
+  const backupProblems = backupIssues(backups, new Date(), Number.POSITIVE_INFINITY);
   const checkpoint = chainCheckpoint?.value as { id: string; fullAt: string | null } | undefined;
   const [rows, total, entities, verification] = await Promise.all([
     prisma.auditLog.findMany({
@@ -80,6 +83,52 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <ShieldX /> Integridad comprometida a partir del registro #{verification.brokenAtId}. Escala de inmediato al Responsable de Seguridad.
           </Alert>
         ))}
+      {backups.monitored && (
+        <Card className="mb-4 space-y-2 p-4" data-testid="backup-status">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <DatabaseBackup className="size-4" /> Respaldos
+            </h2>
+            <Badge variant={backupProblems.length ? "destructive" : "success"}>{backupProblems.length ? "Requiere atención" : "Al día"}</Badge>
+          </div>
+          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-muted-foreground">Último respaldo de BD</dt>
+              <dd>
+                {backups.lastDatabaseOk ? formatSiteDateTime(backups.lastDatabaseOk.finishedAt, DEFAULT_TIMEZONE) : "Ninguno"}
+                {backups.lastDatabaseOk && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {backups.lastDatabaseOk.encrypted ? "cifrado" : "SIN CIFRAR"} · {backups.lastDatabaseOk.offsite ? "copia fuera de sitio" : "solo local"}
+                  </span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Evidencias</dt>
+              <dd>{backups.lastEvidenceOk ? formatSiteDateTime(backups.lastEvidenceOk.finishedAt, DEFAULT_TIMEZONE) : "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Última prueba de restauración</dt>
+              <dd>
+                {backups.lastRestore ? formatSiteDateTime(backups.lastRestore.finishedAt, DEFAULT_TIMEZONE) : "Ninguna"}
+                {backups.lastRestore && <span className="text-muted-foreground"> · {backups.lastRestore.status === "OK" ? "verificada" : "FALLÓ"}</span>}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Objetivo</dt>
+              <dd>RPO 1 h · prueba mensual</dd>
+            </div>
+          </dl>
+          {backupProblems.length > 0 && (
+            <ul className="list-inside list-disc text-sm text-destructive">
+              {backupProblems.map((p) => (
+                <li key={p.key}>{p.title}</li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
       <Card className="mb-4 space-y-3 p-4" id="alertas-seguridad">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Alertas de seguridad</h2>

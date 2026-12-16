@@ -5,6 +5,8 @@
 --   :owner          dueño del esquema; lo usan SOLO las migraciones, el seed y db:bootstrap
 --   sca_app         la aplicación: lectura/escritura sin DDL, bitácora y evidencias solo INSERT
 --   sca_readonly    consultas y reportes externos (sin usuarios ni configuración)
+--   sca_backup      respaldos (SEC-018): lee todo sin RLS, solo escribe en backup_runs.
+--                   Se crea si se pasa -v backup_password='…'
 \set ON_ERROR_STOP on
 
 SELECT format('CREATE ROLE sca_app LOGIN PASSWORD %L', :'app_password')
@@ -43,4 +45,25 @@ BEGIN
     REVOKE DELETE, TRUNCATE ON "access_records", "record_amendments" FROM sca_app;
     REVOKE ALL ON "users", "system_settings" FROM sca_readonly;
   END IF;
+  IF to_regclass('public.backup_runs') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON "backup_runs" FROM sca_app; -- SEC-018: solo el respaldo escribe
+  END IF;
 END $$;
+
+-- SEC-018 · Rol de respaldos: pg_dump necesita leer todas las filas (FORCE RLS bloquea incluso al
+-- dueño), sin poder modificar datos ni esquema. Solo inserta su propia bitácora (backup_runs).
+\if :{?backup_password}
+SELECT format('CREATE ROLE sca_backup LOGIN PASSWORD %L', :'backup_password')
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sca_backup') \gexec
+SELECT format('ALTER ROLE sca_backup LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS PASSWORD %L', :'backup_password') \gexec
+GRANT pg_read_all_data TO sca_backup;
+SELECT format('GRANT CONNECT ON DATABASE %I TO sca_backup', current_database()) \gexec
+GRANT USAGE ON SCHEMA public TO sca_backup;
+ALTER ROLE sca_backup SET default_transaction_read_only = on;
+DO $$
+BEGIN
+  IF to_regclass('public.backup_runs') IS NOT NULL THEN
+    GRANT INSERT ON "backup_runs" TO sca_backup;
+  END IF;
+END $$;
+\endif
