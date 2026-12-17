@@ -7,7 +7,7 @@ Fuente: modelo de Prisma (`prisma/schema.prisma`), campos cifrados de
 Las evidencias (fotos de persona e identificación, firmas, fotos de sellos e inspección) viven
 fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está en `security/docs/PIA.md`.
 
-- Tablas: 60; con `siteId`: 20; con RLS: 10.
+- Tablas: 67; con `siteId`: 23; con RLS: 13.
 - Tablas con datos personales: 16; campos cifrados: 7.
 
 | Tabla | Modelo | siteId | Aislamiento por sitio | Campos personales | Categoría | Triggers de integridad |
@@ -22,6 +22,11 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | cargo_access | CargoAccess | sí | FORCE RLS | licenseNumber (cifrado + índice ciego), companions | licencia federal, acompañantes |  |
 | checkpoints | Checkpoint | sí |  |  |  |  |
 | companies | Company |  |  | phone, email | teléfono, correo |  |
+| config_change_requests | ConfigChangeRequest | sí | FORCE RLS |  |  |  |
+| config_changes | ConfigChange | sí | FORCE RLS |  |  | config_changes_immutable, config_changes_no_truncate |
+| config_template_items | ConfigTemplateItem |  |  |  |  |  |
+| config_templates | ConfigTemplate |  |  |  |  |  |
+| config_versions | ConfigVersion |  |  |  |  |  |
 | declared_items | DeclaredItem |  |  |  |  |  |
 | device_outages | DeviceOutage |  |  |  |  |  |
 | devices | Device |  |  |  |  |  |
@@ -36,6 +41,8 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | inspections | Inspection |  |  |  |  | inspections_immutable |
 | known_login_devices | KnownLoginDevice |  |  | userAgent, ip | navegador, dirección IP |  |
 | mfa_recovery_codes | MfaRecoveryCode |  |  |  |  |  |
+| module_settings | ModuleSetting | sí | FORCE RLS |  |  |  |
+| modules | Module |  |  |  |  |  |
 | movement_types | MovementType |  |  |  |  |  |
 | muster_checks | MusterCheck |  |  |  |  |  |
 | muster_events | MusterEvent | sí | FORCE RLS |  |  |  |

@@ -129,6 +129,7 @@ export const ALERT_TYPE: LabelMap = {
 export const ALERT_STATUS: LabelMap = { OPEN: "Abierta", ACKNOWLEDGED: "En atención", RESOLVED: "Resuelta" };
 
 export const AUDIT_ACTION: LabelMap = {
+  CONFIG_CHANGE: "Cambio de configuración",
   CREATE: "Creación",
   UPDATE: "Edición",
   DELETE: "Baja lógica",

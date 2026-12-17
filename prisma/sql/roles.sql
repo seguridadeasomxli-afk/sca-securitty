@@ -48,6 +48,10 @@ BEGIN
   IF to_regclass('public.backup_runs') IS NOT NULL THEN
     REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON "backup_runs" FROM sca_app; -- SEC-018: solo el respaldo escribe
   END IF;
+  IF to_regclass('public.config_changes') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE, TRUNCATE ON "config_changes" FROM sca_app; -- D-062: historial inmutable
+    REVOKE DELETE, TRUNCATE ON "modules", "config_versions" FROM sca_app;
+  END IF;
 END $$;
 
 -- SEC-018 · Rol de respaldos: pg_dump necesita leer todas las filas (FORCE RLS bloquea incluso al

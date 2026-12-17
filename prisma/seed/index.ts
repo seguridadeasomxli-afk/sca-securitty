@@ -41,6 +41,7 @@ import {
 } from "./data";
 import { Rng } from "./random";
 import { pgAdapter } from "../../src/lib/prisma-adapter";
+import { syncModules } from "../../src/lib/modules/sync";
 
 const prisma = new PrismaClient({ adapter: pgAdapter() });
 const rng = new Rng(Number(process.env.SEED_RANDOM ?? 20260101));
@@ -189,7 +190,7 @@ async function truncateAll() {
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(", ");
   // Los triggers de integridad (SEC-003) impiden TRUNCATE. El seed corre como DUEÑO del esquema
   // (scripts/db-owner.mjs), único rol que puede suspenderlos; el rol de la app (sca_app) no puede.
-  const guarded = ["audit_logs", "access_records", "seals"];
+  const guarded = ["audit_logs", "access_records", "seals", "config_changes"];
   for (const t of guarded) await prisma.$executeRawUnsafe(`ALTER TABLE "public"."${t}" DISABLE TRIGGER USER`);
   try {
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
@@ -213,6 +214,9 @@ async function main() {
   // ---------------- Organización, roles y permisos ----------------
   console.log("Organización, roles y permisos…");
   await prisma.organization.create({ data: { id: "org_default", name: "Organización Demo de Logística" } });
+  // Registro de módulos (D-057). Sin filas de configuración todo queda activo como antes.
+  await syncModules(prisma);
+  await prisma.configVersion.create({ data: { id: 1, version: 0 } });
   await prisma.permission.createMany({
     data: Object.entries(PERMISSIONS).map(([key, p]) => ({ id: `perm_${key}`, key, group: p.group, description: p.description })),
   });

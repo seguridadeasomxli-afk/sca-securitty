@@ -10,6 +10,7 @@ export interface CurrentUser {
   email: string;
   username: string;
   roleKey: string;
+  roleId: string;
   roleName: string;
   idleMinutes: number;
   totpEnabled: boolean;
@@ -45,6 +46,7 @@ export async function loadUser(id: string, idleMinutes = 0): Promise<CurrentUser
     email: user.email,
     username: user.username,
     roleKey: user.role.key,
+    roleId: user.role.id,
     roleName: user.role.name,
     idleMinutes,
     totpEnabled: user.totpEnabled,

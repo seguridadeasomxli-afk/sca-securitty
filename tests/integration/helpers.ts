@@ -25,6 +25,7 @@ export async function loadUser(username: string): Promise<CurrentUser> {
     email: u.email,
     username: u.username,
     roleKey: u.role.key,
+    roleId: u.role.id,
     roleName: u.role.name,
     idleMinutes: 15,
     totpEnabled: u.totpEnabled,

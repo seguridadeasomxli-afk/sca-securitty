@@ -33,6 +33,9 @@ async function readyClient(): Promise<Redis | null> {
   return r.status === "ready" ? r : null;
 }
 
+/** Redis compartido listo para usar, o null (sin REDIS_URL o caído). */
+export const sharedRedis = readyClient;
+
 const memory = new Map<string, { count: number; resetAt: number }>();
 
 export interface RateLimitResult {

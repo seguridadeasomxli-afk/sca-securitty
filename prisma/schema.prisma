@@ -294,6 +294,7 @@ model Site {
   alerts         Alert[]
   authorizations ExceptionAuthorization[]
   musters        MusterEvent[]
+  moduleSettings ModuleSetting[]
 
   @@map("sites")
 }
@@ -364,28 +365,28 @@ model Checkpoint {
 }
 
 model Device {
-  id           String     @id @default(cuid())
-  checkpointId String
-  checkpoint   Checkpoint @relation(fields: [checkpointId], references: [id])
-  type         DeviceType
-  name         String
-  identifier   String     @unique
-  active       Boolean    @default(true)
-  lastSeenAt   DateTime?  @db.Timestamptz(3)
-  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
-  deletedAt    DateTime?  @db.Timestamptz(3)
+  id            String         @id @default(cuid())
+  checkpointId  String
+  checkpoint    Checkpoint     @relation(fields: [checkpointId], references: [id])
+  type          DeviceType
+  name          String
+  identifier    String         @unique
+  active        Boolean        @default(true)
+  lastSeenAt    DateTime?      @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?      @db.Timestamptz(3)
   /// Tableta de caseta registrada (SEC-005, D-S15): llave pública ECDSA P-256 (JWK) cuya
   /// privada no es extraíble y vive en el navegador de la tableta.
-  publicKey    Json?
-  enrolledAt   DateTime?  @db.Timestamptz(3)
-  enrolledById String?
-  enrolledBy   User?      @relation("DeviceEnrolledBy", fields: [enrolledById], references: [id])
-  revokedAt    DateTime?  @db.Timestamptz(3)
-  revokedById  String?
-  revokedBy    User?      @relation("DeviceRevokedBy", fields: [revokedById], references: [id])
+  publicKey     Json?
+  enrolledAt    DateTime?      @db.Timestamptz(3)
+  enrolledById  String?
+  enrolledBy    User?          @relation("DeviceEnrolledBy", fields: [enrolledById], references: [id])
+  revokedAt     DateTime?      @db.Timestamptz(3)
+  revokedById   String?
+  revokedBy     User?          @relation("DeviceRevokedBy", fields: [revokedById], references: [id])
   revokedReason String?
-  outages      DeviceOutage[]
+  outages       DeviceOutage[]
 
   @@map("devices")
 }
@@ -471,43 +472,47 @@ model User {
   updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt         DateTime? @db.Timestamptz(3)
 
-  sites             UserSite[]
-  checkpoints       UserCheckpoint[]
-  notifications     Notification[]
-  auditLogs         AuditLog[]
-  securityAlertsAck SecurityAlert[]          @relation("SecurityAlertAckBy")
+  sites               UserSite[]
+  checkpoints         UserCheckpoint[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  securityAlertsAck   SecurityAlert[]          @relation("SecurityAlertAckBy")
   webauthnCredentials WebAuthnCredential[]
-  sessions          UserSession[]
-  recoveryCodes     MfaRecoveryCode[]
-  passwordResets    PasswordResetToken[]
-  knownDevices      KnownLoginDevice[]
-  visitsCreated     Visit[]                  @relation("VisitCreatedBy")
-  restrictedAdded   RestrictedEntry[]        @relation("RestrictedCreatedBy")
-  accessEntries     AccessRecord[]           @relation("AccessEntryUser")
-  accessExits       AccessRecord[]           @relation("AccessExitUser")
-  vehicleEntries    VehicleAccess[]          @relation("VehicleEntryUser")
-  vehicleExits      VehicleAccess[]          @relation("VehicleExitUser")
-  cargoEntries      CargoAccess[]            @relation("CargoEntryUser")
-  cargoExits        CargoAccess[]            @relation("CargoExitUser")
-  tripDepartures    UtilityTrip[]            @relation("TripDepartureUser")
-  tripReturns       UtilityTrip[]            @relation("TripReturnUser")
-  inspections       Inspection[]
-  sealsRecorded     Seal[]
-  alertsAcked       Alert[]                  @relation("AlertAckBy")
-  alertsResolved    Alert[]                  @relation("AlertResolvedBy")
-  authRequested     ExceptionAuthorization[] @relation("AuthRequestedBy")
-  authGranted       ExceptionAuthorization[] @relation("AuthGrantedBy")
-  amendRequested    RecordAmendment[]        @relation("AmendRequestedBy")
-  amendReviewed     RecordAmendment[]        @relation("AmendReviewedBy")
-  handoversOut      ShiftHandover[]          @relation("HandoverOutgoing")
-  handoversIn       ShiftHandover[]          @relation("HandoverIncoming")
-  logEntries        ShiftLogEntry[]
-  evidences         Evidence[]
-  musterStarted     MusterEvent[]
-  musterChecks      MusterCheck[]
-  reports           ScheduledReport[]
-  devicesEnrolled   Device[]                 @relation("DeviceEnrolledBy")
-  devicesRevoked    Device[]                 @relation("DeviceRevokedBy")
+  sessions            UserSession[]
+  recoveryCodes       MfaRecoveryCode[]
+  passwordResets      PasswordResetToken[]
+  knownDevices        KnownLoginDevice[]
+  visitsCreated       Visit[]                  @relation("VisitCreatedBy")
+  restrictedAdded     RestrictedEntry[]        @relation("RestrictedCreatedBy")
+  accessEntries       AccessRecord[]           @relation("AccessEntryUser")
+  accessExits         AccessRecord[]           @relation("AccessExitUser")
+  vehicleEntries      VehicleAccess[]          @relation("VehicleEntryUser")
+  vehicleExits        VehicleAccess[]          @relation("VehicleExitUser")
+  cargoEntries        CargoAccess[]            @relation("CargoEntryUser")
+  cargoExits          CargoAccess[]            @relation("CargoExitUser")
+  tripDepartures      UtilityTrip[]            @relation("TripDepartureUser")
+  tripReturns         UtilityTrip[]            @relation("TripReturnUser")
+  inspections         Inspection[]
+  sealsRecorded       Seal[]
+  alertsAcked         Alert[]                  @relation("AlertAckBy")
+  alertsResolved      Alert[]                  @relation("AlertResolvedBy")
+  authRequested       ExceptionAuthorization[] @relation("AuthRequestedBy")
+  authGranted         ExceptionAuthorization[] @relation("AuthGrantedBy")
+  amendRequested      RecordAmendment[]        @relation("AmendRequestedBy")
+  amendReviewed       RecordAmendment[]        @relation("AmendReviewedBy")
+  handoversOut        ShiftHandover[]          @relation("HandoverOutgoing")
+  handoversIn         ShiftHandover[]          @relation("HandoverIncoming")
+  logEntries          ShiftLogEntry[]
+  evidences           Evidence[]
+  musterStarted       MusterEvent[]
+  musterChecks        MusterCheck[]
+  reports             ScheduledReport[]
+  devicesEnrolled     Device[]                 @relation("DeviceEnrolledBy")
+  devicesRevoked      Device[]                 @relation("DeviceRevokedBy")
+  moduleSettings      ModuleSetting[]          @relation("ModuleSettingUpdatedBy")
+  configChanges       ConfigChange[]           @relation("ConfigChangeBy")
+  configRequests      ConfigChangeRequest[]    @relation("ConfigRequestBy")
+  configReviews       ConfigChangeRequest[]    @relation("ConfigReviewedBy")
 
   @@map("users")
 }
@@ -683,12 +688,12 @@ model Person {
 }
 
 model DriverProfile {
-  personId         String   @id
-  person           Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
-  licenseNumber    String /// cifrado por sobre (SEC-013)
-  licenseNumberHash String? @unique /// índice ciego HMAC (se llena al cifrar)
-  licenseType      String // A, B, C, D, E (SCT)
-  licenseExpiresAt DateTime @db.Timestamptz(3)
+  personId          String   @id
+  person            Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  licenseNumber     String /// cifrado por sobre (SEC-013)
+  licenseNumberHash String?  @unique /// índice ciego HMAC (se llena al cifrar)
+  licenseType       String // A, B, C, D, E (SCT)
+  licenseExpiresAt  DateTime @db.Timestamptz(3)
 
   @@map("driver_profiles")
 }
@@ -808,30 +813,30 @@ model OperationType {
 /// Lista restringida (lista negra). Puede apuntar a un registro de catálogo o
 /// a datos libres (nombre / identificación / placa) para coincidencias.
 model RestrictedEntry {
-  id          String           @id @default(cuid())
-  targetType  RestrictedTarget
-  siteId      String? // null = aplica a toda la organización
-  site        Site?            @relation(fields: [siteId], references: [id])
-  personId    String?
-  person      Person?          @relation(fields: [personId], references: [id])
-  vehicleId   String?
-  vehicle     Vehicle?         @relation(fields: [vehicleId], references: [id])
-  companyId   String?
-  company     Company?         @relation(fields: [companyId], references: [id])
-  fullName    String?
-  idNumber    String? /// cifrado por sobre (SEC-013)
+  id           String           @id @default(cuid())
+  targetType   RestrictedTarget
+  siteId       String? // null = aplica a toda la organización
+  site         Site?            @relation(fields: [siteId], references: [id])
+  personId     String?
+  person       Person?          @relation(fields: [personId], references: [id])
+  vehicleId    String?
+  vehicle      Vehicle?         @relation(fields: [vehicleId], references: [id])
+  companyId    String?
+  company      Company?         @relation(fields: [companyId], references: [id])
+  fullName     String?
+  idNumber     String? /// cifrado por sobre (SEC-013)
   idNumberHash String? /// índice ciego HMAC
-  plate       String?
-  rfc         String?
-  reason      String
-  level       RestrictionLevel
-  validFrom   DateTime         @default(now()) @db.Timestamptz(3)
-  validUntil  DateTime?        @db.Timestamptz(3)
-  createdById String
-  createdBy   User             @relation("RestrictedCreatedBy", fields: [createdById], references: [id])
-  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
-  deletedAt   DateTime?        @db.Timestamptz(3)
+  plate        String?
+  rfc          String?
+  reason       String
+  level        RestrictionLevel
+  validFrom    DateTime         @default(now()) @db.Timestamptz(3)
+  validUntil   DateTime?        @db.Timestamptz(3)
+  createdById  String
+  createdBy    User             @relation("RestrictedCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?        @db.Timestamptz(3)
 
   @@index([idNumberHash])
   @@index([plate])
@@ -1549,7 +1554,9 @@ model SecurityAlert {
 
 // --- MFA (SEC-007) ---------------------------------------------------------------------
 
-/** Passkey / llave de seguridad FIDO2 registrada por un usuario. */
+/**
+ * Passkey / llave de seguridad FIDO2 registrada por un usuario.
+ */
 model WebAuthnCredential {
   id           String    @id @default(cuid())
   userId       String
@@ -1568,7 +1575,9 @@ model WebAuthnCredential {
   @@map("webauthn_credentials")
 }
 
-/** Códigos de recuperación de un solo uso (solo se guarda su HMAC). */
+/**
+ * Códigos de recuperación de un solo uso (solo se guarda su HMAC).
+ */
 model MfaRecoveryCode {
   id        String    @id @default(cuid())
   userId    String
@@ -1581,7 +1590,9 @@ model MfaRecoveryCode {
   @@map("mfa_recovery_codes")
 }
 
-/** Retos de un solo uso (WebAuthn) con expiración corta. */
+/**
+ * Retos de un solo uso (WebAuthn) con expiración corta.
+ */
 model AuthChallenge {
   id        String   @id @default(cuid())
   purpose   String // webauthn-register | webauthn-login
@@ -1594,7 +1605,9 @@ model AuthChallenge {
   @@map("auth_challenges")
 }
 
-/** Sesión del lado del servidor (SEC-006): el JWT solo lleva su id; revocar aquí la invalida. */
+/**
+ * Sesión del lado del servidor (SEC-006): el JWT solo lleva su id; revocar aquí la invalida.
+ */
 model UserSession {
   id            String    @id // aleatorio, 32 bytes base64url
   userId        String
@@ -1616,8 +1629,10 @@ model UserSession {
   @@map("user_sessions")
 }
 
-/** Periodo en que una tableta registrada no tuvo contacto con el servidor (D-S03). Solo los
- *  registros capturados dentro de un corte real se aceptan con su hora de captura. */
+/**
+ * Periodo en que una tableta registrada no tuvo contacto con el servidor (D-S03). Solo los
+ * registros capturados dentro de un corte real se aceptan con su hora de captura.
+ */
 model DeviceOutage {
   id        String   @id @default(cuid())
   deviceId  String
@@ -1659,4 +1674,165 @@ model KnownLoginDevice {
 
   @@unique([userId, keyHash])
   @@map("known_login_devices")
+}
+
+// -----------------------------------------------------------------------------
+// Configuración de módulos y acciones (docs/CONFIGURACION_MODULOS.md, D-056 a D-062)
+// -----------------------------------------------------------------------------
+
+enum ConfigLevel {
+  PLATFORM
+  ORGANIZATION
+  SITE
+  CHECKPOINT
+  ROLE
+  USER
+}
+
+enum ModuleState {
+  ACTIVE
+  INACTIVE
+}
+
+enum ConfigRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  APPLIED
+  CANCELLED
+}
+
+/// Reflejo del registro en código (src/lib/modules/registry.ts). Lo sincronizan seed y bootstrap.
+model Module {
+  key            String               @id
+  parentKey      String?
+  parent         Module?              @relation("ModuleTree", fields: [parentKey], references: [key])
+  children       Module[]             @relation("ModuleTree")
+  name           String
+  description    String               @default("")
+  icon           String               @default("")
+  sortOrder      Float                @default(0)
+  scope          String               @default("checkpoint")
+  dependsOn      String[]             @default([])
+  permissions    String[]             @default([])
+  mandatory      Boolean              @default(false)
+  defaultEnabled Boolean              @default(true)
+  closesOpen     Boolean              @default(false)
+  retiredAt      DateTime?            @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @db.Timestamptz(3)
+  settings       ModuleSetting[]
+  templateItems  ConfigTemplateItem[]
+
+  @@map("modules")
+}
+
+/// Estado explícito de un módulo/acción en un nivel. Sin fila = Heredado.
+model ModuleSetting {
+  id             String      @id @default(cuid())
+  moduleKey      String
+  module         Module      @relation(fields: [moduleKey], references: [key])
+  level          ConfigLevel
+  /// "" en PLATFORM; id de organización, sitio, caseta, rol o usuario.
+  targetId       String
+  /// Sitio del objetivo (niveles SITE y CHECKPOINT) para RLS por sitio; null en los demás.
+  siteId         String?
+  site           Site?       @relation(fields: [siteId], references: [id])
+  state          ModuleState
+  validFrom      DateTime?   @db.Timestamptz(3)
+  validUntil     DateTime?   @db.Timestamptz(3)
+  /// [{ days: [1..7], from: "06:00", to: "22:00" }] en hora local del sitio
+  schedule       Json?
+  allowCloseOpen Boolean     @default(true)
+  reason         String
+  version        Int         @default(1)
+  updatedById    String?
+  updatedBy      User?       @relation("ModuleSettingUpdatedBy", fields: [updatedById], references: [id])
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@unique([moduleKey, level, targetId])
+  @@index([level, targetId])
+  @@index([siteId])
+  @@map("module_settings")
+}
+
+/// Historial inmutable de cambios de configuración (revertir y resolver en un instante pasado).
+model ConfigChange {
+  id         String   @id @default(cuid())
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  userId     String?
+  user       User?    @relation("ConfigChangeBy", fields: [userId], references: [id])
+  /// ModuleSetting | CatalogRestriction | CatalogValue | CustomField | Template …
+  entityType String
+  /// Llave natural, p. ej. "pedestrian|CHECKPOINT|<id>" para ModuleSetting
+  entityId   String
+  /// SET | CLEAR | REVERT | TEMPLATE | COPY | APPROVED_REQUEST
+  action     String
+  before     Json?
+  after      Json?
+  reason     String
+  siteId     String?
+  requestId  String?
+
+  @@index([entityType, entityId, at])
+  @@index([at])
+  @@index([siteId])
+  @@map("config_changes")
+}
+
+/// Contador global: cada cambio lo incrementa (llave de caché, D-059).
+model ConfigVersion {
+  id        Int      @id @default(1)
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("config_versions")
+}
+
+model ConfigTemplate {
+  id          String               @id @default(cuid())
+  key         String               @unique
+  name        String
+  description String               @default("")
+  system      Boolean              @default(false)
+  active      Boolean              @default(true)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @db.Timestamptz(3)
+  items       ConfigTemplateItem[]
+
+  @@map("config_templates")
+}
+
+model ConfigTemplateItem {
+  templateId String
+  template   ConfigTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  moduleKey  String
+  module     Module         @relation(fields: [moduleKey], references: [key])
+  state      ModuleState
+  schedule   Json?
+
+  @@id([templateId, moduleKey])
+  @@map("config_template_items")
+}
+
+/// Doble aprobación (opcional): un usuario propone, otro aprueba.
+model ConfigChangeRequest {
+  id            String              @id @default(cuid())
+  status        ConfigRequestStatus @default(PENDING)
+  /// Cambio propuesto tal como lo aplicará el servicio
+  change        Json
+  summary       String
+  reason        String
+  siteId        String?
+  requestedById String
+  requestedBy   User                @relation("ConfigRequestBy", fields: [requestedById], references: [id])
+  reviewedById  String?
+  reviewedBy    User?               @relation("ConfigReviewedBy", fields: [reviewedById], references: [id])
+  reviewNote    String?
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  reviewedAt    DateTime?           @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([siteId])
+  @@map("config_change_requests")
 }

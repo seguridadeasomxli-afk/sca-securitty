@@ -37,7 +37,9 @@ export async function GET(req: NextRequest) {
       };
       send(`retry: 3000\n: conectado\n\n`);
       const unsub = subscribeLive((e) => {
-        if (e.action !== "RESYNC" && (!e.siteId || (want && !want.has(e.siteId)))) return;
+        // CONFIG sin sitio = cambio de organización/plataforma/rol/usuario: lo reciben todos (solo «cambió»)
+        const global = e.action === "RESYNC" || (e.action === "CONFIG" && !e.siteId);
+        if (!global && (!e.siteId || (want && !want.has(e.siteId)))) return;
         send(`event: change\ndata: ${JSON.stringify({ action: e.action, entityType: e.entityType, siteId: e.siteId, at: e.at })}\n\n`);
       });
       const ping = setInterval(() => send(`: ping\n\n`), 20_000);
