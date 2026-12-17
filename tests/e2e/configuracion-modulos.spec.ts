@@ -146,3 +146,25 @@ test("constructor de catálogos: catálogo, campo numérico validado y valor", a
   await expect(page.getByTestId("values-panel").locator("td", { hasText: "Rampa 1" })).toBeVisible();
   await sql(`UPDATE custom_catalogs SET active = false WHERE key = $1`, [key]);
 });
+
+/** Campos personalizados (C7): «Orden de compra» del seed se pide solo a proveedores y se busca en Registros. */
+test("campo personalizado: se pide a proveedores, no a visitantes, y se busca en registros", async ({ page }) => {
+  await login(page, "guardia.mxl1");
+  await page.goto("/caseta/entrada/externo?tipo=SUPPLIER");
+  const fields = page.getByTestId("custom-fields");
+  await expect(fields.getByLabel("Orden de compra")).toBeVisible();
+  await expect(fields.locator("text=Formato OC-123456")).toBeVisible();
+  await page.goto("/caseta/entrada/externo?tipo=VISITOR");
+  await expect(page.getByTestId("custom-fields")).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await login(page, "superadmin");
+  await page.goto("/admin/campos-personalizados");
+  await expect(page.getByTestId("custom-field-list")).toContainText("Orden de compra");
+  await expect(page.getByTestId("custom-field-list")).toContainText("Organización");
+  const [row] = await sql<{ oc: string }>(`SELECT "customFields"->>'orden_compra' AS oc FROM access_records WHERE "customFields" ? 'orden_compra' ORDER BY "entryAt" DESC LIMIT 1`);
+  await page.goto(`/registros?campo=orden_compra&valor=${row!.oc}`);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await page.locator("tbody tr a").first().click();
+  await expect(page.getByTestId("record-custom-fields")).toContainText(row!.oc);
+});

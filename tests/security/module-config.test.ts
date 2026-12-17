@@ -18,6 +18,7 @@ let guard: CurrentUser;
 let mxl: string;
 let tij: string;
 let c3: string;
+let c2: string;
 let c1: string;
 
 const DENIED = /permission denied|inmutable|row-level security|violates row-level/;
@@ -28,6 +29,7 @@ beforeAll(async () => {
   mxl = (await prisma.site.findUniqueOrThrow({ where: { code: "MXL" } })).id;
   tij = (await prisma.site.findUniqueOrThrow({ where: { code: "TIJ" } })).id;
   c3 = (await prisma.checkpoint.findFirstOrThrow({ where: { siteId: mxl, code: "C3" } })).id;
+  c2 = (await prisma.checkpoint.findFirstOrThrow({ where: { siteId: mxl, code: "C2" } })).id; // C3 ya trae peatonal apagado en el seed
   c1 = (await prisma.checkpoint.findFirstOrThrow({ where: { siteId: mxl, code: "C1" } })).id;
 });
 
@@ -63,7 +65,7 @@ describe("cambios auditados", () => {
     const eff = await effectiveActions(guard, target);
     expect(eff.get("pedestrian.entry.visitor")?.enabled).toBe(false);
     expect(eff.get("pedestrian.entry.visitor")?.causes[0]?.reason).toBe("Prueba: caseta sin acceso peatonal");
-    expect((await effectiveActions(guard, (await checkpointTarget(c3))!)).get("pedestrian.entry.visitor")?.enabled).toBe(true);
+    expect((await effectiveActions(guard, (await checkpointTarget(c2))!)).get("pedestrian.entry.visitor")?.enabled).toBe(true);
 
     const change = await prisma.configChange.findFirstOrThrow({ where: { entityType: "ModuleSetting", entityId: `pedestrian|CHECKPOINT|${c1}` }, orderBy: { at: "desc" } });
     expect(change).toMatchObject({ action: "SET", reason: "Prueba: caseta sin acceso peatonal", siteId: mxl, userId: admin.id });

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useRef, useState, useTransition } from "react";
+import { CustomFieldInputs, customPayload, fieldsFor, type CustomFieldUi, type CustomValues } from "@/components/caseta/custom-fields";
 import { Car, LogIn, Plus, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +29,7 @@ export interface VehiclePrefill {
   driver?: PersonPickValue | null;
 }
 
-export function VehicleEntryForm({ checkpointId, prefill, categories = CATEGORIES }: { checkpointId: string; prefill: VehiclePrefill; categories?: Category[] }) {
+export function VehicleEntryForm({ checkpointId, prefill, categories = CATEGORIES, customFields = [] }: { checkpointId: string; prefill: VehiclePrefill; categories?: Category[]; customFields?: CustomFieldUi[] }) {
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
@@ -47,6 +48,7 @@ export function VehicleEntryForm({ checkpointId, prefill, categories = CATEGORIE
   const [photos, setPhotos] = useState<string[]>([]);
   const [parkingSpot, setParkingSpot] = useState("");
   const [notes, setNotes] = useState("");
+  const [custom, setCustom] = useState<CustomValues>({});
 
   const [known, setKnown] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -108,6 +110,7 @@ export function VehicleEntryForm({ checkpointId, prefill, categories = CATEGORIE
         notes: notes || null,
         alertId: supervisorNeeded?.alertId ?? null,
         supervisor: withSupervisor ? sup : null,
+        customFields: customPayload(fieldsFor(customFields, category), custom),
       });
       if (!r.ok) {
         setFormError(r.error);
@@ -276,6 +279,7 @@ export function VehicleEntryForm({ checkpointId, prefill, categories = CATEGORIE
               <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
             </div>
           </div>
+          <CustomFieldInputs fields={fieldsFor(customFields, category)} values={custom} onChange={setCustom} />
         </CardContent>
       </Card>
 

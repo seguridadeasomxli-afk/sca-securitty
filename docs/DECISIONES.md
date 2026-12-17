@@ -416,3 +416,49 @@ Ajustes de la app para AWS: S3 sin llaves estáticas usa el rol de tarea (`src/l
 prueba por variable (`BACKUP_RESTORE_IDENTITY`) y `BACKUP_PG_DUMP_ROW_SECURITY=true` cuando el rol de
 respaldo no puede tener BYPASSRLS (RDS). Opción económica y servidores del cliente: el mismo compose
 con Ansible (`infra/ansible`); Caddy acepta ajustes por instalación en `deploy/caddy.d/*.caddy`.
+
+## D-056 · Tiempo real de la configuración por el SSE existente
+La configuración viaja del servidor a la tableta por `/api/live` (SSE + `LISTEN/NOTIFY`), evento `CONFIG`;
+no se agrega WebSocket (otro canal, otro método en el borde SEC-031, otra superficie). La tableta repinta
+en < 2 s y guarda copia en IndexedDB (`sca-config`) para decidir qué se puede encolar sin conexión.
+
+## D-057 · Módulos ≠ permisos
+El registro de módulos (`src/lib/modules/registry.ts`) es la fuente de verdad en código y se refleja en la BD
+(`modules`); los permisos siguen siendo RBAC. Una acción está disponible si el rol tiene el permiso **y** el
+módulo/acción está activo en la cadena Plataforma → Organización → Sitio → Caseta → Rol → Usuario. Un nivel
+inferior no reactiva lo que apagó uno superior; el nivel Rol solo restringe y el nivel Usuario solo devuelve lo
+que restringió su rol. Toda operación de caseta llama a `assertCheckpointActions`/`assertSiteActions`.
+
+## D-058 · Campos personalizados en JSONB versionado
+Columnas `customFields jsonb` + `customFieldsVersion` en `access_records`, `cargo_access`, `vehicle_access` y
+`utility_trips`, con índice GIN `jsonb_path_ops`. Definiciones en `custom_field_definitions` (clave y entidad
+inmutables; tipo y marca de dato personal inmutables con valores capturados; versión que sube en cada cambio) y
+vinculaciones en `custom_field_bindings` (organización / sitio / caseta, misma herencia que los módulos, RLS por
+sitio). Validación en el servidor (también en la sincronización, sin exigir obligatorios nuevos); datos
+personales cifrados con `encryptField("custom:<clave>")`, enmascarados al mostrar, entregados en ARCO y puestos
+en `null` al anonimizar (el trigger de registros cerrados solo permite eso). Búsqueda exacta por `@>` solo en
+campos no personales. Se prefirió JSONB a una tabla EAV: una lectura por registro, sin joins, e índice GIN.
+
+## D-059 · Caché por versión global de configuración
+`config_versions` (fila única) + `sca:cfg:version` en Redis; las filas vigentes se guardan por versión en Redis
+(`sca:cfg:settings:<versión>`) y en memoria del proceso. Horario y vigencia se evalúan al momento (función pura),
+así el paso del tiempo no invalida nada. Sin Redis se lee de la BD; nunca se falla abierto. Medición en
+`tests/integration/config-performance.test.ts` (objetivo < 100 ms; p95 en memoria 0.3 ms, Redis 8 ms, BD 6 ms
+con los datos de demo).
+
+## D-060 · Qué enums se vuelven catálogos
+Los enums de **comportamiento** (reglas de negocio: `PersonType`, `VehicleCategory`, comportamiento del
+movimiento) y de **estado** se quedan en código; los de **clasificación** (tipo de remolque, sello, documento,
+empresa, gafete, zona) se reflejan en catálogos de sistema con `systemCode` protegido por trigger, que controlan
+etiqueta, orden y disponibilidad. Los tipos de movimiento nuevos eligen un `behavior` existente.
+
+## D-061 · Catálogos existentes tipados, nuevos dinámicos
+Los catálogos con tabla propia conservan su tabla y ganan `sortOrder`, alcance por sitio, baja lógica forzosa,
+disponibilidad por sitio/caseta (`catalog_restrictions`) y Excel. Los catálogos creados sin código usan
+`custom_catalogs` / `custom_catalog_fields` / `custom_catalog_values` (jerarquía, campos validados, RLS, sin
+DELETE). Crear catálogos y campos: `config.build` (solo Superadministrador); valores: `config.manage` en sus sitios.
+
+## D-062 · Sin conexión se valida con la configuración de la hora de captura
+`/api/caseta/sync` reconstruye la configuración vigente en `capturedAt` desde el historial inmutable
+`config_changes` y valida contra ella; los catálogos y campos ofrecidos al capturar no se vuelven a exigir. Así un
+cambio posterior no invalida lo que el oficial capturó legítimamente sin red.

@@ -5,6 +5,7 @@ import { RecordAlerts } from "@/components/app/record-alerts";
 import { RecordHistory } from "@/components/app/record-history";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CustomFieldsCard } from "@/components/app/custom-fields-card";
 import { requirePagePermission } from "@/lib/auth/session";
 import { prisma, withSiteScope } from "@/lib/db";
 import { evidenceUrl } from "@/lib/storage";
@@ -71,6 +72,7 @@ export default async function VehicleRecordPage({ params }: { params: Promise<{ 
               {row("Observaciones", v.notes)}
             </CardContent>
           </Card>
+          <CustomFieldsCard entity="VEHICLE_ACCESS" values={v.customFields} version={v.customFieldsVersion} />
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Ocupantes ({v.occupantCount})</CardTitle>

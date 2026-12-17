@@ -51,7 +51,8 @@ async function external(custom: Record<string, string | number | boolean | null>
     idPhoto: PNG,
     signature: PNG,
     privacyAccepted: true,
-    customFields: custom,
+    // «Orden de compra» del seed es obligatoria para proveedores
+    customFields: personType === "SUPPLIER" ? { orden_compra: "OC-0001", ...custom } : custom,
   };
 }
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { supervisorSchema } from "@/lib/access/schemas";
+import { customFieldsInput, supervisorSchema } from "@/lib/access/schemas";
 import { VEHICLE_CHECK } from "@/lib/labels";
 
 /** Esquemas compartidos cliente/servidor: vehículos ligeros y utilitarios. */
@@ -52,6 +52,7 @@ export const vehicleEntrySchema = z
     notes: z.string().trim().max(1000).optional().nullable(),
     alertId: id.optional().nullable(),
     supervisor: supervisorSchema.optional().nullable(),
+    customFields: customFieldsInput,
   })
   .superRefine((v, ctx) => {
     // Visitantes, proveedores y contratistas: al menos una foto del vehículo.
@@ -63,7 +64,8 @@ export const vehicleEntrySchema = z
       ctx.addIssue({ code: "custom", path: ["occupants"], message: "Una persona aparece dos veces." });
     }
   });
-export type VehicleEntryInput = z.infer<typeof vehicleEntrySchema>;
+type VehicleEntryParsed = z.infer<typeof vehicleEntrySchema>;
+export type VehicleEntryInput = Omit<VehicleEntryParsed, "customFields"> & { customFields?: VehicleEntryParsed["customFields"] };
 
 export const vehicleExitSchema = z.object({
   checkpointId: id,
@@ -103,8 +105,10 @@ export const utilityDepartureSchema = z.object({
   checklist: checklistSchema,
   photos: z.array(imageDataUrl("la foto del vehículo")).max(3).default([]),
   notes: z.string().trim().max(1000).optional().nullable(),
+  customFields: customFieldsInput,
 });
-export type UtilityDepartureInput = z.infer<typeof utilityDepartureSchema>;
+type UtilityDepartureParsed = z.infer<typeof utilityDepartureSchema>;
+export type UtilityDepartureInput = Omit<UtilityDepartureParsed, "customFields"> & { customFields?: UtilityDepartureParsed["customFields"] };
 
 export const utilityReturnSchema = z.object({
   checkpointId: id,

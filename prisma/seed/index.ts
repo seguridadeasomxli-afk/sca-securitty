@@ -1478,6 +1478,9 @@ async function main() {
   await insertMany("vehículos ligeros", vAccess, (c) => prisma.vehicleAccess.createMany({ data: c }));
   await insertMany("salidas de utilitarios", trips, (c) => prisma.utilityTrip.createMany({ data: c }));
   await insertMany("transporte de carga", cargo, (c) => prisma.cargoAccess.createMany({ data: c }));
+  // Demo de campos personalizados (C7): «Orden de compra» en algunos proveedores históricos
+  let oc = 0;
+  for (const a of access) if (a.personType === "SUPPLIER" && rng.chance(0.6)) a.customFields = { orden_compra: `OC-${String(240000 + ++oc).padStart(6, "0")}` };
   await insertMany("registros de personas", access, (c) => prisma.accessRecord.createMany({ data: c }), 3000);
   await insertMany("pertenencias declaradas", items, (c) => prisma.declaredItem.createMany({ data: c }));
   await insertMany("sellos", seals, (c) => prisma.seal.createMany({ data: c }));
@@ -1541,6 +1544,8 @@ async function main() {
   };
   await prisma.auditLog.create({ data: { ...auditRow, before: Prisma.JsonNull, hash: computeAuditHash(auditRow) } });
 
+  await seedDemoConfiguration(sites);
+
   // Datos personales sensibles cifrados por sobre + índice ciego (SEC-013)
   console.log("Cifrando campos sensibles…");
   await encryptExistingFields(prisma, console.log);
@@ -1549,6 +1554,55 @@ async function main() {
   console.log("Administradores, seguridad, supervisores y auditor piden código 2FA: npm run demo:codigo");
   console.log(`Oficiales: solo desde una tableta registrada (Administración → Tabletas de caseta), con PIN ${DEMO_GUARD_PIN} o la contraseña`);
   console.log("Usuarios: superadmin, seguridad, auditor, supervisor.{mxl,tij,ens,cua}, guardia.mxl1…, anfitrion.mxl…");
+}
+
+/**
+ * Configuración de demostración (docs/MANUAL_CONFIGURACION.md): una caseta con un módulo apagado, un
+ * horario de carga, un catálogo personalizado con campos y un campo personalizado en proveedores.
+ */
+async function seedDemoConfiguration(sites: { id: string; code: string; checkpoints: { id: string; code: string }[] }[]) {
+  console.log("Configuración de demostración (módulos, catálogo y campo personalizados)…");
+  const cp = (site: string, code: string) => sites.find((s) => s.code === site)!.checkpoints.find((c) => c.code === code)!;
+  const mxl = sites.find((s) => s.code === "MXL")!;
+  const tij = sites.find((s) => s.code === "TIJ")!;
+  const mxlC3 = cp("MXL", "C3");
+  const tijC2 = cp("TIJ", "C2");
+  const settings = [
+    { moduleKey: "pedestrian", level: "CHECKPOINT" as const, targetId: mxlC3.id, siteId: mxl.id, state: "INACTIVE" as const, schedule: undefined, reason: "Caseta exclusiva de carga: sin acceso peatonal" },
+    { moduleKey: "cargo", level: "CHECKPOINT" as const, targetId: tijC2.id, siteId: tij.id, state: "ACTIVE" as const, schedule: [{ days: [1, 2, 3, 4, 5, 6, 7], from: "06:00", to: "22:00" }], reason: "Recepción de carga de 06:00 a 22:00" },
+  ];
+  for (const st of settings) {
+    await prisma.moduleSetting.create({ data: { ...st, schedule: st.schedule ?? Prisma.JsonNull } });
+    await prisma.configChange.create({ data: { entityType: "ModuleSetting", entityId: `${st.moduleKey}|${st.level}|${st.targetId}`, action: "SET", after: { state: st.state, schedule: st.schedule ?? null }, reason: st.reason, siteId: st.siteId } });
+  }
+  await prisma.configVersion.update({ where: { id: 1 }, data: { version: { increment: 1 } } });
+
+  // Catálogo personalizado con jerarquía: Clientes → Andenes del cliente
+  const clients = await prisma.customCatalog.create({ data: { key: "clientes", name: "Clientes", description: "Clientes del centro de distribución" } });
+  const clientValues = [];
+  const clientSeed: [string, string][] = [["ACME", "Abarrotes del Norte"], ["FRIO", "Congelados del Pacífico"], ["ELEC", "Electrónica Fronteriza"]];
+  for (const [i, [code, label]] of clientSeed.entries()) {
+    clientValues.push(await prisma.customCatalogValue.create({ data: { catalogId: clients.id, code, label, sortOrder: (i + 1) * 10 } }));
+  }
+  const docks = await prisma.customCatalog.create({ data: { key: "andenes_cliente", name: "Andenes del cliente", description: "Andenes asignados por cliente en cada sitio", scope: "SITE", parentCatalogId: clients.id, schemaVersion: 4 } });
+  await prisma.customCatalogField.create({ data: { catalogId: docks.id, key: "cliente", label: "Cliente", type: "LIST", listCatalogKey: "clientes", required: true, sortOrder: 10 } });
+  await prisma.customCatalogField.create({ data: { catalogId: docks.id, key: "capacidad", label: "Capacidad (t)", type: "NUMBER", required: true, validation: { min: 1, max: 80 }, sortOrder: 20 } });
+  await prisma.customCatalogField.create({ data: { catalogId: docks.id, key: "refrigerado", label: "Refrigerado", type: "BOOLEAN", sortOrder: 30 } });
+  for (const [i, s] of [mxl, tij].entries()) {
+    for (let n = 1; n <= 3; n++) {
+      const c = clientValues[(n + i) % clientValues.length]!;
+      await prisma.customCatalogValue.create({
+        data: { catalogId: docks.id, parentValueId: c.id, siteId: s.id, code: `${s.code}-A${n}`, label: `Andén ${n} · ${c.label}`, data: { cliente: c.code, capacidad: 20 + n * 5, refrigerado: c.code === "FRIO" }, schemaVersion: 4, sortOrder: n * 10 },
+      });
+    }
+  }
+
+  // Campo personalizado: «Orden de compra» en proveedores (obligatorio en toda la organización)
+  const po = await prisma.customFieldDefinition.create({
+    data: { entity: "ACCESS_RECORD", key: "orden_compra", label: "Orden de compra", type: "TEXT", appliesTo: ["SUPPLIER"], validation: { maxLength: 20, pattern: "^OC-\\d{4,8}$" }, help: "Formato OC-123456" },
+  });
+  await prisma.customFieldBinding.create({ data: { definitionId: po.id, level: "ORGANIZATION", targetId: "org_default", state: "ACTIVE", required: true, sortOrder: 10 } });
+  await prisma.configChange.create({ data: { entityType: "CustomFieldBinding", entityId: "ACCESS_RECORD.orden_compra|ORGANIZATION|org_default", action: "SET", after: { state: "ACTIVE", required: true }, reason: "Proveedores capturan su orden de compra" } });
 }
 
 main()

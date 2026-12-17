@@ -1,5 +1,6 @@
 import "server-only";
 import { assertCheckpointActions } from "@/lib/modules/guards";
+import { CustomFieldsError, validateCustomFields } from "@/lib/custom-fields/service";
 import { resolveEmployeeCode } from "@/lib/access/badges";
 import type { Employee, Prisma } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
@@ -121,6 +122,9 @@ export async function registerVehicleEntry(user: CurrentUser, input: VehicleEntr
   const cp = await resolveCheckpoint(user, input.checkpointId);
   await assertCheckpointActions(user, cp, `light_vehicle.entry.${input.category.toLowerCase()}`);
   if (!input.driver) throw new AccessError("Indica quién conduce.");
+  const custom = await validateCustomFields("VEHICLE_ACCESS", { siteId: cp.siteId, checkpointId: cp.id }, input.customFields, { appliesTo: input.category }).catch((e) => {
+    throw e instanceof CustomFieldsError ? new AccessError(e.message) : e;
+  });
 
   const open = await openByPlate(input.plate);
   if (open) {
@@ -171,6 +175,8 @@ export async function registerVehicleEntry(user: CurrentUser, input: VehicleEntr
     const result = await prisma.$transaction(async (tx) => {
       const va = await tx.vehicleAccess.create({
         data: {
+          customFields: custom.values as Prisma.InputJsonObject,
+          customFieldsVersion: custom.version,
           clientId: input.clientId,
           siteId: cp.siteId,
           vehicleId: vehicle?.id,
@@ -392,6 +398,9 @@ export async function registerUtilityDeparture(user: CurrentUser, input: Utility
   if (!vehicle) throw new AccessError("El utilitario no existe o no está activo.");
   const responsible = await findEmployeeByCode(input.responsibleCode, cp.siteId);
   if (!responsible || responsible.status !== "ACTIVE") throw new AccessError("No se encontró un empleado activo con ese gafete o número.");
+  const custom = await validateCustomFields("UTILITY_TRIP", { siteId: cp.siteId, checkpointId: cp.id }, input.customFields).catch((e) => {
+    throw e instanceof CustomFieldsError ? new AccessError(e.message) : e;
+  });
 
   const openTrip = await prisma.utilityTrip.findFirst({ where: { vehicleId: vehicle.id, status: "OPEN", deletedAt: null } });
   if (openTrip) throw new AccessError(`El utilitario ${vehicle.economicNumber ?? vehicle.plate} ya está fuera; registra primero su regreso.`);
@@ -407,6 +416,8 @@ export async function registerUtilityDeparture(user: CurrentUser, input: Utility
     const trip = await prisma.$transaction(async (tx) => {
       const t = await tx.utilityTrip.create({
         data: {
+          customFields: custom.values as Prisma.InputJsonObject,
+          customFieldsVersion: custom.version,
           clientId: input.clientId,
           siteId: cp.siteId,
           vehicleId: vehicle.id,

@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { requirePagePermission } from "@/lib/auth/session";
 import { lastOdometer, utilityVehicles } from "@/lib/vehicles/queries";
 import { casetaContext } from "../../config";
+import { customFieldsForForm } from "@/lib/custom-fields/service";
 import { ModuleOff } from "@/components/caseta/module-off";
 import { UtilityDepartureForm } from "./utility-departure-form";
 
@@ -27,7 +28,7 @@ export default async function UtilityDeparturePage({ searchParams }: { searchPar
           <p className="text-sm text-muted-foreground">{checkpoint.name} · {checkpoint.site.name}</p>
         </div>
       </div>
-      <UtilityDepartureForm checkpointId={checkpoint.id} vehicles={vehicles} odometers={odometers} initialVehicleId={vehicles.find((v) => v.id === vehiculo && !v.out)?.id ?? null} />
+      <UtilityDepartureForm checkpointId={checkpoint.id} vehicles={vehicles} odometers={odometers} initialVehicleId={vehicles.find((v) => v.id === vehiculo && !v.out)?.id ?? null} customFields={await customFieldsForForm("UTILITY_TRIP", { siteId: checkpoint.siteId, checkpointId: checkpoint.id })} />
     </div>
   );
 }

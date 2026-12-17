@@ -530,6 +530,11 @@ components:
         idPhoto: { type: string }
         signature: { type: string }
         privacyAccepted: { type: boolean, const: true }
+        customFields:
+          type: object
+          description: "Campos personalizados activos en la caseta (D-058). Claves ^[a-z][a-z0-9_]{1,39}$, máximo 40; valores texto (≤ 500), número, sí/no o null. Se validan contra la configuración; sin conexión no se exigen obligatorios nuevos."
+          maxProperties: 40
+          additionalProperties: { oneOf: [{ type: string, maxLength: 500 }, { type: number }, { type: boolean }, { type: "null" }] }
 
     ExitPayload:
       type: object

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth/session";
 import { ModuleOff } from "@/components/caseta/module-off";
 import { casetaContext } from "../../config";
+import { customFieldsForForm } from "@/lib/custom-fields/service";
 import { VehicleEntryForm, type VehiclePrefill } from "./vehicle-entry-form";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function VehicleEntryPage({ searchParams }: { searchParams:
           <p className="text-sm text-muted-foreground">{checkpoint.name} · {checkpoint.site.name}</p>
         </div>
       </div>
-      <VehicleEntryForm checkpointId={checkpoint.id} prefill={prefill} categories={[...categories]} />
+      <VehicleEntryForm checkpointId={checkpoint.id} prefill={prefill} categories={[...categories]} customFields={await customFieldsForForm("VEHICLE_ACCESS", { siteId: checkpoint.siteId, checkpointId: checkpoint.id })} />
     </div>
   );
 }

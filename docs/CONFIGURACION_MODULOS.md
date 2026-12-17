@@ -1,7 +1,16 @@
 # Módulos y catálogos configurables — análisis y diseño
 
-> Estado: **propuesta para aprobación** (sección 0 del requerimiento). No hay código modificado todavía.
-> Fecha: 2026-12-17. Decisiones nuevas propuestas: D-056 a D-062 (se agregarán a `docs/DECISIONES.md` al aprobar).
+> Estado: **implementado** (etapas C1–C8, diciembre de 2026). Decisiones D-056 a D-062 en `docs/DECISIONES.md`.
+> Manual de uso con capturas: `docs/MANUAL_CONFIGURACION.md`.
+>
+> Diferencias con la propuesta original:
+> - Enums de clasificación (M4–M5): se hizo la fase de **expansión** (catálogos de sistema con `systemCode`, que
+>   controlan etiqueta, orden y disponibilidad, y se validan en carga). La fase de **contracción** (FK en lugar de la
+>   columna enum y tabla puente de zonas) queda pendiente como decisión aparte (M6).
+> - Campos personalizados: en las entradas de personas, de carga y de vehículos ligeros y en la salida de
+>   utilitarios (validación en servidor, detalle, búsqueda en Registros de personas, ARCO). Analítica y columnas en
+>   las exportaciones por campo personalizado quedan pendientes.
+> - Medición de rendimiento: prueba de integración (§9); la carga k6 de `tests/carga` no cambió.
 
 ## 1. Resumen
 

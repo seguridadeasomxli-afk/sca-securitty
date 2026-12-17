@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
+import { CustomFieldInputs, customPayload, fieldsFor, type CustomFieldUi, type CustomValues } from "@/components/caseta/custom-fields";
 import { CornerUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,9 +21,10 @@ interface Props {
   vehicles: { id: string; label: string; detail: string; out: boolean; responsibleNumber: string | null }[];
   odometers: Record<string, number | null>;
   initialVehicleId?: string | null;
+  customFields?: CustomFieldUi[];
 }
 
-export function UtilityDepartureForm({ checkpointId, vehicles, odometers, initialVehicleId = null }: Props) {
+export function UtilityDepartureForm({ checkpointId, vehicles, odometers, initialVehicleId = null, customFields = [] }: Props) {
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
   const [vehicleId, setVehicleId] = useState<string | null>(initialVehicleId);
@@ -35,6 +37,7 @@ export function UtilityDepartureForm({ checkpointId, vehicles, odometers, initia
   const [checklist, setChecklist] = useState(defaultChecklist);
   const [photos, setPhotos] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
+  const [custom, setCustom] = useState<CustomValues>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [done, setDone] = useState<{ message: string; warnings: string[] } | null>(null);
@@ -63,6 +66,7 @@ export function UtilityDepartureForm({ checkpointId, vehicles, odometers, initia
         checklist,
         photos,
         notes: notes || null,
+        customFields: customPayload(fieldsFor(customFields), custom),
       });
       if (!r.ok) {
         setFormError(r.error);
@@ -148,6 +152,7 @@ export function UtilityDepartureForm({ checkpointId, vehicles, odometers, initia
             <Label htmlFor="notes">Observaciones</Label>
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
+          <CustomFieldInputs fields={customFields} values={custom} onChange={setCustom} />
         </CardContent>
       </Card>
 

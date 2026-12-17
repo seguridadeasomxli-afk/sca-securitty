@@ -28,7 +28,12 @@ const APPLIES: Record<string, { value: string; label: string }[]> = {
     { value: "HOOK", label: "Enganchar remolque" },
     { value: "DELIVERY", label: "Entrega" },
   ],
-  VEHICLE_ACCESS: [],
+  VEHICLE_ACCESS: [
+    { value: "EMPLOYEE", label: "Empleado" },
+    { value: "VISITOR", label: "Visitante" },
+    { value: "SUPPLIER", label: "Proveedor" },
+    { value: "CONTRACTOR", label: "Contratista" },
+  ],
   UTILITY_TRIP: [],
 };
 const LEVEL = { ORGANIZATION: "Organización", SITE: "Sitio", CHECKPOINT: "Caseta" } as const;

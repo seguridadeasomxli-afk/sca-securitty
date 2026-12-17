@@ -157,6 +157,8 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
   de `field-migration.ts`. Nunca leerlos ni filtrarlos con `$queryRaw`/SQL; búsqueda solo
   exacta (índice ciego). En listas y en `details` de alertas usar `maskTail()`; nunca copiar
   el valor completo a JSON, alertas, auditoría ni logs.
+  Campos personalizados con dato personal (`personalData`) se cifran con `encryptField("custom:<clave>")`, no se
+  buscan y se ponen en `null` al anonimizar (D-058).
 - **Dependencias (D-S17):** `npm audit --audit-level=high` debe salir limpio; transitiva
   vulnerable sin arreglo del padre → `overrides` en `package.json`; aviso no explotable →
   declaración en `security/vex/sca.openvex.json` con justificación y fecha de revisión.
@@ -273,6 +275,19 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
   `assertCheckpointActions`/`assertSiteActions` (`src/lib/modules/guards.ts`; lo verifica `tests/unit/modules-guard-coverage.test.ts`);
   las páginas de caseta usan `casetaContext()` (`src/app/(app)/caseta/config.ts`) para ocultar lo desactivado y `<ModuleOff>` en la ruta directa.
   El layout de caseta monta `ConfigLive` (SSE `CONFIG` → repintado; copia en IndexedDB `sca-config` para la cola sin conexión).
+  Etapas C1–C8 terminadas: administración en `/admin/modulos` (matriz, plantillas, historial con reversión, doble aprobación
+  `config.dualApproval`, reporte), catálogos con orden/alcance/disponibilidad por caseta (`catalog_restrictions`) y Excel,
+  constructor `/admin/catalogos-personalizados` (`config.build`, solo superadministrador) con catálogos de sistema para los enums
+  de clasificación, y campos personalizados `/admin/campos-personalizados` (D-058). Manual: `docs/MANUAL_CONFIGURACION.md`
+  (capturas con `CAPTURAS=1 npx playwright test tests/e2e/manual-capturas.spec.ts`). Rendimiento: `tests/integration/config-performance.test.ts` (< 100 ms).
+- **Nada configurable fijo en código (D-057, D-060, D-061):** módulo o acción nueva de caseta → registrarla en
+  `src/lib/modules/registry.ts` y validarla con `assertCheckpointActions`/`assertSiteActions` (y ocultarla con `casetaContext()`);
+  lista de clasificación nueva → catálogo (tabla tipada con `sortOrder`/`siteId` o catálogo de sistema en
+  `src/lib/custom-catalogs/system.ts`), nunca un arreglo fijo en un formulario; valores ofrecidos en caseta → `availableValues()`
+  y en el servidor `assertValueAvailable()`. Solo los enums de comportamiento y de estado se quedan en código.
+- **Campos personalizados (D-058):** formulario de registro nuevo → aceptar `customFields` (`customFieldsInput`), validar con
+  `validateCustomFields()` dentro del servicio (lenient en sync), guardar `customFields`/`customFieldsVersion`, mostrar con
+  `<CustomFieldsCard>`. Nunca leer ni filtrar valores personales por SQL; anonimización con `anonymizeCustomFields()`.
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.
