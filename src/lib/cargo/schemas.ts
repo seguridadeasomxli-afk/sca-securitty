@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { supervisorSchema } from "@/lib/access/schemas";
+import { customFieldsInput, supervisorSchema } from "@/lib/access/schemas";
 import { imageDataUrl, plateSchema } from "@/lib/vehicles/schemas";
 import { INSPECTION_POINT_COUNT, MAX_SEALS, duplicateSeals } from "@/lib/vehicles/rules";
 
@@ -129,6 +129,7 @@ export const cargoEntrySchema = z
     notes: z.string().trim().max(1000).optional().nullable(),
     alertId: id.optional().nullable(),
     supervisor: supervisorSchema.optional().nullable(),
+    customFields: customFieldsInput,
   })
   .superRefine((v, ctx) => {
     if (!v.carrierCompanyId && !v.carrierName?.trim()) {
@@ -149,7 +150,8 @@ export const cargoEntrySchema = z
     const exp = new Date(`${v.driver.licenseExpiresAt}T12:00:00Z`);
     if (Number.isNaN(exp.getTime())) ctx.addIssue({ code: "custom", path: ["driver.licenseExpiresAt"], message: "Fecha inválida." });
   });
-export type CargoEntryInput = z.infer<typeof cargoEntrySchema>;
+type CargoEntryParsed = z.infer<typeof cargoEntrySchema>;
+export type CargoEntryInput = Omit<CargoEntryParsed, "customFields"> & { customFields?: CargoEntryParsed["customFields"] };
 
 export const dockActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("assign"), checkpointId: id, cargoAccessId: id, dockId: id }),

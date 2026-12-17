@@ -37,7 +37,7 @@ describe("garantías de la base de datos", () => {
     const base = open ?? (await prisma.accessRecord.findFirstOrThrow({ where: { employeeId: { not: null } } }));
     await expect(
       inRollback(async (tx) => {
-        const clone = { ...base, id: undefined, createdAt: undefined, updatedAt: undefined, status: "OPEN" as const, exitAt: null };
+        const clone = { ...base, id: undefined, createdAt: undefined, updatedAt: undefined, status: "OPEN" as const, exitAt: null, customFields: {} };
         await tx.accessRecord.create({ data: { ...clone, clientId: crypto.randomUUID() } });
         await tx.accessRecord.create({ data: { ...clone, clientId: crypto.randomUUID() } });
       }),
@@ -48,7 +48,7 @@ describe("garantías de la base de datos", () => {
     const base = await prisma.cargoAccess.findFirstOrThrow({ where: { status: "CLOSED" } });
     await expect(
       inRollback(async (tx) => {
-        const clone = { ...base, id: undefined, createdAt: undefined, updatedAt: undefined, status: "OPEN" as const, exitAt: null, companions: [] };
+        const clone = { ...base, id: undefined, createdAt: undefined, updatedAt: undefined, status: "OPEN" as const, exitAt: null, companions: [], customFields: {} };
         await tx.cargoAccess.create({ data: { ...clone, clientId: crypto.randomUUID() } });
         await tx.cargoAccess.create({ data: { ...clone, clientId: crypto.randomUUID() } });
       }),
@@ -59,7 +59,7 @@ describe("garantías de la base de datos", () => {
     const base = await prisma.accessRecord.findFirstOrThrow({ where: { status: "CLOSED" } });
     await expect(
       inRollback(async (tx) => {
-        await tx.accessRecord.create({ data: { ...base, id: undefined, createdAt: undefined, updatedAt: undefined } });
+        await tx.accessRecord.create({ data: { ...base, id: undefined, createdAt: undefined, updatedAt: undefined, customFields: {} } });
       }),
     ).rejects.toThrow(/Unique constraint/);
   });

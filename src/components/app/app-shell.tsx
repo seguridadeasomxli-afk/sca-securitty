@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   ToggleRight,
+  TextCursorInput,
   Activity,
   AlertTriangle,
   Ban,
@@ -51,6 +52,7 @@ const ICONS = {
   privacy: ShieldCheck,
   tablet: Tablet,
   modules: ToggleRight,
+  fields: TextCursorInput,
 } as const;
 
 interface Props {

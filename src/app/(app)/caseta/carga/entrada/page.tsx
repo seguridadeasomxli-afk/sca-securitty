@@ -6,6 +6,7 @@ import { cargoFormOptions } from "@/lib/cargo/queries";
 import { casetaContext } from "../../config";
 import { ModuleOff } from "@/components/caseta/module-off";
 import { CargoEntryForm } from "./cargo-entry-form";
+import { customFieldsForForm } from "@/lib/custom-fields/service";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,8 @@ export default async function CargoEntryPage() {
   const user = await requirePagePermission("cargo.entry.create");
   const { checkpoint, cfg } = await casetaContext(user);
   if (!cfg.on("cargo.entry")) return <ModuleOff title="Entrada de carga no disponible" reason={cfg.reason("cargo.entry")} back="/caseta/carga" />;
-  const options = await cargoFormOptions(checkpoint.siteId, checkpoint.id);
+  const place = { siteId: checkpoint.siteId, checkpointId: checkpoint.id };
+  const [options, customFields] = await Promise.all([cargoFormOptions(checkpoint.siteId, checkpoint.id), customFieldsForForm("CARGO_ACCESS", place)]);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-3">
@@ -25,7 +27,7 @@ export default async function CargoEntryPage() {
           <p className="text-sm text-muted-foreground">{checkpoint.name} · {checkpoint.site.name}</p>
         </div>
       </div>
-      <CargoEntryForm checkpointId={checkpoint.id} options={options} />
+      <CargoEntryForm checkpointId={checkpoint.id} options={options} customFields={customFields} />
     </div>
   );
 }

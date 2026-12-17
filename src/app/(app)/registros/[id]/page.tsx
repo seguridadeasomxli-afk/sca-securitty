@@ -9,6 +9,7 @@ import { evidenceUrl } from "@/lib/storage";
 import { ACCESS_STATUS, ALERT_SEVERITY, ALERT_STATUS, ALERT_TYPE, PERSON_TYPE, ZONE_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
 import { Amendments } from "./amendments";
+import { CustomFieldsCard } from "@/components/app/custom-fields-card";
 import { maskTail } from "@/lib/mask";
 import { siteAllowed } from "@/lib/security/anomalies";
 
@@ -93,6 +94,8 @@ export default async function RegistroPage({ params, searchParams }: { params: P
               {row("Obs. de salida", r.exitNotes)}
             </CardContent>
           </Card>
+
+          <CustomFieldsCard entity="ACCESS_RECORD" values={r.customFields} version={r.customFieldsVersion} />
 
           {evidences.length > 0 && (
             <Card>

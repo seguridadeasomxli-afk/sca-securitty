@@ -928,6 +928,9 @@ model Visit {
 /// como se registró aunque el catálogo cambie después.
 model AccessRecord {
   id                   String              @id @default(cuid())
+  /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
+  customFields        Json     @default("{}")
+  customFieldsVersion Int      @default(0)
   clientId             String              @unique // UUID generado en el dispositivo (idempotencia offline)
   /// UUID del dispositivo para la salida (idempotencia de la cola offline, D-048)
   exitClientId         String?             @unique
@@ -1018,6 +1021,9 @@ model DeclaredItem {
 /// Vehículo ligero (empleado, visitante, proveedor, contratista).
 model VehicleAccess {
   id                String          @id @default(cuid())
+  /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
+  customFields        Json     @default("{}")
+  customFieldsVersion Int      @default(0)
   clientId          String          @unique
   siteId            String
   site              Site            @relation(fields: [siteId], references: [id])
@@ -1063,6 +1069,9 @@ model VehicleAccess {
 /// Salida y regreso de un utilitario / camioneta de la empresa.
 model UtilityTrip {
   id                    String       @id @default(cuid())
+  /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
+  customFields        Json     @default("{}")
+  customFieldsVersion Int      @default(0)
   clientId              String       @unique
   siteId                String
   site                  Site         @relation(fields: [siteId], references: [id])
@@ -1121,6 +1130,9 @@ model Shipment {
 /// Movimiento de transporte de carga (tracto + remolque/contenedor).
 model CargoAccess {
   id                     String        @id @default(cuid())
+  /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
+  customFields        Json     @default("{}")
+  customFieldsVersion Int      @default(0)
   clientId               String        @unique
   siteId                 String
   site                   Site          @relation(fields: [siteId], references: [id])
@@ -1966,4 +1978,62 @@ model CustomCatalogValue {
   @@index([catalogId, active, sortOrder])
   @@index([siteId])
   @@map("custom_catalog_values")
+}
+
+enum CustomFieldEntity {
+  ACCESS_RECORD
+  CARGO_ACCESS
+  VEHICLE_ACCESS
+  UTILITY_TRIP
+}
+
+enum CustomFieldPhase {
+  ENTRY
+  EXIT
+}
+
+/// Campo personalizado de un formulario de registro (C7). La clave y el tipo no cambian una vez usado.
+model CustomFieldDefinition {
+  id             String               @id @default(cuid())
+  entity         CustomFieldEntity
+  key            String
+  label          String
+  type           CustomFieldType
+  /// { min, max, maxLength, pattern }
+  validation     Json?
+  listCatalogKey String?
+  personalData   Boolean              @default(false)
+  /// Solo para ciertos tipos de persona (ACCESS_RECORD) o de movimiento; vacío = todos
+  appliesTo      String[]
+  phase          CustomFieldPhase     @default(ENTRY)
+  help           String               @default("")
+  /// Sube con cada cambio; cada registro guarda la versión con la que se validó
+  version        Int                  @default(1)
+  active         Boolean              @default(true)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime             @updatedAt @db.Timestamptz(3)
+  bindings       CustomFieldBinding[]
+
+  @@unique([entity, key])
+  @@map("custom_field_definitions")
+}
+
+/// Dónde se pide un campo (organización, sitio o caseta), con la herencia de los módulos:
+/// lo inactivo arriba no se reactiva abajo; abajo puede volverlo obligatorio y reordenarlo.
+model CustomFieldBinding {
+  id           String                @id @default(cuid())
+  definitionId String
+  definition   CustomFieldDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  level        ConfigLevel
+  targetId     String
+  siteId       String?
+  state        ModuleState
+  required     Boolean               @default(false)
+  sortOrder    Int                   @default(0)
+  updatedById  String?
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@unique([definitionId, level, targetId])
+  @@index([siteId])
+  @@map("custom_field_bindings")
 }

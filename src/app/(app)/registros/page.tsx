@@ -14,6 +14,7 @@ import { resolveSiteFilter } from "@/lib/rbac/scope";
 import { ACCESS_STATUS, PERSON_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime, siteDayRangeUtc } from "@/lib/time";
 import { RecordsTabs } from "./records-tabs";
+import { customFieldFilter } from "@/lib/custom-fields/service";
 
 export const metadata = { title: "Registros de acceso" };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 50;
 const STATUS_VARIANT = { OPEN: "success", CLOSED: "secondary", DENIED: "destructive", EXIT_BLOCKED: "warning" } as const;
 
-type SP = { sitio?: string; desde?: string; hasta?: string; tipo?: string; estatus?: string; q?: string; page?: string };
+type SP = { sitio?: string; desde?: string; hasta?: string; tipo?: string; estatus?: string; q?: string; campo?: string; valor?: string; page?: string };
 
 export default async function RegistrosPage({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePagePermission("records.view");
@@ -55,6 +56,10 @@ export default async function RegistrosPage({ searchParams }: { searchParams: Pr
       : {}),
   };
   const page = Math.max(1, Number(sp.page) || 1);
+  // Campos personalizados (C7): búsqueda exacta, solo campos sin datos personales (índice GIN)
+  const searchable = await prisma.customFieldDefinition.findMany({ where: { entity: "ACCESS_RECORD", personalData: false, type: { in: ["TEXT", "LIST", "NUMBER"] } }, orderBy: { label: "asc" }, select: { key: true, label: true } });
+  const byCustom = await withSiteScope(user.siteIds, () => customFieldFilter("ACCESS_RECORD", sp.campo, sp.valor, siteIds));
+  if (byCustom) Object.assign(where, byCustom);
   const [total, rows] = await withSiteScope(user.siteIds, () => Promise.all([
     prisma.accessRecord.count({ where }),
     prisma.accessRecord.findMany({
@@ -100,6 +105,19 @@ export default async function RegistrosPage({ searchParams }: { searchParams: Pr
           ))}
         </NativeSelect>
         <Input name="q" defaultValue={sp.q} placeholder="Nombre, empresa, gafete o ID completo" />
+        {searchable.length > 0 && (
+          <>
+            <NativeSelect name="campo" defaultValue={sp.campo ?? ""} aria-label="Campo adicional">
+              <option value="">Campo adicional…</option>
+              {searchable.map((f) => (
+                <option key={f.key} value={f.key}>
+                  {f.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <Input name="valor" defaultValue={sp.valor} placeholder="Valor exacto" aria-label="Valor del campo adicional" />
+          </>
+        )}
         <Button type="submit">Filtrar</Button>
       </form>
       <Card>

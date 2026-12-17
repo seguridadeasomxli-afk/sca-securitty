@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { User } from "lucide-react";
 import { CargoFacts, InspectionsCard, SealsCard } from "@/components/app/cargo-summary";
 import { PageHeader } from "@/components/app/page-header";
+import { CustomFieldsCard } from "@/components/app/custom-fields-card";
 import { RecordAlerts } from "@/components/app/record-alerts";
 import { RecordHistory } from "@/components/app/record-history";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,7 @@ export default async function CargoRecordPage({ params }: { params: Promise<{ id
               </div>
             </CardContent>
           </Card>
+          <CustomFieldsCard entity="CARGO_ACCESS" values={ca.customFields} version={ca.customFieldsVersion} />
           <SealsCard detail={detail} />
           <InspectionsCard detail={detail} />
           {ca.occupants.length > 0 && (

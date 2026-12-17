@@ -18,6 +18,7 @@ import { PERSON_TYPE, ZONE_TYPE } from "@/lib/labels";
 import type { EntryFormOptions } from "@/lib/access/queries";
 import type { EntryResult } from "@/lib/access/service";
 import { useRunOrQueue } from "@/components/app/offline";
+import { CustomFieldInputs, customPayload, fieldsFor, type CustomFieldUi, type CustomValues } from "@/components/caseta/custom-fields";
 import { isNetworkError } from "@/lib/offline/queue";
 import { externalEntryAction, lookupPersonAction } from "../../actions";
 
@@ -54,9 +55,11 @@ interface Props {
   types?: ExternalType[];
   /** Módulo de gafetes activo: si no, la entrada no pide gafete. */
   badgesOn?: boolean;
+  /** Campos personalizados activos en la caseta (C7). */
+  customFields?: CustomFieldUi[];
 }
 
-export function ExternalEntryForm({ checkpointId, siteName, options, prefill, privacyNotice, types = [...TYPES], badgesOn = true }: Props) {
+export function ExternalEntryForm({ checkpointId, siteName, options, prefill, privacyNotice, types = [...TYPES], badgesOn = true, customFields = [] }: Props) {
   const router = useRouter();
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
@@ -76,6 +79,7 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
   const [badgeId, setBadgeId] = useState("");
   const [items, setItems] = useState<{ description: string; serialNumber: string }[]>([]);
   const [notes, setNotes] = useState("");
+  const [custom, setCustom] = useState<CustomValues>({});
   const [personPhoto, setPersonPhoto] = useState<string | null>(null);
   const [idPhoto, setIdPhoto] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
@@ -160,6 +164,7 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
         privacyAccepted: privacy,
         alertId: supervisorNeeded?.alertId ?? null,
         supervisor: withSupervisor ? sup : null,
+        customFields: customPayload(fieldsFor(customFields, personType), custom),
       };
       const out = await runOrQueue({ kind: "externalEntry", clientId, summary: `Entrada de ${fullName || "persona"}`, payload }, () => externalEntryAction(payload));
       if (out.queued && out.failed) {
@@ -469,6 +474,7 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
             <Label htmlFor="notes">Observaciones</Label>
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
+          <CustomFieldInputs fields={fieldsFor(customFields, personType)} values={custom} onChange={setCustom} />
         </CardContent>
       </Card>
 

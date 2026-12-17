@@ -112,9 +112,13 @@ export function dataSchema(fields: readonly FieldDefLite[]) {
       }
     }
     const empty = (x: unknown) => (x === "" || x === null ? undefined : x);
-    shape[f.key] = f.type === "BOOLEAN" ? s : f.required ? z.preprocess(empty, s) : z.preprocess(empty, s.optional());
+    shape[f.key] = f.type === "BOOLEAN" ? s : z.preprocess(empty, s.optional());
   }
-  return z.object(shape); // claves desconocidas (campos dados de baja) se descartan
+  const required = fields.filter((f) => f.required && f.type !== "BOOLEAN");
+  // claves desconocidas (campos dados de baja) se descartan; obligatorios con mensaje que nombra el campo
+  return z.object(shape).superRefine((o, ctx) => {
+    for (const f of required) if ((o as Record<string, unknown>)[f.key] === undefined) ctx.addIssue({ code: "custom", path: [f.key], message: `${f.label}: requerido` });
+  });
 }
 
 export const valueInput = z.object({

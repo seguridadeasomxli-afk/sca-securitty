@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, useState, useTransition } from "react";
+import { CustomFieldInputs, customPayload, fieldsFor, type CustomFieldUi, type CustomValues } from "@/components/caseta/custom-fields";
 import { LogIn, Plus, ShieldAlert, Trash2, Truck, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,7 @@ import {
 type Movement = "LOAD" | "UNLOAD" | "EMPTY" | "TRAILER_SWAP" | "YARD_MOVE";
 const LICENSE_TYPES = ["A", "B", "C", "D", "E", "F"];
 
-export function CargoEntryForm({ checkpointId, options }: { checkpointId: string; options: CargoFormOptions }) {
+export function CargoEntryForm({ checkpointId, options, customFields = [] }: { checkpointId: string; options: CargoFormOptions; customFields?: CustomFieldUi[] }) {
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
@@ -71,6 +72,7 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
   const [inspection, setInspection] = useState(newInspection);
   const [companions, setCompanions] = useState<{ fullName: string; idTypeId: string; idNumber: string }[]>([]);
   const [notes, setNotes] = useState("");
+  const [custom, setCustom] = useState<CustomValues>({});
 
   const [warnings, setWarnings] = useState<string[]>([]);
   const [blocked, setBlocked] = useState(false);
@@ -206,6 +208,7 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
         notes: notes || null,
         alertId: supervisorNeeded?.alertId ?? null,
         supervisor: withSupervisor ? sup : null,
+        customFields: customPayload(fieldsFor(customFields, movement), custom),
       });
       if (!r.ok) {
         setFormError(r.error);
@@ -522,6 +525,7 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
             <Label htmlFor="notes">Observaciones e incidencias</Label>
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
           </div>
+          <CustomFieldInputs fields={fieldsFor(customFields, movement)} values={custom} onChange={setCustom} />
         </CardContent>
       </Card>
 

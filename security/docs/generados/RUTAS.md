@@ -6,12 +6,13 @@ Extraído de `src/app`. «Guardas» = funciones que validan sesión del servidor
 «Permisos» = permisos citados en el archivo o función. La autorización por sitio y la prueba
 dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 
-## Páginas (70)
+## Páginas (71)
 
 | URL | Archivo | Guardas | Permisos |
 |---|---|---|---|
 | / | (app)/page.tsx | requirePagePermission | access.entry.create, analytics.view, catalogs.view, inside.view, monitor.view, visit.preregister, visit.preregister.any |
 | /admin/auditoria | (app)/admin/auditoria/page.tsx | requirePagePermission | alerts.manage, audit.view |
+| /admin/campos-personalizados | (app)/admin/campos-personalizados/page.tsx | requirePagePermission | config.build, config.manage, config.view |
 | /admin/catalogos-personalizados | (app)/admin/catalogos-personalizados/page.tsx | requirePagePermission | config.build, config.manage, config.view |
 | /admin/configuracion | (app)/admin/configuracion/page.tsx | requirePagePermission | settings.manage |
 | /admin/dispositivos | (app)/admin/dispositivos/page.tsx | requirePagePermission | devices.manage |
@@ -106,12 +107,15 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/security-txt | GET | (pública) |  |  |
 | /api/tareas/[job] | POST | isValidTaskToken |  |  |
 
-## Server Actions (74)
+## Server Actions (77)
 
 | Archivo | Acción | Guardas | Permisos |
 |---|---|---|---|
 | (app)/actions.ts | logoutAction | getSessionUser |  |
 | (app)/admin/auditoria/actions.ts | acknowledgeSecurityAlertAction | requirePermission | alerts.manage |
+| (app)/admin/campos-personalizados/actions.ts | deactivateDefinitionAction | requirePermission, requireRecentAuth | config.build |
+| (app)/admin/campos-personalizados/actions.ts | saveBindingAction | requirePermission, requireRecentAuth | config.manage |
+| (app)/admin/campos-personalizados/actions.ts | saveDefinitionAction | requirePermission, requireRecentAuth | config.build |
 | (app)/admin/catalogos-personalizados/actions.ts | deactivateFieldAction | requirePermission, requireRecentAuth | config.build |
 | (app)/admin/catalogos-personalizados/actions.ts | saveCatalogAction | requirePermission, requireRecentAuth | config.build |
 | (app)/admin/catalogos-personalizados/actions.ts | saveFieldAction | requirePermission, requireRecentAuth | config.build |

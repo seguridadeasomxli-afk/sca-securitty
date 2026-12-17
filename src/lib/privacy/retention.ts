@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { purgeEvidences } from "@/lib/storage";
 import { anonymizePerson, ANONYMIZED_NAME } from "./arco";
+import { anonymizeCustomFields } from "@/lib/custom-fields/service";
 
 const BATCH = 500;
 const DAY = 86_400_000;
@@ -72,6 +73,7 @@ export async function runRetention(now = new Date()): Promise<RetentionResult> {
       where: { id: { in: ids } },
       data: { fullNameSnapshot: ANONYMIZED_NAME, idNumber: null, notes: null, exitNotes: null, authorizedBy: null, reasonText: null },
     });
+    await anonymizeCustomFields(prisma, "ACCESS_RECORD", ids);
     result.anonymizedRecords = upd.count;
   }
   // Personas externas sin accesos dentro del plazo ni acceso vigente

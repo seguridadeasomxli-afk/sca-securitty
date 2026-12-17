@@ -35,6 +35,7 @@ import { assertCheckpointActions, enabledAt } from "@/lib/modules/guards";
 
 import { AccessError } from "./errors";
 import { assertValueAvailable } from "@/lib/catalogs/values";
+import { CustomFieldsError, validateCustomFields } from "@/lib/custom-fields/service";
 export { AccessError };
 
 export type EntryResult =
@@ -395,6 +396,10 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
     await assertValueAvailable("tipos-identificacion", input.idTypeId, place);
     await assertValueAvailable("motivos-visita", input.reasonId, place);
   }
+  // Campos personalizados (C7): lo capturado sin conexión no exige obligatorios nuevos.
+  const custom = await validateCustomFields("ACCESS_RECORD", { siteId: cp.siteId, checkpointId: cp.id }, input.customFields, { appliesTo: input.personType, lenient: !!synced }).catch((e) => {
+    throw e instanceof CustomFieldsError ? new AccessError(e.message) : e;
+  });
 
   // Cita pre-registrada
   const visit = input.visitId
@@ -507,6 +512,8 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
           privacyAcceptedAt: now,
           privacyNoticeVersion: String(settings["privacy.noticeVersion"]),
           notes: input.notes?.trim() || null,
+          customFields: custom.values as Prisma.InputJsonObject,
+          customFieldsVersion: custom.version,
           items: denied ? undefined : { create: input.items.map((i) => ({ description: i.description.trim(), serialNumber: i.serialNumber?.trim() || null })) },
         },
       });

@@ -1,4 +1,5 @@
 import "server-only";
+import { CustomFieldsError, validateCustomFields } from "@/lib/custom-fields/service";
 import { systemOptions } from "@/lib/custom-catalogs/service";
 import { SEAL_TYPE as SEAL_TYPE_LABELS, TRAILER_TYPE as TRAILER_TYPE_LABELS } from "@/lib/labels";
 import { assertValueAvailable, availableValues, movementBehavior } from "@/lib/catalogs/values";
@@ -168,6 +169,10 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
   if (input.seals.some((sl) => !sealTypes.some((t) => t.value === sl.type))) throw new AccessError("Hay un tipo de sello que ya no se usa en este sitio.");
   if (input.hasTrailer && input.trailer && !trailerTypes.some((t) => t.value === input.trailer!.type)) throw new AccessError("El tipo de remolque elegido ya no se usa.");
   for (const c of input.companions ?? []) await assertValueAvailable("tipos-identificacion", c.idTypeId, place);
+  // Campos personalizados (C7), por comportamiento del movimiento
+  const custom = await validateCustomFields("CARGO_ACCESS", place, input.customFields, { appliesTo: input.movementCode }).catch((e) => {
+    throw e instanceof CustomFieldsError ? new AccessError(e.message) : e;
+  });
   const [movement, operation] = await Promise.all([
     prisma.movementType.findFirst({ where: { id: movementValue.id } }),
     prisma.operationType.findFirst({ where: { id: input.operationTypeId, active: true } }),
@@ -368,6 +373,8 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
           loadedOnEntry: input.loadedOnEntry,
           dockId: denied ? null : (dock?.id ?? null),
           companions: encryptCompanions(input.companions) as unknown as Prisma.InputJsonValue,
+          customFields: custom.values as Prisma.InputJsonObject,
+          customFieldsVersion: custom.version,
           status: denied ? "DENIED" : sealMismatch ? "EXIT_BLOCKED" : "OPEN",
           blockedReason,
           entryAt: now,

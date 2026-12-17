@@ -25,6 +25,13 @@ export const employeeEntrySchema = z.object({
 });
 export type EmployeeEntryInput = z.infer<typeof employeeEntrySchema>;
 
+/** Valores de campos personalizados: claves acotadas, valores primitivos cortos. */
+export const customFieldsInput = z
+  .record(z.string().regex(/^[a-z][a-z0-9_]{1,39}$/), z.union([z.string().max(500), z.number(), z.boolean(), z.null()]))
+  .refine((o) => Object.keys(o).length <= 40, "Demasiados campos personalizados.")
+  .optional()
+  .default({});
+
 export const EXTERNAL_TYPES = ["VISITOR", "CONTRACTOR", "SUPPLIER"] as const;
 
 export const externalEntrySchema = z
@@ -56,6 +63,8 @@ export const externalEntrySchema = z
     privacyAccepted: z.literal(true, { error: "La persona debe aceptar el reglamento y el aviso de privacidad." }),
     alertId: id.optional().nullable(),
     supervisor: supervisorSchema.optional().nullable(),
+    /** Campos personalizados (C7): los valida el servicio contra la configuración de la caseta. */
+    customFields: customFieldsInput,
   })
   .superRefine((v, ctx) => {
     if (!v.companyId && !v.companyName?.trim()) {
@@ -65,7 +74,8 @@ export const externalEntrySchema = z
       ctx.addIssue({ code: "custom", path: ["reasonId"], message: "Indica el asunto o motivo." });
     }
   });
-export type ExternalEntryInput = z.infer<typeof externalEntrySchema>;
+type ExternalEntryParsed = z.infer<typeof externalEntrySchema>;
+export type ExternalEntryInput = Omit<ExternalEntryParsed, "customFields"> & { customFields?: ExternalEntryParsed["customFields"] };
 
 export const exitSchema = z.object({
   /** UUID del dispositivo (idempotencia de la cola sin conexión) */

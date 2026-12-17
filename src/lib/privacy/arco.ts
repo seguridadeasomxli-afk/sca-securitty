@@ -1,4 +1,5 @@
 import "server-only";
+import { anonymizeCustomFields, displayCustomFields } from "@/lib/custom-fields/service";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { purgeEvidences } from "@/lib/storage";
@@ -47,6 +48,9 @@ export async function anonymizePerson(personId: string, opts: { userId: string |
       where: { id: { in: recordIds } },
       data: { fullNameSnapshot: ANONYMIZED_NAME, idNumber: null, notes: null, exitNotes: null },
     });
+    await anonymizeCustomFields(tx, "ACCESS_RECORD", recordIds);
+    const cargo = await tx.cargoAccess.findMany({ where: { driverPersonId: personId }, select: { id: true } });
+    await anonymizeCustomFields(tx, "CARGO_ACCESS", cargo.map((c) => c.id));
     await tx.visit.updateMany({ where: { personId }, data: { visitorName: ANONYMIZED_NAME, visitorEmail: null, notes: null } });
     if (opts.audit !== false) {
       await writeAudit(
@@ -84,6 +88,7 @@ export async function exportPersonData(personId: string) {
           hostEmployee: { select: { fullName: true } },
           badge: { select: { folio: true } },
           reason: { select: { name: true } },
+          customFields: true,
         },
       },
     },
@@ -94,6 +99,8 @@ export async function exportPersonData(personId: string) {
     where: { purgedAt: null, entityType: "AccessRecord", entityId: { in: (await prisma.accessRecord.findMany({ where: { personId }, select: { id: true } })).map((r) => r.id) } },
     _count: true,
   });
+  // ARCO (acceso): el titular recibe sus campos adicionales completos, incluidos los cifrados.
+  const extra = await Promise.all(p.accessRecords.map((r) => displayCustomFields("ACCESS_RECORD", r.customFields, { reveal: true })));
   return {
     generadoEn: new Date().toISOString(),
     responsable: "Área de Seguridad Patrimonial (conforme a la LFPDPPP)",
@@ -111,7 +118,7 @@ export async function exportPersonData(personId: string) {
     documentos: p.documents,
     vehiculos: p.vehicles,
     citas: p.visits.map((v) => ({ sitio: v.site.name, inicio: v.scheduledStart, fin: v.scheduledEnd, estatus: v.status })),
-    accesos: p.accessRecords.map((r) => ({
+    accesos: p.accessRecords.map((r, i) => ({
       sitio: r.site.name,
       zonaHoraria: r.site.timezone,
       caseta: r.entryCheckpoint.name,
@@ -123,6 +130,7 @@ export async function exportPersonData(personId: string) {
       anfitrion: r.hostEmployee?.fullName ?? null,
       gafete: r.badge?.folio ?? null,
       motivo: r.reason?.name ?? null,
+      datosAdicionales: Object.fromEntries((extra[i] ?? []).map((f) => [f.label, f.value])),
       avisoDePrivacidad: r.privacyAcceptedAt ? { aceptado: r.privacyAcceptedAt, version: r.privacyNoticeVersion } : null,
     })),
     evidenciasConservadas: Object.fromEntries(evidences.map((e) => [e.kind, e._count])),

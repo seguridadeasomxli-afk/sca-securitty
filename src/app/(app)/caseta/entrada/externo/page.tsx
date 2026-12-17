@@ -10,6 +10,7 @@ import { formatSiteTime } from "@/lib/time";
 import { latestEvidenceUrls } from "@/lib/storage";
 import { ModuleOff } from "@/components/caseta/module-off";
 import { casetaContext } from "../../config";
+import { customFieldsForForm } from "@/lib/custom-fields/service";
 import { ExternalEntryForm, type Prefill } from "./external-entry-form";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function ExternalEntryPage({ searchParams }: { searchParams
   }
   if (sp.cita && !cfg.on("visits.qr")) return <ModuleOff title="Registro por cita no disponible" reason={cfg.reason("visits.qr")} back="/caseta/entrada" />;
   const site = checkpoint.site;
-  const [options, settings] = await Promise.all([entryFormOptions(site.id, checkpoint.id), getSettings()]);
+  const [options, settings, customFields] = await Promise.all([entryFormOptions(site.id, checkpoint.id), getSettings(), customFieldsForForm("ACCESS_RECORD", { siteId: site.id, checkpointId: checkpoint.id })]);
 
   const prefill: Prefill = { personType: TYPES.has(sp.tipo ?? "") ? (sp.tipo as Prefill["personType"]) : undefined };
   let visitError: string | null = null;
@@ -92,6 +93,7 @@ export default async function ExternalEntryPage({ searchParams }: { searchParams
         privacyNotice={String(settings["privacy.noticeText"])}
         types={[...types]}
         badgesOn={cfg.on("badges.assign")}
+        customFields={customFields}
       />
     </div>
   );
