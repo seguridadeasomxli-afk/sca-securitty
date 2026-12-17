@@ -468,7 +468,7 @@ Los registros históricos no cambian de significado: los ids y nombres anteriore
 
 | # | Decisión |
 |---|---|
-| D-056 | **Tiempo real por el SSE existente, no WebSocket.** El sistema ya tiene `/api/live` (SSE + `LISTEN/NOTIFY`) autenticado, revalidado cada minuto y probado detrás de Caddy/ALB; la configuración solo viaja del servidor a la tableta. Un WebSocket agregaría otro canal, otro método HTTP en el borde (SEC-031) y otra superficie. Latencia esperada < 1 s |
+| D-056 | **Tiempo real por el SSE existente, no WebSocket.** El sistema ya tiene `/api/live` (SSE + `LISTEN/NOTIFY`) autenticado, revalidado cada 30 s y probado detrás de Caddy/ALB; la configuración solo viaja del servidor a la tableta. Un WebSocket agregaría otro canal, otro método HTTP en el borde (SEC-031) y otra superficie. Latencia esperada < 1 s |
 | D-057 | Módulos ≠ permisos: el registro de módulos es la fuente de verdad en código; los permisos siguen siendo RBAC. El resultado es la **conjunción** |
 | D-058 | Campos personalizados en **JSONB versionado + GIN** (§6.1) |
 | D-059 | Caché por **versión global** de configuración; horario y vigencia evaluados al momento |
