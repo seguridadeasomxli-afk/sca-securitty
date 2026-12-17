@@ -118,3 +118,31 @@ test.describe("administración de módulos", () => {
     await expect(page.getByRole("radio").first()).toBeDisabled();
   });
 });
+
+/** Constructor de catálogos (C6): el superadministrador crea un catálogo con un campo y un valor. */
+test("constructor de catálogos: catálogo, campo numérico validado y valor", async ({ page }) => {
+  const key = `e2e_${Date.now().toString(36).slice(-6)}`;
+  await login(page, "superadmin");
+  await page.goto("/admin/catalogos-personalizados");
+  await page.locator("summary", { hasText: "Nuevo catálogo" }).click();
+  await page.getByLabel("Clave del catálogo").fill(key);
+  await page.getByLabel("Nombre del catálogo").fill("Rampas E2E");
+  await page.getByRole("button", { name: "Guardar catálogo" }).click();
+  await expect(page).toHaveURL(new RegExp(`catalogo=${key}`));
+  await page.getByLabel("Clave del campo").fill("capacidad");
+  await page.getByLabel("Etiqueta del campo").fill("Capacidad (t)");
+  await page.getByLabel("Tipo de campo").selectOption("NUMBER");
+  await page.getByLabel("Máximo").fill("80");
+  await page.getByRole("button", { name: "Agregar campo" }).click();
+  await expect(page.locator("text=Campo guardado.")).toBeVisible();
+  const form = page.getByTestId("value-form");
+  await form.getByLabel("Código del valor").fill("R1");
+  await form.getByLabel("Nombre del valor").fill("Rampa 1");
+  await form.getByLabel("Capacidad (t)").fill("120");
+  await form.getByRole("button", { name: "Guardar valor" }).click();
+  await expect(form.locator("text=Máximo 80").or(form.locator("text=máximo 80"))).toBeVisible();
+  await form.getByLabel("Capacidad (t)").fill("40");
+  await form.getByRole("button", { name: "Guardar valor" }).click();
+  await expect(page.getByTestId("values-panel").locator("td", { hasText: "Rampa 1" })).toBeVisible();
+  await sql(`UPDATE custom_catalogs SET active = false WHERE key = $1`, [key]);
+});

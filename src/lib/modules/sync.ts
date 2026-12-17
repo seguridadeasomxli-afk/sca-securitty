@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { MODULE_DEFS } from "./registry";
 import { SYSTEM_TEMPLATES } from "./templates";
+import { SYSTEM_CATALOGS } from "../custom-catalogs/system";
 
 /**
  * Sincroniza el registro de código con la tabla `modules` (seed y `db:bootstrap`).
@@ -43,4 +44,20 @@ export async function syncSystemTemplates(prisma: Pick<PrismaClient, "configTemp
     await prisma.configTemplateItem.createMany({ data: t.items.map((i) => ({ templateId: row.id, moduleKey: i.moduleKey, state: i.state })) });
   }
   return SYSTEM_TEMPLATES.length;
+}
+
+/** Catálogos de sistema de los enums de clasificación (idempotente: no pisa etiquetas ni orden editados). */
+export async function syncSystemCatalogs(prisma: Pick<PrismaClient, "customCatalog" | "customCatalogValue">): Promise<number> {
+  for (const c of SYSTEM_CATALOGS) {
+    const cat = await prisma.customCatalog.upsert({ where: { key: c.key }, create: { key: c.key, name: c.name, description: c.description, system: true }, update: { system: true } });
+    const entries = Object.entries(c.labels);
+    for (const [i, [code, label]] of entries.entries()) {
+      await prisma.customCatalogValue.upsert({
+        where: { catalogId_code: { catalogId: cat.id, code } },
+        create: { catalogId: cat.id, code, label, systemCode: code, sortOrder: (i + 1) * 10 },
+        update: {},
+      });
+    }
+  }
+  return SYSTEM_CATALOGS.length;
 }

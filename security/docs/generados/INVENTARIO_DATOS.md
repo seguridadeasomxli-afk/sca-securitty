@@ -7,7 +7,7 @@ Fuente: modelo de Prisma (`prisma/schema.prisma`), campos cifrados de
 Las evidencias (fotos de persona e identificación, firmas, fotos de sellos e inspección) viven
 fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está en `security/docs/PIA.md`.
 
-- Tablas: 68; con `siteId`: 28; con RLS: 14.
+- Tablas: 71; con `siteId`: 29; con RLS: 15.
 - Tablas con datos personales: 16; campos cifrados: 7.
 
 | Tabla | Modelo | siteId | Aislamiento por sitio | Campos personales | Categoría | Triggers de integridad |
@@ -28,6 +28,9 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | config_template_items | ConfigTemplateItem |  |  |  |  |  |
 | config_templates | ConfigTemplate |  |  |  |  |  |
 | config_versions | ConfigVersion |  |  |  |  |  |
+| custom_catalog_fields | CustomCatalogField |  |  |  |  |  |
+| custom_catalog_values | CustomCatalogValue | sí | FORCE RLS |  |  | custom_catalog_values_guard |
+| custom_catalogs | CustomCatalog |  |  |  |  |  |
 | declared_items | DeclaredItem |  |  |  |  |  |
 | device_outages | DeviceOutage |  |  |  |  |  |
 | devices | Device |  |  |  |  |  |

@@ -25,16 +25,19 @@ interface Props {
   errors?: Record<string, string>;
   /** Prefijo de los errores del servidor (p. ej. "seals" o "loadingSeals"). */
   errorKey?: string;
+  /** Tipos ofrecidos según el catálogo de sistema (C6); por omisión, todos. */
+  types?: { value: string; label: string }[];
 }
 
 /** Captura de sellos de seguridad: número, tipo, posición y foto de cada uno. */
-export function SealList({ label, value, onChange, max = 6, errors = {}, errorKey = "seals" }: Props) {
+export function SealList({ label, value, onChange, max = 6, errors = {}, errorKey = "seals", types }: Props) {
+  const typeOptions = types ?? Object.entries(SEAL_TYPE).map(([v, l]) => ({ value: v, label: l }));
   const set = (i: number, patch: Partial<SealDraft>) => onChange(value.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="font-semibold">{label}</span>
-        <Button type="button" variant="outline" onClick={() => onChange([...value, newSeal(value.length)])} disabled={value.length >= max}>
+        <Button type="button" variant="outline" onClick={() => { const n = newSeal(value.length); onChange([...value, typeOptions.some((t) => t.value === n.type) ? n : { ...n, type: typeOptions[0]?.value ?? n.type }]); }} disabled={value.length >= max}>
           <Plus /> Agregar sello
         </Button>
       </div>
@@ -51,9 +54,9 @@ export function SealList({ label, value, onChange, max = 6, errors = {}, errorKe
               autoComplete="off"
             />
             <NativeSelect className="h-12" aria-label={`Tipo del sello ${i + 1}`} value={s.type} onChange={(e) => set(i, { type: e.target.value })}>
-              {Object.entries(SEAL_TYPE).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
+              {typeOptions.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
                 </option>
               ))}
             </NativeSelect>

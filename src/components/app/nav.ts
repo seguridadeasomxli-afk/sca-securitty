@@ -28,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/admin/auditoria", label: "Auditoría", icon: "audit", anyOf: ["audit.view"], section: "Administración" },
   { href: "/admin/configuracion", label: "Configuración", icon: "settings", anyOf: ["settings.manage"], section: "Administración" },
   { href: "/admin/modulos", label: "Módulos y acciones", icon: "modules", anyOf: ["config.view"], section: "Administración" },
+  { href: "/admin/catalogos-personalizados", label: "Catálogos personalizados", icon: "catalogs", anyOf: ["config.view"], section: "Administración" },
   { href: "/admin/privacidad", label: "Privacidad (ARCO)", icon: "privacy", anyOf: ["privacy.manage"], section: "Administración" },
   { href: "/notificaciones", label: "Notificaciones", icon: "bell", section: "Cuenta" },
   { href: "/perfil", label: "Mi perfil y seguridad", icon: "profile", section: "Cuenta" },

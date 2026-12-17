@@ -41,7 +41,7 @@ import {
 } from "./data";
 import { Rng } from "./random";
 import { pgAdapter } from "../../src/lib/prisma-adapter";
-import { syncModules, syncSystemTemplates } from "../../src/lib/modules/sync";
+import { syncModules, syncSystemCatalogs, syncSystemTemplates } from "../../src/lib/modules/sync";
 
 const prisma = new PrismaClient({ adapter: pgAdapter() });
 const rng = new Rng(Number(process.env.SEED_RANDOM ?? 20260101));
@@ -217,6 +217,7 @@ async function main() {
   // Registro de módulos (D-057). Sin filas de configuración todo queda activo como antes.
   await syncModules(prisma);
   await syncSystemTemplates(prisma);
+  await syncSystemCatalogs(prisma);
   await prisma.configVersion.create({ data: { id: 1, version: 0 } });
   await prisma.permission.createMany({
     data: Object.entries(PERMISSIONS).map(([key, p]) => ({ id: `perm_${key}`, key, group: p.group, description: p.description })),

@@ -54,7 +54,7 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
   const [hasTrailer, setHasTrailer] = useState(true);
   const [trailerEconomic, setTrailerEconomic] = useState("");
   const [trailerPlate, setTrailerPlate] = useState("");
-  const [trailerType, setTrailerType] = useState("DRY_VAN");
+  const [trailerType, setTrailerType] = useState(options.trailerTypes[0]?.value ?? "DRY_VAN");
   const [container, setContainer] = useState("");
   const [trailerNote, setTrailerNote] = useState<string | null>(null);
   // Operación
@@ -389,9 +389,9 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
                 <div className="space-y-2">
                   <Label htmlFor="trailerType">Tipo</Label>
                   <NativeSelect id="trailerType" className="h-12 text-base" value={trailerType} onChange={(e) => setTrailerType(e.target.value)}>
-                    {Object.entries(TRAILER_TYPE).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
+                    {options.trailerTypes.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
                       </option>
                     ))}
                   </NativeSelect>
@@ -478,7 +478,7 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
             <CardTitle className="text-lg">Sellos de seguridad a la entrada</CardTitle>
           </CardHeader>
           <CardContent>
-            <SealList label={loaded ? "Captura todos los sellos de la caja" : "Sellos (si trae)"} value={seals} onChange={setSeals} errors={errors} />
+            <SealList label={loaded ? "Captura todos los sellos de la caja" : "Sellos (si trae)"} value={seals} onChange={setSeals} errors={errors} types={options.sealTypes} />
           </CardContent>
         </Card>
       )}

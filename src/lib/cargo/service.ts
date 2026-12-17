@@ -1,4 +1,6 @@
 import "server-only";
+import { systemOptions } from "@/lib/custom-catalogs/service";
+import { SEAL_TYPE as SEAL_TYPE_LABELS, TRAILER_TYPE as TRAILER_TYPE_LABELS } from "@/lib/labels";
 import { assertValueAvailable, availableValues, movementBehavior } from "@/lib/catalogs/values";
 import { assertCheckpointActions, assertSiteActions } from "@/lib/modules/guards";
 import type { Prisma } from "@prisma/client";
@@ -161,6 +163,10 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
   if (!movementValue) throw new AccessError("El tipo de movimiento elegido no está disponible en esta caseta.");
   if ((movementValue.behavior ?? movementValue.code) !== input.movementCode) throw new AccessError("Tipo de movimiento inválido.");
   await assertValueAvailable("tipos-operacion", input.operationTypeId, place);
+  // Catálogos de sistema (C6): solo tipos de sello y de remolque activos
+  const [sealTypes, trailerTypes] = await Promise.all([systemOptions("tipo_sello", SEAL_TYPE_LABELS), systemOptions("tipo_remolque", TRAILER_TYPE_LABELS)]);
+  if (input.seals.some((sl) => !sealTypes.some((t) => t.value === sl.type))) throw new AccessError("Hay un tipo de sello que ya no se usa en este sitio.");
+  if (input.hasTrailer && input.trailer && !trailerTypes.some((t) => t.value === input.trailer!.type)) throw new AccessError("El tipo de remolque elegido ya no se usa.");
   for (const c of input.companions ?? []) await assertValueAvailable("tipos-identificacion", c.idTypeId, place);
   const [movement, operation] = await Promise.all([
     prisma.movementType.findFirst({ where: { id: movementValue.id } }),

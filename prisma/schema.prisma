@@ -1882,3 +1882,88 @@ model CatalogRestriction {
   @@index([siteId])
   @@map("catalog_restrictions")
 }
+
+enum CustomCatalogScope {
+  GLOBAL
+  SITE
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  LIST
+  BOOLEAN
+}
+
+/// Catálogo creado sin código por el superadministrador (C6), o catálogo de sistema de un enum
+/// de clasificación (`system = true`, valores con `systemCode`; D-060).
+model CustomCatalog {
+  id              String               @id @default(cuid())
+  /// Inmutable (minúsculas y guion bajo)
+  key             String               @unique
+  name            String
+  description     String               @default("")
+  scope           CustomCatalogScope   @default(GLOBAL)
+  /// Jerarquía: cada valor elige un padre de este catálogo
+  parentCatalogId String?
+  parentCatalog   CustomCatalog?       @relation("CustomCatalogParent", fields: [parentCatalogId], references: [id])
+  children        CustomCatalog[]      @relation("CustomCatalogParent")
+  /// Sube con cada cambio de campos; cada valor guarda con qué versión se validó
+  schemaVersion   Int                  @default(1)
+  system          Boolean              @default(false)
+  active          Boolean              @default(true)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(3)
+  fields          CustomCatalogField[]
+  values          CustomCatalogValue[]
+
+  @@map("custom_catalogs")
+}
+
+model CustomCatalogField {
+  id                 String          @id @default(cuid())
+  catalogId          String
+  catalog            CustomCatalog   @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  /// Inmutable una vez que hay valores
+  key                String
+  label              String
+  type               CustomFieldType
+  required           Boolean         @default(false)
+  /// { min, max, maxLength, pattern, options: [{value,label}] }
+  validation         Json?
+  /// Para LIST: catálogo personalizado del que salen las opciones
+  listCatalogKey     String?
+  sortOrder          Int             @default(0)
+  personalData       Boolean         @default(false)
+  active             Boolean         @default(true)
+
+  @@unique([catalogId, key])
+  @@map("custom_catalog_fields")
+}
+
+model CustomCatalogValue {
+  id            String               @id @default(cuid())
+  catalogId     String
+  catalog       CustomCatalog        @relation(fields: [catalogId], references: [id], onDelete: Restrict)
+  parentValueId String?
+  parentValue   CustomCatalogValue?  @relation("CustomValueParent", fields: [parentValueId], references: [id])
+  children      CustomCatalogValue[] @relation("CustomValueParent")
+  code          String
+  label         String
+  data          Json                 @default("{}")
+  schemaVersion Int                  @default(1)
+  /// Valor del enum que representa (catálogos de sistema): protegido
+  systemCode    String?
+  active        Boolean              @default(true)
+  sortOrder     Int                  @default(0)
+  /// Alcance: null = todos los sitios (RLS)
+  siteId        String?
+  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@unique([catalogId, code])
+  @@index([catalogId, active, sortOrder])
+  @@index([siteId])
+  @@map("custom_catalog_values")
+}

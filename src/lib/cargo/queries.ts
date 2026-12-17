@@ -1,4 +1,6 @@
 import "server-only";
+import { systemOptions } from "@/lib/custom-catalogs/service";
+import { SEAL_TYPE, TRAILER_TYPE } from "@/lib/labels";
 import { availableValues } from "@/lib/catalogs/values";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -160,7 +162,10 @@ export async function cargoFormOptions(siteId: string, checkpointId?: string | n
     prisma.dock.findMany({ where: { siteId, active: true, deletedAt: null }, orderBy: { code: "asc" } }),
     availableValues("tipos-identificacion", { siteId, checkpointId }),
   ]);
+  const [sealTypes, trailerTypes] = await Promise.all([systemOptions("tipo_sello", SEAL_TYPE), systemOptions("tipo_remolque", TRAILER_TYPE)]);
   return {
+    sealTypes,
+    trailerTypes,
     carriers: carriers.map((c) => ({ id: c.id, label: c.tradeName ?? c.legalName, detail: `${c.legalName} · ${c.rfc}${c.status === "SUSPENDED" ? " · SUSPENDIDA" : ""}` })),
     movements: movements.map((m) => ({ id: m.id, code: m.behavior ?? m.code ?? "", name: m.name })),
     operations: operations.map((o) => ({ id: o.id, code: o.code, name: o.name })),
