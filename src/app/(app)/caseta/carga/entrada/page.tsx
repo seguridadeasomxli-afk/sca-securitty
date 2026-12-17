@@ -1,18 +1,18 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { requirePagePermission } from "@/lib/auth/session";
 import { cargoFormOptions } from "@/lib/cargo/queries";
-import { currentCheckpoint } from "../../checkpoint";
+import { casetaContext } from "../../config";
+import { ModuleOff } from "@/components/caseta/module-off";
 import { CargoEntryForm } from "./cargo-entry-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function CargoEntryPage() {
   const user = await requirePagePermission("cargo.entry.create");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
+  if (!cfg.on("cargo.entry")) return <ModuleOff title="Entrada de carga no disponible" reason={cfg.reason("cargo.entry")} back="/caseta/carga" />;
   const options = await cargoFormOptions(checkpoint.siteId);
   return (
     <div className="mx-auto max-w-4xl space-y-6">

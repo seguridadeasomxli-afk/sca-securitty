@@ -60,6 +60,11 @@ export async function configVersion(force = false): Promise<string> {
   return v;
 }
 
+/** Un aviso CONFIG del canal en vivo: la próxima lectura vuelve a consultar la versión (otra instancia cambió algo). */
+export function invalidateConfigVersion(): void {
+  cache.checkedAt = 0;
+}
+
 /** Tras un cambio local: fija la versión nueva en proceso y en Redis. */
 export async function publishConfigVersion(token: string): Promise<void> {
   cache.version = token;

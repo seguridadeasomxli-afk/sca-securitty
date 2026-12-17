@@ -50,15 +50,19 @@ interface Props {
   options: EntryFormOptions;
   prefill: Prefill;
   privacyNotice: string;
+  /** Tipos de persona activos en la caseta (configuración de módulos). */
+  types?: ExternalType[];
+  /** Módulo de gafetes activo: si no, la entrada no pide gafete. */
+  badgesOn?: boolean;
 }
 
-export function ExternalEntryForm({ checkpointId, siteName, options, prefill, privacyNotice }: Props) {
+export function ExternalEntryForm({ checkpointId, siteName, options, prefill, privacyNotice, types = [...TYPES], badgesOn = true }: Props) {
   const router = useRouter();
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
 
-  const [personType, setPersonType] = useState<ExternalType>(prefill.personType ?? "VISITOR");
+  const [personType, setPersonType] = useState<ExternalType>(prefill.personType && types.includes(prefill.personType) ? prefill.personType : (types[0] ?? "VISITOR"));
   const [personId, setPersonId] = useState<string | null>(prefill.personId ?? null);
   const [idTypeId, setIdTypeId] = useState(prefill.idTypeId ?? options.idTypes.find((t) => t.name === "INE")?.id ?? "");
   const [idNumber, setIdNumber] = useState(prefill.idNumber ?? "");
@@ -147,7 +151,7 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
         reasonId: reasonId || null,
         reasonText: reasonText || null,
         authorizedBy,
-        badgeId,
+        badgeId: badgesOn ? badgeId : null,
         items: items.filter((i) => i.description.trim()),
         notes: notes || null,
         personPhoto: personPhoto ?? "",
@@ -258,7 +262,7 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
 
       {/* Tipo */}
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tipo de persona">
-        {TYPES.map((t) => (
+        {TYPES.filter((t) => types.includes(t)).map((t) => (
           <button
             key={t}
             type="button"
@@ -389,7 +393,8 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
         </CardContent>
       </Card>
 
-      {/* Gafete */}
+      {/* Gafete (solo si el módulo de gafetes está activo en la caseta) */}
+      {badgesOn && (
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Gafete y nivel de acceso</CardTitle>
@@ -418,6 +423,7 @@ export function ExternalEntryForm({ checkpointId, siteName, options, prefill, pr
           )}
         </CardContent>
       </Card>
+      )}
 
       {/* Fotos */}
       <Card>

@@ -141,3 +141,61 @@ export function demoTotp(): string {
 export function plain(field: string, value: string): string {
   return isEncrypted(value) ? decryptField(field, value) : value;
 }
+
+/**
+ * Cambia la configuración de un módulo como lo hace el servidor (fila, historial, versión y aviso
+ * CONFIG por el canal en vivo), sin pasar por la interfaz de administración. state null = Heredado.
+ */
+export async function setModule(m: { moduleKey: string; level: "ORGANIZATION" | "SITE" | "CHECKPOINT" | "ROLE" | "USER"; targetId: string; siteId: string | null; state: "ACTIVE" | "INACTIVE" | null; reason?: string }) {
+  const reason = m.reason ?? "Prueba E2E";
+  const url = (process.env.DATABASE_URL ?? "postgresql://sca:sca@localhost:5432/sca").replace(/\?schema=\w+$/, "");
+  const c = new Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query("BEGIN");
+    const entityId = `${m.moduleKey}|${m.level}|${m.targetId}`;
+    let after: Record<string, unknown> | null = null;
+    if (m.state === null) {
+      await c.query(`DELETE FROM module_settings WHERE "moduleKey" = $1 AND level = $2 AND "targetId" = $3`, [m.moduleKey, m.level, m.targetId]);
+    } else {
+      const rows = await c.query<{ updatedAt: Date }>(
+        `INSERT INTO module_settings (id, "moduleKey", level, "targetId", "siteId", state, reason, "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())
+         ON CONFLICT ("moduleKey", level, "targetId") DO UPDATE SET state = EXCLUDED.state, reason = EXCLUDED.reason, "updatedAt" = clock_timestamp()
+         RETURNING "updatedAt"`,
+        [`e2e_${rnd(10)}`, m.moduleKey, m.level, m.targetId, m.siteId, m.state, reason],
+      );
+      after = { moduleKey: m.moduleKey, level: m.level, targetId: m.targetId, state: m.state, validFrom: null, validUntil: null, schedule: null, allowCloseOpen: true, since: rows.rows[0]!.updatedAt.toISOString(), reason };
+    }
+    await c.query(`INSERT INTO config_changes (id, "entityType", "entityId", action, after, reason, "siteId") VALUES ($1, 'ModuleSetting', $2, $3, $4, $5, $6)`, [
+      `e2e_${rnd(10)}`,
+      entityId,
+      m.state === null ? "CLEAR" : "SET",
+      after ? JSON.stringify(after) : null,
+      reason,
+      m.siteId,
+    ]);
+    const v = await c.query<{ version: number }>(`UPDATE config_versions SET version = version + 1, "updatedAt" = clock_timestamp() WHERE id = 1 RETURNING version`);
+    await c.query(`SELECT pg_notify('sca_events', $1)`, [JSON.stringify({ a: "CONFIG", t: "ModuleSetting", i: String(v.rows[0]!.version), s: m.siteId ?? undefined })]);
+    await dropVersionKey();
+    await c.query("COMMIT");
+  } catch (e) {
+    await c.query("ROLLBACK");
+    throw e;
+  } finally {
+    await c.end();
+  }
+  await dropVersionKey();
+}
+
+/** La marca de versión de configuración en Redis se relee de la BD. */
+async function dropVersionKey() {
+  if (!process.env.REDIS_URL) return;
+  const { default: Redis } = await import("ioredis");
+  const r = new Redis(process.env.REDIS_URL);
+  try {
+    await r.del("sca:cfg:version");
+  } finally {
+    r.disconnect();
+  }
+}

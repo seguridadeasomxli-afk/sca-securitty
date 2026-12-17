@@ -1,7 +1,7 @@
 import "server-only";
 import type { CurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
-import { sitesWithAction } from "@/lib/modules/guards";
+import { sitesWithActions } from "@/lib/modules/guards";
 
 /**
  * Sitios que muestra el monitor. `sitio=todos` (o vacío para quien tiene permiso
@@ -15,9 +15,10 @@ export async function monitorSites(user: CurrentUser, requested?: string | null)
   });
   // Módulos: monitor por sitio y vista multi-sitio (configuración de módulos)
   const ids = all.map((s) => s.id);
-  const siteOn = new Set(await sitesWithAction(user, ids, "monitor.site"));
+  const on = await sitesWithActions(user, ids, ["monitor.site", "monitor.multisite"]);
+  const siteOn = new Set(on.get("monitor.site"));
   const available = all.filter((s) => siteOn.has(s.id));
-  const multiOn = new Set(await sitesWithAction(user, ids, "monitor.multisite"));
+  const multiOn = new Set(on.get("monitor.multisite"));
   const multiSites = available.filter((s) => multiOn.has(s.id));
   const multi = user.permissions.has("monitor.multisite") && multiSites.length > 1;
   let selected: string[];

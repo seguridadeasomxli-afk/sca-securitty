@@ -1,6 +1,7 @@
 import "server-only";
 import type { CurrentUser } from "@/lib/auth/load-user";
 import { log } from "@/lib/log";
+import { prisma } from "@/lib/db";
 import { canCloseOpen, describeBlock, type ActionResolution } from "./resolve";
 import { effectiveActions, siteTarget, type ConfigTarget } from "./service";
 
@@ -71,16 +72,24 @@ export async function assertSiteActions(user: CurrentUser, siteId: string, keys:
   check(user, map, list, target, {});
 }
 
-/** Sitios (de una lista) donde la acción está activa; para filtrar vistas multi-sitio. */
-export async function sitesWithAction(user: CurrentUser, siteIds: readonly string[], key: string): Promise<string[]> {
-  const out: string[] = [];
+/** Por cada acción, los sitios (de la lista, en su orden) donde está activa. Una sola consulta de sitios. */
+export async function sitesWithActions(user: CurrentUser, siteIds: readonly string[], keys: readonly string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>(keys.map((k) => [k, []]));
+  if (siteIds.length === 0 || keys.length === 0) return out;
+  const rows = await prisma.site.findMany({ where: { id: { in: [...siteIds] } }, select: { id: true, organizationId: true, timezone: true } });
+  const byId = new Map(rows.map((s) => [s.id, s]));
   for (const id of siteIds) {
-    const target = await siteTarget(id);
-    if (!target) continue;
-    const map = await effectiveActions(user, target, { ignorePermissions: true });
-    if (map.get(key)?.enabled) out.push(id);
+    const s = byId.get(id);
+    if (!s) continue;
+    const map = await effectiveActions(user, { organizationId: s.organizationId, siteId: s.id, checkpointId: null, timeZone: s.timezone }, { ignorePermissions: true });
+    for (const k of keys) if (map.get(k)?.enabled) out.get(k)!.push(id);
   }
   return out;
+}
+
+/** Sitios (de una lista) donde la acción está activa; para filtrar vistas multi-sitio. */
+export async function sitesWithAction(user: CurrentUser, siteIds: readonly string[], key: string): Promise<string[]> {
+  return (await sitesWithActions(user, siteIds, [key])).get(key) ?? [];
 }
 
 /** Acciones activas para mostrar en pantalla (incluye permisos del usuario). */

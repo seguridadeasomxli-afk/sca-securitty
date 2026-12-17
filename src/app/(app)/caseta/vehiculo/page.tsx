@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowLeft, Car, CornerDownLeft, CornerUpRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,14 +7,13 @@ import { openUtilityTrips } from "@/lib/vehicles/queries";
 import { fuelLabel } from "@/lib/labels";
 import { formatSiteTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { currentCheckpoint } from "../checkpoint";
+import { casetaContext } from "../config";
 
 export const dynamic = "force-dynamic";
 
 export default async function VehiculoPage() {
   const user = await requirePagePermission("vehicle.entry.create");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
   const trips = await openUtilityTrips(checkpoint.siteId);
   const tz = checkpoint.site.timezone;
   return (
@@ -27,20 +25,20 @@ export default async function VehiculoPage() {
         <h1 className="text-2xl font-bold">Vehículos</h1>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Link href="/caseta/vehiculo/entrada" className="flex items-center gap-4 rounded-xl border-2 bg-card p-6 transition-colors hover:border-primary">
+        {cfg.any("light_vehicle.entry") && <Link href="/caseta/vehiculo/entrada" className="flex items-center gap-4 rounded-xl border-2 bg-card p-6 transition-colors hover:border-primary">
           <Car className="size-12 shrink-0 text-primary" />
           <span>
             <span className="block text-xl font-bold">Entrada de vehículo</span>
             <span className="text-sm text-muted-foreground">Empleados, visitantes, proveedores y contratistas</span>
           </span>
-        </Link>
-        <Link href="/caseta/utilitario/salida" className="flex items-center gap-4 rounded-xl border-2 bg-card p-6 transition-colors hover:border-primary">
+        </Link>}
+        {cfg.on("utility.departure") && <Link href="/caseta/utilitario/salida" className="flex items-center gap-4 rounded-xl border-2 bg-card p-6 transition-colors hover:border-primary">
           <CornerUpRight className="size-12 shrink-0 text-primary" />
           <span>
             <span className="block text-xl font-bold">Salida de utilitario</span>
             <span className="text-sm text-muted-foreground">Kilometraje, combustible, destino y responsable</span>
           </span>
-        </Link>
+        </Link>}
       </div>
 
       <section className="space-y-3">

@@ -4,6 +4,7 @@ import { Client } from "pg";
 import { prisma } from "@/lib/db";
 import { LIVE_CHANNEL } from "./notify";
 import { log } from "@/lib/log";
+import { invalidateConfigVersion } from "@/lib/modules/service";
 
 /** Evento en vivo: qué cambió y en qué sitio (null si no aplica a un sitio). */
 export interface LiveEvent {
@@ -108,6 +109,8 @@ async function ensureListener(): Promise<void> {
       } catch {
         return;
       }
+      // Configuración de módulos cambiada (aquí u otra instancia): no esperar la caché de 1 s
+      if (p.a === "CONFIG") invalidateConfigVersion();
       void (p.s ? Promise.resolve(p.s) : resolveSite(p.t ?? null, p.i ?? null))
         .catch(() => null)
         .then((siteId) => {

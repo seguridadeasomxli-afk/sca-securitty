@@ -2,15 +2,20 @@ import Link from "next/link";
 import { ArrowLeft, BadgeCheck, Briefcase, HardHat, Package, QrCode } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { requirePagePermission } from "@/lib/auth/session";
+import { ModuleOff } from "@/components/caseta/module-off";
+import { casetaContext } from "../config";
 
 export default async function EntradaPage() {
-  await requirePagePermission("access.entry.create");
+  const user = await requirePagePermission("access.entry.create");
+  const { cfg } = await casetaContext(user);
+  // Solo los tipos de persona activos en la caseta (configuración de módulos)
   const tiles = [
-    { href: "/caseta/entrada/empleado", label: "Empleado", detail: "Escaneo de gafete o número", icon: BadgeCheck },
-    { href: "/caseta/entrada/externo?tipo=VISITOR", label: "Visitante", detail: "Registro completo con foto y firma", icon: Briefcase },
-    { href: "/caseta/entrada/externo?tipo=CONTRACTOR", label: "Contratista", detail: "Valida documentos (REPSE, IMSS…)", icon: HardHat },
-    { href: "/caseta/entrada/externo?tipo=SUPPLIER", label: "Proveedor", detail: "Entregas y servicios", icon: Package },
-  ];
+    { href: "/caseta/entrada/empleado", label: "Empleado", detail: "Escaneo de gafete o número", icon: BadgeCheck, key: "pedestrian.entry.employee" },
+    { href: "/caseta/entrada/externo?tipo=VISITOR", label: "Visitante", detail: "Registro completo con foto y firma", icon: Briefcase, key: "pedestrian.entry.visitor" },
+    { href: "/caseta/entrada/externo?tipo=CONTRACTOR", label: "Contratista", detail: "Valida documentos (REPSE, IMSS…)", icon: HardHat, key: "pedestrian.entry.contractor" },
+    { href: "/caseta/entrada/externo?tipo=SUPPLIER", label: "Proveedor", detail: "Entregas y servicios", icon: Package, key: "pedestrian.entry.supplier" },
+  ].filter((t) => cfg.on(t.key));
+  if (tiles.length === 0) return <ModuleOff title="Entrada de persona no disponible" reason={cfg.reason("pedestrian.entry.visitor")} />;
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-3">
@@ -30,9 +35,9 @@ export default async function EntradaPage() {
           </Link>
         ))}
       </div>
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+      {cfg.on("visits.qr") && <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <QrCode className="size-4" /> ¿El visitante trae QR de cita? Escanéalo desde la pantalla principal de la caseta.
-      </p>
+      </p>}
     </div>
   );
 }

@@ -269,6 +269,10 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 - Puesta en producción (D-055): guía en `docs/despliegue/`, IaC en `infra/`, pipeline `.github/workflows/deploy.yml`
   (se activa con la variable de repositorio `DESPLIEGUE_ACTIVO=true`). Pendiente: revisión legal de `docs/legal/`,
   integrar Sentry, compra de dominio y cuentas (etapas 1–3 de la guía).
+- Configuración de módulos (docs/CONFIGURACION_MODULOS.md, D-056 a D-062): toda operación de caseta valida su acción con
+  `assertCheckpointActions`/`assertSiteActions` (`src/lib/modules/guards.ts`; lo verifica `tests/unit/modules-guard-coverage.test.ts`);
+  las páginas de caseta usan `casetaContext()` (`src/app/(app)/caseta/config.ts`) para ocultar lo desactivado y `<ModuleOff>` en la ruta directa.
+  El layout de caseta monta `ConfigLive` (SSE `CONFIG` → repintado; copia en IndexedDB `sca-config` para la cola sin conexión).
 - Sin conexión (D-048, D-S15): solo personas se encolan, cifradas, y solo desde tabletas registradas. Si agregas un campo a una entrada/salida de
   personas, debe viajar en el payload y aceptarse en `/api/caseta/sync`. Si cambias páginas de
   caseta o assets, sube `VERSION` en `public/sw.js`. El SW solo se registra en producción.

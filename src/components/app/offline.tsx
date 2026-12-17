@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { CloudOff, RefreshCw, Wifi } from "lucide-react";
 import { enqueue, isNetworkError, listQueue, QUEUE_EVENT, QueueUnavailableError, syncQueue, type QueueItem } from "@/lib/offline/queue";
 import { fetchQueueKey, getStoredDevice, purgeQueueKeys } from "@/lib/offline/device";
-import type { OfflineKind } from "@/lib/offline/rules";
+import { offlineBlockReason, type OfflineKind } from "@/lib/offline/rules";
+import { loadConfig } from "@/lib/offline/config-cache";
 import { cn } from "@/lib/utils";
 
 interface OfflineState {
@@ -184,6 +185,11 @@ export function useRunOrQueue() {
   return useCallback(
     async <R,>(job: { kind: OfflineKind; clientId: string; summary: string; payload: Record<string, unknown> }, call: () => Promise<R>): Promise<QueuedOutcome<R>> => {
       const queue = async (): Promise<QueuedOutcome<R>> => {
+        // Configuración de módulos guardada en la tableta: no se captura lo desactivado
+        const cpId = typeof job.payload.checkpointId === "string" ? job.payload.checkpointId : null;
+        const cached = cpId ? await loadConfig(cpId).catch(() => null) : null;
+        const blocked = offlineBlockReason(job.kind, job.payload, cached?.keys ?? null);
+        if (blocked) return { queued: true, failed: true, message: blocked };
         try {
           await enqueueItem();
         } catch (e) {

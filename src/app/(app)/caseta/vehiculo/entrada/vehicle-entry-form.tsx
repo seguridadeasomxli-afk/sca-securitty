@@ -28,12 +28,13 @@ export interface VehiclePrefill {
   driver?: PersonPickValue | null;
 }
 
-export function VehicleEntryForm({ checkpointId, prefill }: { checkpointId: string; prefill: VehiclePrefill }) {
+export function VehicleEntryForm({ checkpointId, prefill, categories = CATEGORIES }: { checkpointId: string; prefill: VehiclePrefill; categories?: Category[] }) {
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
 
-  const [category, setCategory] = useState<Category>(prefill.category ?? (prefill.driver?.kind === "record" ? "VISITOR" : "EMPLOYEE"));
+  const initial = prefill.category ?? (prefill.driver?.kind === "record" ? "VISITOR" : "EMPLOYEE");
+  const [category, setCategory] = useState<Category>(categories.includes(initial) ? initial : (categories[0] ?? initial));
   const [plate, setPlate] = useState(prefill.plate ?? "");
   const [plateState, setPlateState] = useState("");
   const [make, setMake] = useState("");
@@ -79,7 +80,7 @@ export function VehicleEntryForm({ checkpointId, prefill }: { checkpointId: stri
       setColor((x) => x || v.color || "");
       setPlateState((x) => x || v.plateState || "");
       setVehicleType((x) => x || v.vehicleType || "");
-      if (v.category && (CATEGORIES as string[]).includes(v.category)) setCategory(v.category as Category);
+      if (v.category && (categories as string[]).includes(v.category)) setCategory(v.category as Category);
       if (v.ownerEmployee && !driver) setDriver({ kind: "employee", value: v.ownerEmployee.number, label: `${v.ownerEmployee.name} (${v.ownerEmployee.number})` });
     });
   };
@@ -160,7 +161,7 @@ export function VehicleEntryForm({ checkpointId, prefill }: { checkpointId: stri
 
       <ChoiceButtons
         label="Categoría del vehículo"
-        options={CATEGORIES.map((c) => ({ value: c, label: VEHICLE_CATEGORY[c]! }))}
+        options={categories.map((c) => ({ value: c, label: VEHICLE_CATEGORY[c]! }))}
         value={category}
         onChange={setCategory}
         error={field("category")}

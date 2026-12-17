@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { currentCheckpoint } from "./checkpoint";
 import { CheckpointPicker } from "./checkpoint-picker";
 import { ScanBar } from "./scan-bar";
+import { casetaConfig } from "./config";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,13 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
   const canExit = can(user, "access.exit.create");
   const canVehicle = can(user, "vehicle.entry.create");
   const canCargo = can(user, "cargo.entry.create");
+  // Configuración de módulos: lo desactivado no se muestra (el servidor tampoco lo acepta)
+  const cfg = await casetaConfig(user, checkpoint);
+  const vehicleOn = cfg.any("light_vehicle.entry") || cfg.on("utility.departure") || cfg.on("utility.return");
+  const cargoOn = cfg.any("cargo");
+  const musterOn = can(user, "muster.run") && cfg.on("monitor.muster");
+  const logOn = can(user, "shift.log") && (cfg.on("shift_log.create") || cfg.on("shift_log.view"));
+  const handoverOn = can(user, "shift.handover") && cfg.on("shift.handover.give");
   const [counts, recent, vCounts, cCounts] = await Promise.all([
     insideCounts(site.id),
     recentMovements(checkpoint.id),
@@ -46,12 +54,14 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
   const vTotal = Object.values(vCounts).reduce((a, b) => a + b, 0);
   const now = new Date();
 
+  // module=false: desactivado en la configuración → no se muestra; enabled=false: sin permiso → atenuado
   const actions = [
-    { href: "/caseta/entrada", label: "Entrada persona", icon: LogIn, enabled: canEnter, tone: "bg-success text-success-foreground" },
-    { href: "/caseta/vehiculo", label: "Entrada vehículo", icon: Car, enabled: canVehicle, tone: "bg-primary text-primary-foreground" },
-    { href: "/caseta/carga", label: "Entrada carga", icon: Truck, enabled: canCargo, tone: "bg-warning text-warning-foreground" },
-    { href: "/caseta/salida", label: "Registrar salida", icon: LogOut, enabled: canExit || canVehicle || canCargo, tone: "bg-destructive text-destructive-foreground" },
-  ];
+    { href: "/caseta/entrada", label: "Entrada persona", icon: LogIn, enabled: canEnter, module: cfg.any("pedestrian.entry") || !canEnter, tone: "bg-success text-success-foreground", testId: "tile-pedestrian" },
+    { href: "/caseta/vehiculo", label: "Entrada vehículo", icon: Car, enabled: canVehicle, module: vehicleOn || !canVehicle, tone: "bg-primary text-primary-foreground", testId: "tile-vehicle" },
+    { href: "/caseta/carga", label: "Entrada carga", icon: Truck, enabled: canCargo, module: cargoOn || !canCargo, tone: "bg-warning text-warning-foreground", testId: "tile-cargo" },
+    // Las salidas siguen disponibles: cierran lo que ya está dentro (closesOpen)
+    { href: "/caseta/salida", label: "Registrar salida", icon: LogOut, enabled: canExit || canVehicle || canCargo, module: true, tone: "bg-destructive text-destructive-foreground", testId: "tile-exit" },
+  ].filter((a) => a.module);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -72,7 +82,7 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
       <div className="grid grid-cols-2 gap-4">
         {actions.map((a) =>
           a.enabled ? (
-            <Link key={a.label} href={a.href} className={cn("flex h-32 flex-col items-center justify-center gap-2 rounded-xl text-xl font-bold shadow-sm transition-transform active:scale-[0.98]", a.tone)}>
+            <Link key={a.label} href={a.href} data-testid={a.testId} className={cn("flex h-32 flex-col items-center justify-center gap-2 rounded-xl text-xl font-bold shadow-sm transition-transform active:scale-[0.98]", a.tone)}>
               <a.icon className="size-10" />
               {a.label}
             </Link>
@@ -85,19 +95,19 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
         )}
       </div>
 
-      {(can(user, "muster.run") || can(user, "shift.log") || can(user, "shift.handover")) && (
+      {(musterOn || logOn || handoverOn) && (
         <div className="flex flex-wrap gap-3">
-          {can(user, "muster.run") && (
+          {musterOn && (
             <Link href={`/monitor/evacuacion?sitio=${site.id}`} className={cn(buttonVariants({ variant: "destructive", size: "lg" }), "flex-1")} data-testid="caseta-muster">
               <Siren /> Evacuación
             </Link>
           )}
-          {can(user, "shift.log") && (
+          {logOn && (
             <Link href="/caseta/novedades" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}>
               <ClipboardList /> Novedades del turno
             </Link>
           )}
-          {can(user, "shift.handover") && (
+          {handoverOn && (
             <Link href="/caseta/turno" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "flex-1")}>
               <Handshake /> Entrega de turno
             </Link>
@@ -105,7 +115,7 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      <ScanBar checkpointId={checkpoint.id} canEnter={canEnter} canExit={canExit} />
+      <ScanBar checkpointId={checkpoint.id} canEnter={cfg.on("pedestrian.entry.employee")} canExit={canExit} canVisit={cfg.on("visits.qr")} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -149,7 +159,7 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
                   <span className="text-lg font-bold">{vTotal}</span>
                 </Link>
               )}
-              {canCargo && (
+              {canCargo && cargoOn && (
                 <>
                   <Link href="/caseta/carga" className="flex items-center justify-between rounded-md border px-3 py-2 hover:bg-accent">
                     <span className="flex items-center gap-1 text-sm">
@@ -157,12 +167,12 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
                     </span>
                     <span className="text-lg font-bold">{cCounts.units}</span>
                   </Link>
-                  <Link href="/caseta/patio" className="flex items-center justify-between rounded-md border px-3 py-2 hover:bg-accent">
+                  {cfg.on("cargo.yard") && <Link href="/caseta/patio" className="flex items-center justify-between rounded-md border px-3 py-2 hover:bg-accent">
                     <span className="flex items-center gap-1 text-sm">
                       <Container className="size-4" /> Remolques en patio
                     </span>
                     <span className="text-lg font-bold">{cCounts.yard}</span>
-                  </Link>
+                  </Link>}
                   {cCounts.blocked > 0 && (
                     <Link
                       href="/caseta/salida?tipo=carga"

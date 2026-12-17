@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowLeft, Container, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -9,7 +8,8 @@ import { yardInventory } from "@/lib/cargo/queries";
 import { TRAILER_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { currentCheckpoint } from "../checkpoint";
+import { casetaContext } from "../config";
+import { ModuleOff } from "@/components/caseta/module-off";
 import { YardLocation } from "./yard-location";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +22,8 @@ const FILTERS = [
 
 export default async function PatioPage({ searchParams }: { searchParams: Promise<{ q?: string; estado?: string }> }) {
   const user = await requirePagePermission("cargo.entry.create");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
+  if (!cfg.on("cargo.yard")) return <ModuleOff title="Patio no disponible" reason={cfg.reason("cargo.yard")} back="/caseta/carga" />;
   const { q, estado = "" } = await searchParams;
   const loaded = estado === "cargados" ? true : estado === "vacios" ? false : undefined;
   const rows = await yardInventory(checkpoint.siteId, { q, loaded });

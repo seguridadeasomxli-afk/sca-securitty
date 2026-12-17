@@ -18,7 +18,7 @@ type Flash = { variant: "success" | "destructive" | "warning"; text: string; ext
  * Búsqueda universal / escaneo: gafete de empleado (entrada o salida en 2 toques),
  * QR de cita, folio de gafete o identificación. Funciona con lector USB (teclea + Enter).
  */
-export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: string; canEnter: boolean; canExit: boolean }) {
+export function ScanBar({ checkpointId, canEnter, canExit, canVisit = true }: { checkpointId: string; canEnter: boolean; canExit: boolean; canVisit?: boolean }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
@@ -56,6 +56,7 @@ export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: str
             setPendingEmp({ ...res, code });
             return;
           case "visit":
+            if (!canVisit) return setFlash({ variant: "warning", text: "El registro por QR de cita está desactivado en esta caseta: registra al visitante desde «Entrada persona»." });
             return router.push(`/caseta/entrada/externo?cita=${res.visit.visitId}`);
           case "record":
             return router.push(`/caseta/salida/${res.recordId}`);
@@ -68,7 +69,7 @@ export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: str
         }
       });
     },
-    [checkpointId, router],
+    [checkpointId, router, canVisit],
   );
 
   /** Entrada o salida de empleado por gafete; sin red se guarda en la cola. */
@@ -149,6 +150,11 @@ export function ScanBar({ checkpointId, canEnter, canExit }: { checkpointId: str
             <p className="text-sm text-muted-foreground">
               Empleado {pendingEmp.employeeNumber} · {pendingEmp.insideRecordId ? "Dentro del sitio" : "Fuera del sitio"}
             </p>
+            {entering && !canEnter && (
+              <p className="text-sm font-semibold text-warning" data-testid="scan-entry-off">
+                La entrada de empleados no está disponible en esta caseta.
+              </p>
+            )}
           </div>
           <Button size="xl" variant={entering ? "success" : "destructive"} onClick={confirm} disabled={busy || !allowed} autoFocus>
             {entering ? <LogIn /> : <LogOut />} {entering ? "Registrar entrada" : "Registrar salida"}

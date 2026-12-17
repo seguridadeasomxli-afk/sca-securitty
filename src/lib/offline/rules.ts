@@ -29,3 +29,25 @@ export function capturedAtError(capturedAt: Date, now: Date): string | null {
 export function clampExitTime(exitAt: Date, entryAt: Date): Date {
   return exitAt.getTime() < entryAt.getTime() ? entryAt : exitAt;
 }
+
+/**
+ * Acción del registro de módulos que exige cada tipo de registro sin conexión. Las salidas no
+ * exigen nada en la tableta: cierran lo que ya está dentro y el servidor decide (closesOpen).
+ */
+export function offlineActionKey(kind: OfflineKind, payload: Record<string, unknown>): string | null {
+  if (kind === "employeeEntry") return "pedestrian.entry.employee";
+  if (kind === "externalEntry") {
+    const t = typeof payload.personType === "string" ? payload.personType.toLowerCase() : "";
+    return /^(visitor|contractor|supplier)$/.test(t) ? `pedestrian.entry.${t}` : "pedestrian.entry.visitor";
+  }
+  return null;
+}
+
+/** Motivo para no encolar según la copia local de la configuración (null = se puede encolar). */
+export function offlineBlockReason(kind: OfflineKind, payload: Record<string, unknown>, keys: readonly string[] | null): string | null {
+  if (!keys) return null; // sin copia local: decide el servidor al sincronizar
+  if (!keys.includes("offline.queue")) return "La captura sin conexión está desactivada en esta caseta.";
+  const key = offlineActionKey(kind, payload);
+  if (key && !keys.includes(key)) return "Esta acción está desactivada en esta caseta; no se puede guardar sin conexión.";
+  return null;
+}

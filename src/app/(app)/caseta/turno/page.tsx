@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +6,8 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { handoverSummary } from "@/lib/shift/service";
 import { formatSiteDateTime } from "@/lib/time";
-import { currentCheckpoint } from "../checkpoint";
+import { casetaContext } from "../config";
+import { ModuleOff } from "@/components/caseta/module-off";
 import { HandoverForm } from "./handover-form";
 import { SummaryView } from "./summary-view";
 
@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 
 export default async function TurnoPage() {
   const user = await requirePagePermission("shift.handover");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
+  if (!cfg.on("shift.handover.give")) return <ModuleOff title="Entrega de turno no disponible" reason={cfg.reason("shift.handover.give")} />;
   const tz = checkpoint.site.timezone;
   const [summary, history] = await Promise.all([
     handoverSummary(checkpoint.id),

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -7,7 +6,8 @@ import { requirePagePermission } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { evidenceUrl } from "@/lib/storage";
 import { formatSiteDateTime } from "@/lib/time";
-import { currentCheckpoint } from "../checkpoint";
+import { casetaContext } from "../config";
+import { ModuleOff } from "@/components/caseta/module-off";
 import { ShiftLogForm } from "./shift-log-form";
 
 export const metadata = { title: "Novedades del turno" };
@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 
 export default async function NovedadesPage() {
   const user = await requirePagePermission("shift.log");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
+  if (!cfg.on("shift_log.create") && !cfg.on("shift_log.view")) return <ModuleOff title="Novedades no disponibles" reason={cfg.reason("shift_log.create")} />;
   const since = new Date(Date.now() - 24 * 3600_000);
   const entries = await prisma.shiftLogEntry.findMany({
     where: { checkpointId: checkpoint.id, createdAt: { gte: since } },
@@ -44,7 +44,7 @@ export default async function NovedadesPage() {
           </Link>
         }
       />
-      <ShiftLogForm checkpointId={checkpoint.id} />
+      {cfg.on("shift_log.create") && <ShiftLogForm checkpointId={checkpoint.id} />}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Últimas 24 horas</CardTitle>

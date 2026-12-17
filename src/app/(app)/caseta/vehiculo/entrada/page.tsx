@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { requirePagePermission } from "@/lib/auth/session";
-import { currentCheckpoint } from "../../checkpoint";
+import { ModuleOff } from "@/components/caseta/module-off";
+import { casetaContext } from "../../config";
 import { VehicleEntryForm, type VehiclePrefill } from "./vehicle-entry-form";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +13,9 @@ const CATEGORY_BY_PERSON: Record<string, VehiclePrefill["category"]> = { VISITOR
 
 export default async function VehicleEntryPage({ searchParams }: { searchParams: Promise<{ placa?: string; registro?: string }> }) {
   const user = await requirePagePermission("vehicle.entry.create");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
+  const categories = (["EMPLOYEE", "VISITOR", "SUPPLIER", "CONTRACTOR"] as const).filter((c) => cfg.on(`light_vehicle.entry.${c.toLowerCase()}`));
+  if (categories.length === 0) return <ModuleOff title="Entrada de vehículo no disponible" reason={cfg.reason("light_vehicle.entry.employee")} back="/caseta/vehiculo" />;
   const { placa, registro } = await searchParams;
   const prefill: VehiclePrefill = { plate: placa?.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) };
   // Desde la confirmación de una entrada de persona: esa persona conduce
@@ -36,7 +37,7 @@ export default async function VehicleEntryPage({ searchParams }: { searchParams:
           <p className="text-sm text-muted-foreground">{checkpoint.name} · {checkpoint.site.name}</p>
         </div>
       </div>
-      <VehicleEntryForm checkpointId={checkpoint.id} prefill={prefill} />
+      <VehicleEntryForm checkpointId={checkpoint.id} prefill={prefill} categories={[...categories]} />
     </div>
   );
 }

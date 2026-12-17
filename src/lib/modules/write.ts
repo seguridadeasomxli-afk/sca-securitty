@@ -169,6 +169,9 @@ export async function applyModuleChanges(changes: ModuleChange[], meta: ChangeMe
     }
     if (!changed) return { version: -1, token: "", changed, sites };
     const { version, token } = await bumpConfigVersion(tx);
+    // Antes de confirmar (el aviso CONFIG sale al confirmar): otras instancias no releen la marca vieja.
+    // Si la transacción falla, la marca huérfana solo provoca una lectura de la BD.
+    await publishConfigVersion(token);
     for (const s of sites) await notifyLive(tx, { action: "CONFIG", entityType: "ModuleSetting", entityId: String(version), siteId: s });
     return { version, token, changed, sites };
   });

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -9,7 +8,8 @@ import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { formatSiteTime } from "@/lib/time";
 import { latestEvidenceUrls } from "@/lib/storage";
-import { currentCheckpoint } from "../../checkpoint";
+import { ModuleOff } from "@/components/caseta/module-off";
+import { casetaContext } from "../../config";
 import { ExternalEntryForm, type Prefill } from "./external-entry-form";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +18,15 @@ const TYPES = new Set(["VISITOR", "CONTRACTOR", "SUPPLIER"]);
 
 export default async function ExternalEntryPage({ searchParams }: { searchParams: Promise<{ tipo?: string; cita?: string; persona?: string }> }) {
   const user = await requirePagePermission("access.entry.create");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
   const sp = await searchParams;
+  const types = (["VISITOR", "CONTRACTOR", "SUPPLIER"] as const).filter((t) => cfg.on(`pedestrian.entry.${t.toLowerCase()}`));
+  const asked = TYPES.has(sp.tipo ?? "") ? sp.tipo! : sp.cita ? "VISITOR" : null;
+  if (types.length === 0 || (asked && !types.includes(asked as (typeof types)[number]))) {
+    const key = `pedestrian.entry.${(asked ?? "VISITOR").toLowerCase()}`;
+    return <ModuleOff title="Entrada no disponible" reason={cfg.reason(key)} back="/caseta/entrada" />;
+  }
+  if (sp.cita && !cfg.on("visits.qr")) return <ModuleOff title="Registro por cita no disponible" reason={cfg.reason("visits.qr")} back="/caseta/entrada" />;
   const site = checkpoint.site;
   const [options, settings] = await Promise.all([entryFormOptions(site.id), getSettings()]);
 
@@ -84,6 +90,8 @@ export default async function ExternalEntryPage({ searchParams }: { searchParams
         options={options}
         prefill={prefill}
         privacyNotice={String(settings["privacy.noticeText"])}
+        types={[...types]}
+        badgesOn={cfg.on("badges.assign")}
       />
     </div>
   );

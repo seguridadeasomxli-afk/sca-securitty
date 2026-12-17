@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft, Lock, LogOut, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,15 +10,14 @@ import { cargoDetail, cargoFormOptions } from "@/lib/cargo/queries";
 import { ACCESS_STATUS } from "@/lib/labels";
 import { formatDuration } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { currentCheckpoint } from "../../checkpoint";
+import { casetaContext } from "../../config";
 import { DockPanel } from "./dock-panel";
 
 export const dynamic = "force-dynamic";
 
 export default async function CargoUnitPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePagePermission("cargo.entry.create");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
   const { id } = await params;
   const detail = await cargoDetail(id);
   if (!detail || detail.ca.siteId !== checkpoint.siteId) notFound();
@@ -84,7 +83,7 @@ export default async function CargoUnitPage({ params }: { params: Promise<{ id: 
         </CardContent>
       </Card>
 
-      {inside && (
+      {inside && cfg.on("cargo.dock") && (
         <DockPanel
           checkpointId={checkpoint.id}
           cargoAccessId={ca.id}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { requirePagePermission } from "@/lib/auth/session";
@@ -7,21 +7,21 @@ import { cargoDetail, yardInventory } from "@/lib/cargo/queries";
 import { TRAILER_TYPE } from "@/lib/labels";
 import { formatDuration, formatSiteDateTime } from "@/lib/time";
 import { expectedExitSeals } from "@/lib/vehicles/rules";
-import { currentCheckpoint } from "../../../checkpoint";
+import { casetaContext } from "../../../config";
 import { CargoExitForm } from "./cargo-exit-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function CargoExitPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePagePermission("cargo.entry.create");
-  const { checkpoint } = await currentCheckpoint(user);
-  if (!checkpoint) redirect("/caseta");
+  const { checkpoint, cfg } = await casetaContext(user);
   const { id } = await params;
   const detail = await cargoDetail(id);
   if (!detail || detail.ca.siteId !== checkpoint.siteId) notFound();
   const { ca } = detail;
   const tz = checkpoint.site.timezone;
-  const yard = await yardInventory(checkpoint.siteId);
+  // Enganchar un remolque del patio solo con drop & hook activo (configuración de módulos)
+  const yard = cfg.on("cargo.yard") ? await yardInventory(checkpoint.siteId) : [];
   const sealNumbers = (phase: string) => ca.seals.filter((s) => s.phase === phase).map((s) => s.number);
   // Solo se informa cuántos sellos se esperan, nunca sus números (el guardia debe leerlos de la caja)
   const expectedSame = expectedExitSeals({
