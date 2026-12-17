@@ -11,31 +11,49 @@ import { resolveAll, type ActionResolution, type ModuleSettingInput, type Schedu
  * Cada cambio incrementa `config_versions.version`; las filas vigentes se guardan por versión en
  * memoria y en Redis. Horario y vigencia se evalúan al momento (función pura), así un cambio de
  * hora nunca requiere invalidar nada. Sin Redis se lee de la BD: nunca falla abierto.
+ * La marca de versión es `<version>.<updatedAt ms>`: una BD reiniciada o restaurada (seed,
+ * respaldo) no reutiliza entradas viejas de Redis aunque su contador vuelva a empezar, y la
+ * marca en Redis caduca en 60 s para releer la BD.
  */
 
 const VERSION_TTL_MS = 1000;
 const REDIS_VERSION = "sca:cfg:version";
-const redisSettingsKey = (v: number) => `sca:cfg:settings:${v}`;
+const REDIS_VERSION_TTL_S = 60;
+const redisSettingsKey = (v: string) => `sca:cfg:settings:${v}`;
+const TOKEN = /^\d+\.\d+$/;
 
-type CacheState = { version: number; checkedAt: number; settings: Map<number, ModuleSettingInput[]> };
-const g = globalThis as unknown as { __scaCfg?: CacheState };
-const cache: CacheState = (g.__scaCfg ??= { version: -1, checkedAt: 0, settings: new Map() });
+/** Marca única de una versión: contador + instante del cambio. */
+export const versionToken = (version: number, at: Date) => `${version}.${at.getTime()}`;
 
-/** Versión vigente (Redis → BD), con 1 s de caché en proceso. */
-export async function configVersion(force = false): Promise<number> {
+type CacheState = { version: string; checkedAt: number; settings: Map<string, ModuleSettingInput[]> };
+const g = globalThis as unknown as { __scaCfg2?: CacheState };
+const cache: CacheState = (g.__scaCfg2 ??= { version: "", checkedAt: 0, settings: new Map() });
+
+async function setRedisVersion(token: string) {
+  try {
+    const r = await sharedRedis();
+    if (r) await r.set(REDIS_VERSION, token, "EX", REDIS_VERSION_TTL_S);
+  } catch (err) {
+    log.warn("config.redis_version_failed", { err });
+  }
+}
+
+/** Marca de la versión vigente (Redis → BD), con 1 s de caché en proceso. */
+export async function configVersion(force = false): Promise<string> {
   const now = Date.now();
-  if (!force && cache.version >= 0 && now - cache.checkedAt < VERSION_TTL_MS) return cache.version;
-  let v: number | null = null;
+  if (!force && cache.version && now - cache.checkedAt < VERSION_TTL_MS) return cache.version;
+  let v: string | null = null;
   try {
     const r = await sharedRedis();
     const raw = r ? await r.get(REDIS_VERSION) : null;
-    if (raw !== null && /^\d+$/.test(raw)) v = Number(raw);
+    if (raw !== null && TOKEN.test(raw)) v = raw;
   } catch {
     v = null;
   }
   if (v === null) {
     const row = await prisma.configVersion.findUnique({ where: { id: 1 } });
-    v = row?.version ?? 0;
+    v = row ? versionToken(row.version, row.updatedAt) : "0.0";
+    await setRedisVersion(v);
   }
   cache.version = v;
   cache.checkedAt = now;
@@ -43,15 +61,10 @@ export async function configVersion(force = false): Promise<number> {
 }
 
 /** Tras un cambio local: fija la versión nueva en proceso y en Redis. */
-export async function publishConfigVersion(v: number): Promise<void> {
-  cache.version = v;
+export async function publishConfigVersion(token: string): Promise<void> {
+  cache.version = token;
   cache.checkedAt = Date.now();
-  try {
-    const r = await sharedRedis();
-    if (r) await r.set(REDIS_VERSION, String(v));
-  } catch (err) {
-    log.warn("config.redis_version_failed", { err });
-  }
+  await setRedisVersion(token);
 }
 
 type Row = {

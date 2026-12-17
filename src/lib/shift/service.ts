@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCheckpointActions } from "@/lib/modules/guards";
 import { prisma } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import type { CurrentUser } from "@/lib/auth/session";
@@ -107,6 +108,7 @@ export async function handoverSummary(checkpointId: string, now = new Date()): P
 /** Novedad del turno con hasta 3 fotos. */
 export async function addShiftLog(user: CurrentUser, input: { checkpointId: string; text: string; photos: string[] }) {
   const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, "shift_log.create");
   if (input.photos.length > 3) throw new AccessError("Máximo 3 fotos por novedad.");
   return prisma.$transaction(async (tx) => {
     const e = await tx.shiftLogEntry.create({ data: { checkpointId: cp.id, userId: user.id, text: input.text.trim() } });
@@ -133,6 +135,7 @@ export async function registerHandover(
   },
 ): Promise<string> {
   const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, ["shift.handover.give", "shift.handover.receive"]);
   let incomingId: string;
   try {
     incomingId = await verifySupervisor({ ...input.incoming, justification: "" }, cp.siteId, user.id, "shift.handover");

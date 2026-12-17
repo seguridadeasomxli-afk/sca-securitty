@@ -6,7 +6,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma, withSiteScope } from "@/lib/db";
 import { MODULE_DEFS } from "@/lib/modules/registry";
-import { checkpointTarget, currentSettings, effectiveActions, settingsAt } from "@/lib/modules/service";
+import { checkpointTarget, configVersion, currentSettings, effectiveActions, settingsAt } from "@/lib/modules/service";
+import { sharedRedis } from "@/lib/rate-limit";
 import { applyModuleChanges } from "@/lib/modules/write";
 import { resolveAll } from "@/lib/modules/resolve";
 import { loadUser } from "./helpers";
@@ -130,5 +131,18 @@ describe("protecciones en la base de datos", () => {
   it("la lectura usa la caché por versión y refleja el último cambio", async () => {
     const s1 = await currentSettings();
     expect(s1.some((s) => s.moduleKey === "pedestrian" && s.targetId === c1)).toBe(true);
+  });
+
+  it("la marca de versión es única aunque la BD se reinicie y caduca en Redis", async () => {
+    const r = await sharedRedis();
+    const token = await configVersion(true);
+    expect(token).toMatch(/^\d+\.\d+$/);
+    const row = await prisma.configVersion.findUniqueOrThrow({ where: { id: 1 } });
+    expect(token).toBe(`${row.version}.${row.updatedAt.getTime()}`);
+    if (r) {
+      const ttl = await r.ttl("sca:cfg:version");
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(60);
+    }
   });
 });

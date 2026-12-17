@@ -505,7 +505,7 @@ components:
     ExternalEntryPayload:
       type: object
       description: "kind = externalEntry (visitante, contratista o proveedor). Las fotos y la firma van como data URL."
-      required: [clientId, checkpointId, personType, fullName, idTypeId, idNumber, hostEmployeeId, authorizedBy, badgeId, personPhoto, idPhoto, signature, privacyAccepted]
+      required: [clientId, checkpointId, personType, fullName, idTypeId, idNumber, hostEmployeeId, authorizedBy, personPhoto, idPhoto, signature, privacyAccepted]
       properties:
         clientId: { type: string, format: uuid }
         checkpointId: { type: string }
@@ -521,7 +521,7 @@ components:
         reasonId: { type: [string, "null"] }
         reasonText: { type: [string, "null"] }
         authorizedBy: { type: string }
-        badgeId: { type: string }
+        badgeId: { type: string, nullable: true, description: "Obligatorio mientras el módulo de gafetes esté activo en la caseta (configuración de módulos)." }
         items:
           type: array
           items: { type: object, properties: { description: { type: string }, serialNumber: { type: [string, "null"] } } }

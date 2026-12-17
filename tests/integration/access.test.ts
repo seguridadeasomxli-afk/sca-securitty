@@ -106,14 +106,14 @@ describe("caseta: visitantes", () => {
     expect(rec.status).toBe("OPEN");
     expect(rec.privacyAcceptedAt).not.toBeNull();
     expect(await prisma.evidence.count({ where: { entityType: "AccessRecord", entityId: rec.id } })).toBe(3);
-    expect((await prisma.badge.findUniqueOrThrow({ where: { id: input.badgeId } })).status).toBe("ASSIGNED");
+    expect((await prisma.badge.findUniqueOrThrow({ where: { id: input.badgeId! } })).status).toBe("ASSIGNED");
 
     // No se puede asignar un gafete ya asignado
     await expect(registerExternalEntry(guard, await external({ badgeId: input.badgeId }))).rejects.toThrow(/no está disponible/);
 
     const x = await registerExit(guard, { checkpointId: cpId, recordId: rec.id, badgeReturned: false, verifiedItemIds: [], exitNotes: null });
     expect(x.warnings.join(" ")).toMatch(/extraviado/);
-    expect((await prisma.badge.findUniqueOrThrow({ where: { id: input.badgeId } })).status).toBe("LOST");
+    expect((await prisma.badge.findUniqueOrThrow({ where: { id: input.badgeId! } })).status).toBe("LOST");
     expect(await prisma.alert.count({ where: { accessRecordId: rec.id, type: "BADGE_NOT_RETURNED" } })).toBe(1);
     const closed = await prisma.accessRecord.findUniqueOrThrow({ where: { id: rec.id }, include: { items: true } });
     expect(closed.items[0]!.verifiedAtExit).toBe(false);
@@ -129,7 +129,7 @@ describe("caseta: visitantes", () => {
     expect(rec.status).toBe("DENIED");
     expect(rec.badgeId).toBeNull();
     expect(await prisma.alert.count({ where: { accessRecordId: rec.id, type: "RESTRICTED_MATCH", severity: "CRITICAL" } })).toBe(1);
-    expect((await prisma.badge.findUniqueOrThrow({ where: { id: input.badgeId } })).status).toBe("AVAILABLE");
+    expect((await prisma.badge.findUniqueOrThrow({ where: { id: input.badgeId! } })).status).toBe("AVAILABLE");
   });
 
   it("requiere supervisor: alerta crítica, credenciales válidas y excepción auditada", async () => {

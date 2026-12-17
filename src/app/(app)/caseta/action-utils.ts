@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import { ForbiddenError } from "@/lib/auth/session";
 import { AccessError } from "@/lib/access/service";
 import { EvidenceError } from "@/lib/storage";
+import { ModuleDisabledError } from "@/lib/modules/guards";
 import { requirePermission, type CurrentUser } from "@/lib/auth/session";
 import type { PermissionKey } from "@/lib/rbac/permissions";
 import { enforceQuota, QuotaError, type QuotaName } from "@/lib/security/limits";
@@ -16,7 +17,7 @@ export type ActionResult<T> = ({ ok: true } & T) | { ok: false; error: string; f
  */
 export async function failure(e: unknown): Promise<{ ok: false; error: string }> {
   unstable_rethrow(e); // redirect()/notFound() (p. ej. reautenticación) no son errores
-  if (e instanceof AccessError || e instanceof ForbiddenError || e instanceof EvidenceError || e instanceof QuotaError) return { ok: false, error: e.message };
+  if (e instanceof AccessError || e instanceof ForbiddenError || e instanceof EvidenceError || e instanceof QuotaError || e instanceof ModuleDisabledError) return { ok: false, error: e.message };
   const requestId = await currentRequestId();
   log.error("action.unexpected", { requestId, err: e });
   void recordStatus("error");

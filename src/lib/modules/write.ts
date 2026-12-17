@@ -6,7 +6,7 @@ import { writeAudit } from "@/lib/audit";
 import { notifyLive } from "@/lib/realtime/notify";
 import { MODULE_BY_KEY, lineage } from "./registry";
 import { parseHm, settingKey, type ConfigLevel, type ModuleSettingInput } from "./resolve";
-import { publishConfigVersion } from "./service";
+import { publishConfigVersion, versionToken } from "./service";
 
 /**
  * Escritura de la configuración de módulos (núcleo sin autorización: las Server Actions validan
@@ -106,12 +106,13 @@ function snapshot(s: { moduleKey: string; level: ConfigLevel; targetId: string; 
 const json = (v: unknown) => (v === null || v === undefined ? Prisma.JsonNull : (v as Prisma.InputJsonValue));
 
 /** Incrementa la versión global dentro de la transacción. */
-export async function bumpConfigVersion(tx: Tx): Promise<number> {
-  const rows = await tx.$queryRaw<{ version: number }[]>`
-    INSERT INTO "config_versions" ("id", "version", "updatedAt") VALUES (1, 1, now())
-    ON CONFLICT ("id") DO UPDATE SET "version" = "config_versions"."version" + 1, "updatedAt" = now()
-    RETURNING "version"`;
-  return rows[0]!.version;
+export async function bumpConfigVersion(tx: Tx): Promise<{ version: number; token: string }> {
+  const rows = await tx.$queryRaw<{ version: number; updatedAt: Date }[]>`
+    INSERT INTO "config_versions" ("id", "version", "updatedAt") VALUES (1, 1, clock_timestamp())
+    ON CONFLICT ("id") DO UPDATE SET "version" = "config_versions"."version" + 1, "updatedAt" = clock_timestamp()
+    RETURNING "version", "updatedAt"`;
+  const { version, updatedAt } = rows[0]!;
+  return { version, token: versionToken(version, updatedAt) };
 }
 
 /**
@@ -166,11 +167,11 @@ export async function applyModuleChanges(changes: ModuleChange[], meta: ChangeMe
       sites.add(siteId);
       changed++;
     }
-    if (!changed) return { version: -1, changed, sites };
-    const version = await bumpConfigVersion(tx);
+    if (!changed) return { version: -1, token: "", changed, sites };
+    const { version, token } = await bumpConfigVersion(tx);
     for (const s of sites) await notifyLive(tx, { action: "CONFIG", entityType: "ModuleSetting", entityId: String(version), siteId: s });
-    return { version, changed, sites };
+    return { version, token, changed, sites };
   });
-  if (result.version >= 0) await publishConfigVersion(result.version);
+  if (result.token) await publishConfigVersion(result.token);
   return { version: result.version, changed: result.changed };
 }

@@ -8,6 +8,24 @@ import type { CurrentUser } from "@/lib/auth/session";
 import { ForbiddenError } from "@/lib/auth/errors";
 import { buildCatalogSchema, fieldErrors } from "./schema";
 import type { CatalogDef, CatalogValues, FieldDef, Option } from "./types";
+import { ModuleDisabledError, assertSiteActions, sitesWithAction } from "@/lib/modules/guards";
+
+/**
+ * Módulo del catálogo activo: en el sitio del registro o, si es global o es una consulta,
+ * en al menos un sitio del alcance del usuario.
+ */
+async function assertCatalogModule(def: CatalogDef, user: CurrentUser, mode: "view" | "manage", siteId?: string | null) {
+  const key = def.moduleActions?.[mode];
+  if (!key) return;
+  try {
+    if (siteId) return await assertSiteActions(user, siteId, key);
+    const sites = user.siteIds ?? (await prisma.site.findMany({ where: { deletedAt: null }, select: { id: true } })).map((s) => s.id);
+    if ((await sitesWithAction(user, sites, key)).length === 0) throw new ModuleDisabledError("Esta función está desactivada en la configuración de módulos.", key);
+  } catch (e) {
+    if (e instanceof ModuleDisabledError) throw new ForbiddenError(e.message);
+    throw e;
+  }
+}
 
 /** Interfaz mínima de un delegate de Prisma usada por el motor genérico (D-015). */
 interface Delegate {
@@ -77,6 +95,7 @@ export interface ListParams {
 }
 
 export async function listCatalog(def: CatalogDef, user: CurrentUser, params: ListParams) {
+  await assertCatalogModule(def, user, "view");
   const pageSize = Math.min(Math.max(params.pageSize ?? 25, 5), 100);
   const page = Math.max(params.page ?? 1, 1);
   const where = baseWhere(def, user);
@@ -93,6 +112,7 @@ export async function listCatalog(def: CatalogDef, user: CurrentUser, params: Li
 }
 
 export async function getCatalogRecord(def: CatalogDef, user: CurrentUser, id: string) {
+  await assertCatalogModule(def, user, "view");
   const where = { ...baseWhere(def, user), id };
   return delegate(prisma, def.model).findFirst({ where, include: def.include });
 }
@@ -166,6 +186,7 @@ export async function saveCatalogRecord(
   }
 
   await assertSiteAllowed(def, user, values);
+  await assertCatalogModule(def, user, "manage", def.siteScope ? await def.siteScope.siteIdOf(values) : null);
   const mode = id ? "update" : "create";
   const data = def.toData ? def.toData(values, { userId: user.id, mode }) : defaultData(def, values, mode);
   const entity = entityName(def);
@@ -200,6 +221,7 @@ export async function saveCatalogRecord(
 
 export async function deactivateCatalogRecord(def: CatalogDef, user: CurrentUser, id: string): Promise<SaveResult> {
   if (!user.permissions.has(def.managePermission)) throw new ForbiddenError();
+  await assertCatalogModule(def, user, "manage");
   const entity = entityName(def);
   return prisma.$transaction(async (tx) => {
     const d = delegate(tx, def.model);

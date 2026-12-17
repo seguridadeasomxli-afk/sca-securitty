@@ -5,6 +5,7 @@ import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { AccessError, TX_OPTIONS } from "@/lib/access/service";
 import { siteAllowed } from "@/lib/security/anomalies";
+import { assertSiteActions } from "@/lib/modules/guards";
 
 const OPEN = { in: ["OPEN", "EXIT_BLOCKED"] as ("OPEN" | "EXIT_BLOCKED")[] };
 
@@ -15,6 +16,7 @@ const OPEN = { in: ["OPEN", "EXIT_BLOCKED"] as ("OPEN" | "EXIT_BLOCKED")[] };
  */
 export async function startMuster(user: CurrentUser, siteId: string): Promise<{ musterId: string; created: boolean }> {
   if (!(await siteAllowed(user, siteId, "muster-start"))) throw new AccessError("No tienes acceso a este sitio.");
+  await assertSiteActions(user, siteId, "monitor.muster");
   return prisma.$transaction(async (tx) => {
     // Serializa inicios simultáneos desde dos tabletas
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`muster:${siteId}`}))`;

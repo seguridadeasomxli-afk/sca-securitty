@@ -9,6 +9,7 @@ import type { CurrentUser } from "@/lib/auth/session";
 import { formatSiteDateTime, formatSiteTime, localToUtc } from "@/lib/time";
 import { sendMailInBackground } from "@/lib/mail";
 import { siteAllowed } from "@/lib/security/anomalies";
+import { assertSiteActions } from "@/lib/modules/guards";
 import { signedVisitQr, type VisitSigFields } from "@/lib/security/signed-codes";
 
 export class VisitError extends Error {}
@@ -69,6 +70,7 @@ export async function createVisit(user: CurrentUser, input: VisitInput) {
   if (!any && host.siteId !== site.id && user.siteIds !== null && !user.siteIds.includes(site.id)) {
     throw new VisitError("Solo puedes recibir visitas en tu sitio.");
   }
+  await assertSiteActions(user, site.id, "visits.create");
 
   const scheduledStart = localToUtc(input.date, input.start, site.timezone);
   const scheduledEnd = localToUtc(input.date, input.end, site.timezone);

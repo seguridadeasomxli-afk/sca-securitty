@@ -721,6 +721,7 @@ export const CATALOGS: CatalogDef[] = [
     model: "restrictedEntry",
     viewPermission: "blacklist.view",
     managePermission: "blacklist.manage",
+    moduleActions: { view: "blacklist.view", manage: "blacklist.manage" },
     fields: [
       { name: "targetType", label: "Aplica a", type: "select", required: true, options: options(RESTRICTED_TARGET) },
       { name: "level", label: "Nivel", type: "select", required: true, options: options(RESTRICTION_LEVEL) },

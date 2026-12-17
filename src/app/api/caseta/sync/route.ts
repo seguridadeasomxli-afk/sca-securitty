@@ -5,6 +5,7 @@ import { AccessError, registerEmployeeEntry, registerEmployeeExit, registerExit,
 import { employeeEntrySchema, exitSchema, externalEntrySchema, fieldErrors } from "@/lib/access/schemas";
 import { ForbiddenError } from "@/lib/auth/session";
 import { EvidenceError } from "@/lib/storage";
+import { ModuleDisabledError } from "@/lib/modules/guards";
 import { isSameOrigin } from "@/lib/csrf";
 import { activeDevice, capturedDuringOutage, markDeviceSeen, SYNC_GRACE_MS, SYNC_REVIEW_MS, verifySignedRequest } from "@/lib/auth/devices";
 import { raiseSecurityAlert } from "@/lib/security/alerts";
@@ -123,6 +124,8 @@ export async function POST(req: NextRequest) {
     await review(r.recordId);
     return NextResponse.json({ status: "ok", message: r.message, warnings: r.warnings, recordId: r.recordId });
   } catch (e) {
+    // Módulo desactivado a la hora de captura (D-062): conflicto definitivo, no se reintenta
+    if (e instanceof ModuleDisabledError) return conflict(e.message);
     if (e instanceof AccessError || e instanceof ForbiddenError || e instanceof EvidenceError) return conflict(e.message);
     log.error("sync.unexpected", { requestId: req.headers.get("x-request-id") ?? undefined, userId: user.id, deviceId: device.id, kind, err: e });
     void recordStatus("error");

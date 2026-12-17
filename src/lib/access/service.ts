@@ -31,6 +31,7 @@ import { uniqueViolationTarget } from "@/lib/db-errors";
 import type { EmployeeEntryInput, ExitInput, ExternalEntryInput, SupervisorInput } from "./schemas";
 import { recordCrossSiteDenied } from "@/lib/security/anomalies";
 import { log } from "@/lib/log";
+import { assertCheckpointActions, enabledAt } from "@/lib/modules/guards";
 
 export class AccessError extends Error {}
 
@@ -282,6 +283,7 @@ export async function registerEmployeeEntry(user: CurrentUser, input: EmployeeEn
   if (prev) return prev;
   const { at, synced } = eventTime(opts);
   const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, "pedestrian.entry.employee", { at: opts.capturedAt });
   const found = await resolveEmployeeCode(input.code, cp.siteId);
   if (found && "error" in found) throw new AccessError(found.error);
   const emp = found ? await prisma.employee.findUnique({ where: { id: found.employeeId }, include: { site: true, accessLevel: true } }) : null;
@@ -379,6 +381,12 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
   if (prev) return prev;
   const cp = await resolveCheckpoint(user, input.checkpointId);
   const { at: now, synced } = eventTime(opts);
+  // Módulos: tipo de persona, gafetes (si están activos el gafete es obligatorio) y QR de cita
+  const guard = { at: opts.capturedAt };
+  await assertCheckpointActions(user, cp, [`pedestrian.entry.${input.personType.toLowerCase()}`, ...(input.visitId ? ["visits.qr"] : [])], guard);
+  const badgesOn = await enabledAt(user, cp, "badges.assign", guard);
+  if (badgesOn && !input.badgeId) throw new AccessError("Selecciona el gafete.");
+  if (!badgesOn && input.badgeId) await assertCheckpointActions(user, cp, "badges.assign", guard);
 
   // Cita pre-registrada
   const visit = input.visitId
@@ -404,13 +412,15 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
   const host = await prisma.employee.findFirst({ where: { id: input.hostEmployeeId, deletedAt: null, status: "ACTIVE" } });
   if (!host) throw new AccessError("Selecciona un anfitrión activo.");
 
-  const badge = await prisma.badge.findFirst({
-    where: { id: input.badgeId, siteId: cp.siteId, deletedAt: null },
-    include: { accessLevel: true },
-  });
-  if (!badge) throw new AccessError("El gafete no existe en este sitio.");
+  const badge = input.badgeId
+    ? await prisma.badge.findFirst({
+        where: { id: input.badgeId, siteId: cp.siteId, deletedAt: null },
+        include: { accessLevel: true },
+      })
+    : null;
+  if (input.badgeId && !badge) throw new AccessError("El gafete no existe en este sitio.");
   // Sin conexión otra tableta pudo asignar el mismo gafete: la persona ya entró, se registra sin gafete y se avisa
-  const badgeConflict = badge.status !== "AVAILABLE";
+  const badgeConflict = !!badge && badge.status !== "AVAILABLE";
   if (badgeConflict && !synced) throw new AccessError(`El gafete ${badge.folio} no está disponible.`);
 
   const screening = await screenPerson({
@@ -461,7 +471,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
         : await tx.person.create({ data: { ...personData, type: input.personType } });
 
       const denied = decision.kind === "deny" && !offlineOverride;
-      const useBadge = !denied && !badgeConflict;
+      const useBadge = !!badge && !denied && !badgeConflict;
       const r = await tx.accessRecord.create({
         data: {
           clientId: input.clientId,
@@ -479,7 +489,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
           reasonText: input.reasonText?.trim() || null,
           authorizedBy: input.authorizedBy.trim(),
           badgeId: useBadge ? badge.id : null,
-          accessLevelId: denied ? null : badge.accessLevelId,
+          accessLevelId: denied ? null : (badge?.accessLevelId ?? null),
           visitId: useVisit?.id,
           status: denied ? "DENIED" : "OPEN",
           entryAt: now,
@@ -531,7 +541,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
         });
         warnings.push(`Se sincronizó con ${restrictedHit ? "coincidencia en lista restringida" : "documentos vencidos"}: se generó alerta para el supervisor.`);
       }
-      if (badgeConflict) {
+      if (badge && badgeConflict) {
         await createAlert(tx, {
           siteId: cp.siteId,
           checkpointId: cp.id,
@@ -582,7 +592,7 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
         });
         warnings.push("Ingreso fuera del horario permitido: se generó alerta.");
       }
-      if (badge.accessLevel.requiresEscort) warnings.push("Este nivel de acceso requiere escolta.");
+      if (badge?.accessLevel.requiresEscort) warnings.push("Este nivel de acceso requiere escolta.");
 
       await writeAudit(
         {
@@ -602,13 +612,13 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
     return {
       status: "ok",
       recordId: result.record.id,
-      message: `Entrada registrada: ${personData.fullName} · ${PERSON_TYPE[input.personType]}${badgeConflict ? "" : ` · gafete ${badge.folio}`}`,
+      message: `Entrada registrada: ${personData.fullName} · ${PERSON_TYPE[input.personType]}${badge && !badgeConflict ? ` · gafete ${badge.folio}` : ""}`,
       warnings: result.warnings,
     };
   } catch (e) {
     const u = uniqueViolation(e);
     if (u?.includes("clientId")) return (await existingByClientId(input.clientId))!;
-    if (u?.includes("badge")) throw new AccessError(`El gafete ${badge.folio} acaba de asignarse a otra persona.`);
+    if (u?.includes("badge") && badge) throw new AccessError(`El gafete ${badge.folio} acaba de asignarse a otra persona.`);
     if (u?.includes("person")) throw new AccessError(`${input.fullName} ya tiene una entrada abierta. Registra primero su salida.`);
     if (u?.includes("idTypeId")) throw new AccessError("Ya existe otra persona con esa identificación.");
     throw e;
@@ -638,6 +648,9 @@ export async function registerExit(user: CurrentUser, input: ExitInput, opts: Sy
   if (rec.status !== "OPEN") throw new AccessError("Este registro no admite salida.");
   if (rec.cargoAccessId) throw new AccessError("La salida de choferes se registra con la salida de la unidad de carga.");
   if (rec.badgeId && input.badgeReturned === null) throw new AccessError("Indica si devolvió el gafete.");
+  // Cerrar lo abierto antes de desactivar el módulo sigue permitido (closesOpen); "extraviado" no cierra nada
+  const exitKeys = ["pedestrian.exit", ...(rec.badgeId ? [input.badgeReturned ? "badges.return" : "badges.lost"] : [])];
+  await assertCheckpointActions(user, cp, exitKeys, { at: opts.capturedAt, openedAt: rec.entryAt });
 
   const t = eventTime(opts);
   const now = clampExitTime(t.at, rec.entryAt);
@@ -710,6 +723,7 @@ export async function registerEmployeeExit(user: CurrentUser, checkpointId: stri
   const open = await prisma.accessRecord.findFirst({
     where: { employeeId: emp.id, siteId: cp.siteId, status: "OPEN", deletedAt: null },
   });
+  await assertCheckpointActions(user, cp, "pedestrian.exit", { at: opts.capturedAt, openedAt: open?.entryAt });
   if (!open) {
     await prisma.$transaction(async (tx) => {
       const a = await createAlert(tx, {

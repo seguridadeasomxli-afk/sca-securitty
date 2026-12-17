@@ -81,6 +81,8 @@ export interface CatalogDef {
   model: string;
   viewPermission: PermissionKey;
   managePermission: PermissionKey;
+  /** Acciones del registro de módulos que además deben estar activas (docs/CONFIGURACION_MODULOS.md). */
+  moduleActions?: { view: string; manage: string };
   fields: FieldDef[];
   columns: ColumnDef[];
   searchFields: string[];

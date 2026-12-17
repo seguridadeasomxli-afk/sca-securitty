@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCheckpointActions, assertSiteActions } from "@/lib/modules/guards";
 import type { Prisma } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
@@ -146,6 +147,7 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
   const prev = await existingCargoEntry(input.clientId);
   if (prev) return prev;
   const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, "cargo.entry");
   const now = new Date();
   const rules = movementRules(input.movementCode);
 
@@ -528,6 +530,7 @@ export async function dockAction(user: CurrentUser, input: DockActionInput): Pro
   });
   if (!ca) throw new AccessError("No se encontró la unidad en este sitio.");
   if (ca.status !== "OPEN" && ca.status !== "EXIT_BLOCKED") throw new AccessError("La unidad ya no está dentro.");
+  await assertCheckpointActions(user, cp, "cargo.dock");
   const now = new Date();
 
   return prisma.$transaction(async (tx) => {
@@ -588,6 +591,9 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
   if (!ca || ca.siteId !== cp.siteId) throw new AccessError("No se encontró la unidad en este sitio.");
   if (ca.status === "CLOSED") return { status: "ok", message: `La salida del tracto ${ca.tractorEconomic ?? ca.tractorPlate} ya estaba registrada.`, warnings: [] };
   if (ca.status === "DENIED") throw new AccessError("Esta unidad no ingresó.");
+  // La salida cierra lo abierto; enganchar un remolque del patio es una operación nueva (drop & hook)
+  await assertCheckpointActions(user, cp, "cargo.exit", { openedAt: ca.entryAt });
+  if (input.trailerMode === "yard") await assertCheckpointActions(user, cp, "cargo.yard");
   if (input.trailerMode === "same" && !ca.entryTrailerId && !ca.entryTrailerEconomic) throw new AccessError("La unidad entró sin remolque; elige «sin remolque» o engancha uno del patio.");
 
   const yard =
@@ -805,6 +811,7 @@ export async function updateYardLocation(user: CurrentUser, yardStayId: string, 
   const cps = user.checkpointIds.length ? await prisma.checkpoint.findMany({ where: { id: { in: user.checkpointIds } } }) : [];
   const allowed = user.checkpointIds.length ? cps.some((c) => c.siteId === stay.siteId) : user.siteIds === null || user.siteIds.includes(stay.siteId);
   if (!allowed) throw new AccessError("No tienes acceso a este sitio.");
+  await assertSiteActions(user, stay.siteId, "cargo.yard");
   await prisma.$transaction(async (tx) => {
     await tx.yardStay.update({ where: { id: stay.id }, data: { location } });
     await writeAudit({ userId: user.id, action: "YARD_UPDATE", entityType: "YardStay", entityId: stay.id, before: { location: stay.location }, after: { location } }, tx);

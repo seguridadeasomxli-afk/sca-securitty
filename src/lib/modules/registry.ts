@@ -137,7 +137,7 @@ const MODULES: Record<string, ModuleInput> = {
     actions: {
       "badges.assign": { name: "Asignar", permissions: ["access.entry.create"] },
       "badges.return": { name: "Devolver", permissions: ["access.exit.create"], closesOpen: true },
-      "badges.lost": { name: "Reportar extraviado", permissions: ["access.exit.create"] },
+      "badges.lost": { name: "Reportar extraviado", permissions: ["access.exit.create"], closesOpen: true },
     },
   },
   blacklist: {

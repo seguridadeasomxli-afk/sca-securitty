@@ -23,7 +23,8 @@ export async function exportContext(req: NextRequest) {
   if (limited) return { error: limited };
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const format = sp.formato === "pdf" ? "pdf" : "xlsx";
-  const scope = await analyticsScope(user, sp);
+  const scope = await analyticsScope(user, sp, "analytics.export");
+  if (scope.siteIds.length === 0) return { error: denied(403, { error: "La exportación de analítica está desactivada en la configuración de módulos." }) };
   return { user, sp, format, ...scope } as const;
 }
 

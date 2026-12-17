@@ -43,7 +43,8 @@ export const externalEntrySchema = z
     reasonId: id.optional().nullable(),
     reasonText: z.string().trim().max(300).optional().nullable(),
     authorizedBy: z.string().trim().min(3, "Indica quién autoriza o solicita el ingreso.").max(150),
-    badgeId: z.string({ error: "Selecciona el gafete." }).trim().min(1, "Selecciona el gafete.").max(40),
+    /** Obligatorio mientras el módulo de gafetes esté activo en la caseta (lo valida el servicio). */
+    badgeId: z.string().trim().max(40).optional().nullable().transform((v) => v || null),
     items: z
       .array(z.object({ description: z.string().trim().min(2).max(150), serialNumber: z.string().trim().max(80).optional().nullable() }))
       .max(20)

@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCheckpointActions } from "@/lib/modules/guards";
 import { resolveEmployeeCode } from "@/lib/access/badges";
 import type { Employee, Prisma } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
@@ -118,6 +119,7 @@ export async function registerVehicleEntry(user: CurrentUser, input: VehicleEntr
   const prev = await existingVehicleEntry(input.clientId);
   if (prev) return prev;
   const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, `light_vehicle.entry.${input.category.toLowerCase()}`);
   if (!input.driver) throw new AccessError("Indica quién conduce.");
 
   const open = await openByPlate(input.plate);
@@ -322,6 +324,7 @@ export async function registerVehicleExit(user: CurrentUser, input: VehicleExitI
   if (!va || va.siteId !== cp.siteId) throw new AccessError("No se encontró el vehículo en este sitio.");
   if (va.status === "CLOSED") return { message: `La salida de ${va.plate} ya estaba registrada.`, warnings: [] };
   if (va.status !== "OPEN") throw new AccessError("Este registro no admite salida.");
+  await assertCheckpointActions(user, cp, "light_vehicle.exit", { openedAt: va.entryAt });
 
   const toClose = va.occupants.filter((o) => input.closeRecordIds.includes(o.id));
   for (const o of toClose) {
@@ -382,6 +385,7 @@ export async function registerUtilityDeparture(user: CurrentUser, input: Utility
   const prev = await prisma.utilityTrip.findUnique({ where: { clientId: input.clientId }, include: { vehicle: true } });
   if (prev) return { tripId: prev.id, message: `Salida ya registrada: ${prev.vehicle.economicNumber ?? prev.vehicle.plate}.`, warnings: [] };
   const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, "utility.departure");
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: input.vehicleId, deletedAt: null, active: true, category: { in: ["COMPANY_UTILITY", "COMPANY_PICKUP"] } },
   });
@@ -468,6 +472,7 @@ export async function registerUtilityReturn(user: CurrentUser, input: UtilityRet
   if (!trip || trip.siteId !== cp.siteId) throw new AccessError("No se encontró la salida del utilitario en este sitio.");
   const name = trip.vehicle.economicNumber ?? trip.vehicle.plate;
   if (trip.status === "CLOSED") return { message: `El regreso de ${name} ya estaba registrado.`, warnings: [] };
+  await assertCheckpointActions(user, cp, "utility.return", { openedAt: trip.departedAt });
   const err = odometerError(trip.odometerOut, input.odometerIn);
   if (err) throw new AccessError(err);
 
