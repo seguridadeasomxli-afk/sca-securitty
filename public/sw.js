@@ -3,7 +3,7 @@
  * - Pantallas de caseta: primero red; sin red, la última versión guardada.
  * - API y peticiones que no son GET: siempre a la red (la cola offline vive en IndexedDB).
  */
-const VERSION = "v5";
+const VERSION = "v6";
 const STATIC = `sca-static-${VERSION}`;
 const PAGES = `sca-pages-${VERSION}`;
 const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon.svg"];

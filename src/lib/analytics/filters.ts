@@ -109,7 +109,8 @@ export function parseFilter(sp: Record<string, unknown>, today: string): Analyti
     estMax: estMax !== undefined && estMin !== undefined && estMax < estMin ? undefined : estMax,
     guardia: id(sp.guardia),
     estatus: pick(ACCESS_STATUSES, sp.estatus),
-    mov: pick(MOVEMENTS, sp.mov),
+    // Código de sistema o de un valor configurado ("se comporta como", C5)
+    mov: pick(MOVEMENTS, sp.mov) ?? (typeof sp.mov === "string" && /^[A-Z0-9_]{1,40}$/.test(sp.mov) ? sp.mov : undefined),
     alerta: pick(ALERT_TYPES, sp.alerta),
     atendida: pick(["si", "no"] as const, sp.atendida),
     insp: pick(["sin"] as const, sp.insp),

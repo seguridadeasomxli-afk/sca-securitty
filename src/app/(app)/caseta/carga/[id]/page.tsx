@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { movementBehavior } from "@/lib/catalogs/values";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Lock, LogOut, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -91,7 +92,7 @@ export default async function CargoUnitPage({ params }: { params: Promise<{ id: 
           dockId={ca.dockId}
           arrived={!!ca.dockArrivalAt}
           released={!!ca.dockReleasedAt}
-          isLoad={ca.movementType.code === "LOAD"}
+          isLoad={movementBehavior(ca.movementType) === "LOAD"}
         />
       )}
 

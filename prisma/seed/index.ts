@@ -239,16 +239,16 @@ async function main() {
 
   // ---------------- Catálogos simples ----------------
   console.log("Catálogos…");
-  await prisma.identificationType.createMany({ data: ID_TYPES.map(([code, name]) => ({ id: `idt_${code}`, code, name })) });
-  await prisma.visitReason.createMany({ data: VISIT_REASONS.map((name, i) => ({ id: `vr_${i}`, name })) });
+  await prisma.identificationType.createMany({ data: ID_TYPES.map(([code, name], i) => ({ id: `idt_${code}`, code, name, sortOrder: (i + 1) * 10 })) });
+  await prisma.visitReason.createMany({ data: VISIT_REASONS.map((name, i) => ({ id: `vr_${i}`, name, sortOrder: (i + 1) * 10 })) });
   const movement = { LOAD: "mt_load", UNLOAD: "mt_unload", EMPTY: "mt_empty", TRAILER_SWAP: "mt_swap", YARD_MOVE: "mt_yard" } as const;
   await prisma.movementType.createMany({
     data: [
-      { id: movement.LOAD, code: "LOAD", name: "Carga" },
-      { id: movement.UNLOAD, code: "UNLOAD", name: "Descarga" },
-      { id: movement.EMPTY, code: "EMPTY", name: "Vacío" },
-      { id: movement.TRAILER_SWAP, code: "TRAILER_SWAP", name: "Cambio de remolque" },
-      { id: movement.YARD_MOVE, code: "YARD_MOVE", name: "Maniobra en patio" },
+      { id: movement.LOAD, code: "LOAD", name: "Carga", behavior: "LOAD", sortOrder: 10 },
+      { id: movement.UNLOAD, code: "UNLOAD", name: "Descarga", behavior: "UNLOAD", sortOrder: 20 },
+      { id: movement.EMPTY, code: "EMPTY", name: "Vacío", behavior: "EMPTY", sortOrder: 30 },
+      { id: movement.TRAILER_SWAP, code: "TRAILER_SWAP", name: "Cambio de remolque", behavior: "TRAILER_SWAP", sortOrder: 40 },
+      { id: movement.YARD_MOVE, code: "YARD_MOVE", name: "Maniobra en patio", behavior: "YARD_MOVE", sortOrder: 50 },
     ],
   });
   const op = { EXPORT: "ot_export", DOMESTIC: "ot_domestic" } as const;

@@ -1,4 +1,5 @@
 import "server-only";
+import { assertValueAvailable, availableValues, movementBehavior } from "@/lib/catalogs/values";
 import { assertCheckpointActions, assertSiteActions } from "@/lib/modules/guards";
 import type { Prisma } from "@prisma/client";
 import { prisma, type Tx } from "@/lib/db";
@@ -151,8 +152,18 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
   const now = new Date();
   const rules = movementRules(input.movementCode);
 
+  // Catálogos (C5): valores activos, del alcance del sitio y disponibles en la caseta
+  const place = { siteId: cp.siteId, checkpointId: cp.id };
+  const movements = await availableValues("tipos-movimiento", place);
+  const movementValue = input.movementTypeId
+    ? movements.find((m) => m.id === input.movementTypeId)
+    : movements.find((m) => m.code === input.movementCode) ?? movements.find((m) => m.behavior === input.movementCode);
+  if (!movementValue) throw new AccessError("El tipo de movimiento elegido no está disponible en esta caseta.");
+  if ((movementValue.behavior ?? movementValue.code) !== input.movementCode) throw new AccessError("Tipo de movimiento inválido.");
+  await assertValueAvailable("tipos-operacion", input.operationTypeId, place);
+  for (const c of input.companions ?? []) await assertValueAvailable("tipos-identificacion", c.idTypeId, place);
   const [movement, operation] = await Promise.all([
-    prisma.movementType.findFirst({ where: { code: input.movementCode, active: true } }),
+    prisma.movementType.findFirst({ where: { id: movementValue.id } }),
     prisma.operationType.findFirst({ where: { id: input.operationTypeId, active: true } }),
   ]);
   if (!movement) throw new AccessError("Tipo de movimiento inválido.");
@@ -555,7 +566,7 @@ export async function dockAction(user: CurrentUser, input: DockActionInput): Pro
     // Liberación de andén: en una carga se registran los sellos colocados
     if (!ca.dockArrivalAt) throw new AccessError("Registra primero la llegada a andén.");
     if (ca.dockReleasedAt) return { message: "La liberación de andén ya estaba registrada." };
-    const isLoad = ca.movementType.code === "LOAD";
+    const isLoad = movementBehavior(ca.movementType) === "LOAD";
     if (isLoad && input.loadingSeals.length === 0) throw new AccessError("Captura los sellos colocados al terminar la carga.");
     if (!isLoad && input.loadingSeals.length) throw new AccessError("Solo se registran sellos de carga en movimientos de carga.");
     await tx.cargoAccess.update({ where: { id: ca.id }, data: { dockReleasedAt: now } });
@@ -611,7 +622,7 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
     input.trailerMode === "none"
       ? null
       : expectedExitSeals({
-          movement: ca.movementType.code,
+          movement: movementBehavior(ca.movementType),
           loadingSeals,
           entrySeals,
           loadedOnEntry: ca.loadedOnEntry,
@@ -626,7 +637,7 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
       `Sellos de salida no coinciden${cmp.missing.length ? ` · ${cmp.missing.length} sello(s) registrado(s) no presente(s)` : ""}${cmp.unexpected.length ? ` · capturados que no corresponden: ${cmp.unexpected.join(", ")}` : ""}`,
     );
   }
-  if (input.trailerMode === "same" && ca.movementType.code === "LOAD" && input.loadedOnExit && loadingSeals.length === 0) {
+  if (input.trailerMode === "same" && movementBehavior(ca.movementType) === "LOAD" && input.loadedOnExit && loadingSeals.length === 0) {
     blockReasons.push("No hay sellos de carga registrados en andén para esta unidad.");
   }
   const outcome = input.inspection ? inspectionOutcome(input.inspection.items) : null;
@@ -713,7 +724,7 @@ export async function registerCargoExit(user: CurrentUser, input: CargoExitInput
 
       // Patio: deja el remolque con el que entró y/o engancha uno
       if (dropsEntryTrailer) {
-        const loaded = input.droppedLoaded ?? (ca.movementType.code === "UNLOAD" ? false : ca.movementType.code === "LOAD" ? loadingSeals.length > 0 : ca.loadedOnEntry);
+        const loaded = input.droppedLoaded ?? (movementBehavior(ca.movementType) === "UNLOAD" ? false : movementBehavior(ca.movementType) === "LOAD" ? loadingSeals.length > 0 : ca.loadedOnEntry);
         await tx.yardStay.create({
           data: {
             siteId: cp.siteId,

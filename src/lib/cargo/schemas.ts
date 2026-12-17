@@ -115,6 +115,7 @@ export const cargoEntrySchema = z
       })
       .optional()
       .nullable(),
+    movementTypeId: z.string().trim().max(40).optional().nullable(),
     movementCode: z.enum(["LOAD", "UNLOAD", "EMPTY", "TRAILER_SWAP", "YARD_MOVE"], { error: "Tipo de movimiento requerido." }),
     operationTypeId: z.string({ error: "Tipo de operación requerido." }).trim().min(1, "Tipo de operación requerido.").max(40),
     shipmentCode: z.string().trim().toUpperCase().max(40).optional().nullable(),

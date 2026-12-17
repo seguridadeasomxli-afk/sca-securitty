@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { newRecordLabel } from "@/lib/catalogs/types";
 import { notFound } from "next/navigation";
-import { FileSpreadsheet, Plus, Search } from "lucide-react";
+import { Download, FileSpreadsheet, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { CatalogCell } from "@/components/app/catalog-cell";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
@@ -42,6 +42,21 @@ export default async function CatalogListPage({ params, searchParams }: { params
           <>
             {catalog === "empleados" && user.permissions.has("employees.import") && (
               <Link href="/catalogos/empleados/importar" className={buttonVariants({ variant: "outline" })}>
+                <FileSpreadsheet /> Importar Excel
+              </Link>
+            )}
+            {def.valueCatalog && user.permissions.has("config.view") && (
+              <Link href={`/catalogos/${catalog}/disponibilidad`} className={buttonVariants({ variant: "outline" })}>
+                <SlidersHorizontal /> Disponibilidad por caseta
+              </Link>
+            )}
+            {def.excel && (
+              <a href={`/api/catalogos/${catalog}/excel`} className={buttonVariants({ variant: "outline" })}>
+                <Download /> Exportar Excel
+              </a>
+            )}
+            {def.excel && canManage && (
+              <Link href={`/catalogos/${catalog}/importar`} className={buttonVariants({ variant: "outline" })}>
                 <FileSpreadsheet /> Importar Excel
               </Link>
             )}

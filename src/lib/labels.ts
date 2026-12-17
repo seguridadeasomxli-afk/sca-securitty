@@ -232,3 +232,12 @@ export function label(map: LabelMap, value: string | null | undefined): string {
 export function options(map: LabelMap): { value: string; label: string }[] {
   return Object.entries(map).map(([value, l]) => ({ value, label: l }));
 }
+
+/** Comportamiento de un tipo de movimiento en la caseta (C5: "se comporta como"). */
+export const MOVEMENT_BEHAVIOR: Record<string, string> = {
+  LOAD: "Carga",
+  UNLOAD: "Descarga",
+  EMPTY: "Vacío",
+  TRAILER_SWAP: "Cambio de remolque",
+  YARD_MOVE: "Maniobra en patio",
+};

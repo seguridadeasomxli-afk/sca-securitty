@@ -58,7 +58,8 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
   const [container, setContainer] = useState("");
   const [trailerNote, setTrailerNote] = useState<string | null>(null);
   // Operación
-  const [movement, setMovement] = useState<Movement | null>(null);
+  const [movementId, setMovementId] = useState<string | null>(null);
+  const movement = (options.movements.find((m) => m.id === movementId)?.code ?? null) as Movement | null;
   const [operationId, setOperationId] = useState<string | null>(null);
   const [shipmentCode, setShipmentCode] = useState("");
   const [shipmentNote, setShipmentNote] = useState<string | null>(null);
@@ -192,6 +193,7 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
         hasTrailer,
         trailer: hasTrailer ? { economic: trailerEconomic, plate: trailerPlate || null, type: trailerType, containerNumber: container || null } : null,
         movementCode: movement ?? undefined,
+        movementTypeId: movementId,
         operationTypeId: operationId ?? undefined,
         shipmentCode: shipmentCode || null,
         customerRef: customerRef || null,
@@ -417,7 +419,7 @@ export function CargoEntryForm({ checkpointId, options }: { checkpointId: string
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label>Tipo de movimiento</Label>
-            <ChoiceButtons label="Tipo de movimiento" options={options.movements.map((m) => ({ value: m.code as Movement, label: m.name }))} value={movement} onChange={setMovement} columns={5} error={field("movementCode")} />
+            <ChoiceButtons label="Tipo de movimiento" options={options.movements.map((m) => ({ value: m.id, label: m.name }))} value={movementId} onChange={setMovementId} columns={5} error={field("movementCode")} />
           </div>
           <div className="space-y-2">
             <Label>Tipo de operación</Label>

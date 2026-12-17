@@ -27,6 +27,8 @@ async function assertCatalogModule(def: CatalogDef, user: CurrentUser, mode: "vi
   }
 }
 
+class SystemValueError extends Error {}
+
 /** Interfaz mínima de un delegate de Prisma usada por el motor genérico (D-015). */
 interface Delegate {
   findMany(args: Record<string, unknown>): Promise<Record<string, unknown>[]>;
@@ -136,6 +138,21 @@ export async function loadRelationOptions(def: CatalogDef, user: CurrentUser): P
   return out;
 }
 
+/** Valores con significado en código (D-061): se renombran, reordenan y restringen, pero no cambian clave ni comportamiento ni se dan de baja. */
+const SYSTEM_VALUES: Record<string, ReadonlySet<string>> = {
+  movementType: new Set(["LOAD", "UNLOAD", "EMPTY", "TRAILER_SWAP", "YARD_MOVE"]),
+};
+function systemValueProblem(def: CatalogDef, before: Record<string, unknown>, data: Record<string, unknown> | null): string | null {
+  const codes = SYSTEM_VALUES[def.model];
+  if (!codes || !codes.has(String(before.code))) return null;
+  if (!data) return "Es un valor del sistema: no se da de baja (puedes restringirlo por caseta).";
+  if ("code" in data && data.code !== before.code) return "Es un valor del sistema: su clave no cambia.";
+  if ("behavior" in data && data.behavior !== before.behavior) return "Es un valor del sistema: su comportamiento no cambia.";
+  if (data.active === false) return "Es un valor del sistema: no se desactiva (puedes restringirlo por caseta).";
+  if ("siteId" in data && data.siteId) return "Es un valor del sistema: aplica a todos los sitios.";
+  return null;
+}
+
 export type SaveResult =
   | { ok: true; id: string }
   | { ok: false; message: string; errors?: Record<string, string> };
@@ -197,6 +214,8 @@ export async function saveCatalogRecord(
       if (id) {
         const before = await d.findFirst({ where: { ...baseWhere(def, user), id } });
         if (!before) throw new ForbiddenError("El registro no existe o no tienes acceso.");
+        const sys = systemValueProblem(def, before, data);
+        if (sys) throw new SystemValueError(sys);
         const after = await d.update({ where: { id }, data });
         const changes = diff(before, after);
         await writeAudit(
@@ -211,6 +230,7 @@ export async function saveCatalogRecord(
     });
     return { ok: true, id: String(saved.id) };
   } catch (err) {
+    if (err instanceof SystemValueError) return { ok: false, message: err.message };
     if (err instanceof Prisma.PrismaClientKnownRequestError) {
       if (err.code === "P2002") return { ok: false, message: uniqueViolationMessage(err, def) };
       if (err.code === "P2003" || err.code === "P2025") return { ok: false, message: "Una referencia seleccionada no es válida." };
@@ -227,6 +247,8 @@ export async function deactivateCatalogRecord(def: CatalogDef, user: CurrentUser
     const d = delegate(tx, def.model);
     const before = await d.findFirst({ where: { ...baseWhere(def, user), id } });
     if (!before) return { ok: false, message: "El registro no existe o no tienes acceso." } as const;
+    const sys = systemValueProblem(def, before, null);
+    if (sys) return { ok: false, message: sys } as const;
     if (def.model === "badge" && before.status === "ASSIGNED") {
       return { ok: false, message: "No se puede dar de baja un gafete asignado." } as const;
     }
@@ -235,4 +257,108 @@ export async function deactivateCatalogRecord(def: CatalogDef, user: CurrentUser
     await writeAudit({ userId: user.id, action: "DELETE", entityType: entity, entityId: id, before, after: data }, tx);
     return { ok: true, id } as const;
   });
+}
+
+/** Todos los registros del alcance del usuario (exportación Excel, máx. 5,000). */
+export async function listAllForExport(def: CatalogDef, user: CurrentUser) {
+  await assertCatalogModule(def, user, "view");
+  return delegate(prisma, def.model).findMany({ where: baseWhere(def, user), orderBy: def.orderBy, take: 5000 });
+}
+
+export interface ImportRowResult {
+  row: number;
+  action: "create" | "update" | "error";
+  message?: string;
+}
+
+/**
+ * Importación Excel (C5): valida cada fila como el formulario (Zod, reglas cruzadas, alcance de sitio,
+ * valores de sistema) y, si `apply` y no hay errores, aplica todo en una transacción con una entrada
+ * de bitácora. Coincidencia: Id de la hoja → clave (code) → nombre.
+ */
+export async function importCatalogRows(
+  def: CatalogDef,
+  user: CurrentUser,
+  rows: { row: number; id: string | null; raw: Record<string, unknown> }[],
+  apply: boolean,
+): Promise<{ results: ImportRowResult[]; created: number; updated: number; applied: boolean }> {
+  if (!user.permissions.has(def.managePermission)) throw new ForbiddenError();
+  await assertCatalogModule(def, user, "manage");
+  const schema = buildCatalogSchema(def.fields);
+  const keyField = def.fields.some((f) => f.name === "code") ? "code" : def.fields.some((f) => f.name === "name") ? "name" : null;
+  const d = delegate(prisma, def.model);
+  const results: ImportRowResult[] = [];
+  const plan: { row: number; id: string | null; data: Record<string, unknown> }[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const bad = Object.entries(r.raw).find(([, v]) => typeof v === "string" && v.startsWith("?"));
+    if (bad) {
+      results.push({ row: r.row, action: "error", message: `${def.fields.find((f) => f.name === bad[0])?.label ?? bad[0]}: "${String(bad[1]).slice(1)}" no existe.` });
+      continue;
+    }
+    const parsed = schema.safeParse(r.raw);
+    if (!parsed.success) {
+      const errs = fieldErrors(parsed.error);
+      results.push({ row: r.row, action: "error", message: Object.entries(errs).map(([k, m]) => `${def.fields.find((f) => f.name === k)?.label ?? k}: ${m}`).join("; ") });
+      continue;
+    }
+    const values = parsed.data as CatalogValues;
+    const cross = def.crossValidate?.(values);
+    if (cross) {
+      results.push({ row: r.row, action: "error", message: Object.values(cross).filter(Boolean).join("; ") });
+      continue;
+    }
+    try {
+      await assertSiteAllowed(def, user, values);
+    } catch (e) {
+      results.push({ row: r.row, action: "error", message: e instanceof Error ? e.message : "Sin acceso." });
+      continue;
+    }
+    const key = keyField ? String(values[keyField] ?? "") : "";
+    if (key && seen.has(key.toLowerCase())) {
+      results.push({ row: r.row, action: "error", message: "Valor repetido en el archivo." });
+      continue;
+    }
+    if (key) seen.add(key.toLowerCase());
+    const existing = r.id
+      ? await d.findFirst({ where: { ...baseWhere(def, user), id: r.id } })
+      : keyField && key
+        ? await d.findFirst({ where: { ...baseWhere(def, user), [keyField]: { equals: key, mode: "insensitive" } } })
+        : null;
+    if (r.id && !existing) {
+      results.push({ row: r.row, action: "error", message: "El Id no existe o está fuera de tu alcance." });
+      continue;
+    }
+    const mode = existing ? "update" : "create";
+    const data = def.toData ? def.toData(values, { userId: user.id, mode }) : defaultData(def, values, mode);
+    const sys = existing ? systemValueProblem(def, existing, data) : null;
+    if (sys) {
+      results.push({ row: r.row, action: "error", message: sys });
+      continue;
+    }
+    plan.push({ row: r.row, id: existing ? String(existing.id) : null, data });
+    results.push({ row: r.row, action: mode });
+  }
+  const created = plan.filter((p) => !p.id).length;
+  const updated = plan.length - created;
+  if (!apply || results.some((r) => r.action === "error")) return { results, created, updated, applied: false };
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const t = delegate(tx, def.model);
+        for (const p of plan) {
+          if (p.id) await t.update({ where: { id: p.id }, data: p.data });
+          else await t.create({ data: p.data });
+        }
+        await writeAudit({ userId: user.id, action: "IMPORT", entityType: entityName(def), entityId: null, after: { catalog: def.key, created, updated } }, tx);
+      },
+      { timeout: 120_000 },
+    );
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return { results: [{ row: 0, action: "error", message: uniqueViolationMessage(err, def) }], created: 0, updated: 0, applied: false };
+    }
+    throw err;
+  }
+  return { results, created, updated, applied: true };
 }

@@ -6,7 +6,7 @@ Extraído de `src/app`. «Guardas» = funciones que validan sesión del servidor
 «Permisos» = permisos citados en el archivo o función. La autorización por sitio y la prueba
 dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 
-## Páginas (67)
+## Páginas (69)
 
 | URL | Archivo | Guardas | Permisos |
 |---|---|---|---|
@@ -50,8 +50,10 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /caseta/vehiculo/entrada | (app)/caseta/vehiculo/entrada/page.tsx | requirePagePermission | vehicle.entry.create |
 | /caseta/vehiculo/salida/[id] | (app)/caseta/vehiculo/salida/[id]/page.tsx | requirePagePermission | vehicle.entry.create |
 | /catalogos | (app)/catalogos/page.tsx | requirePagePermission | catalogs.view |
-| /catalogos/[catalog] | (app)/catalogos/[catalog]/page.tsx | requirePagePermission | employees.import |
+| /catalogos/[catalog] | (app)/catalogos/[catalog]/page.tsx | requirePagePermission | config.view, employees.import |
 | /catalogos/[catalog]/[id] | (app)/catalogos/[catalog]/[id]/page.tsx | requirePagePermission | audit.view |
+| /catalogos/[catalog]/disponibilidad | (app)/catalogos/[catalog]/disponibilidad/page.tsx | requirePagePermission | config.manage, config.view |
+| /catalogos/[catalog]/importar | (app)/catalogos/[catalog]/importar/page.tsx | requirePagePermission |  |
 | /catalogos/[catalog]/nuevo | (app)/catalogos/[catalog]/nuevo/page.tsx | requirePagePermission |  |
 | /catalogos/empleados/importar | (app)/catalogos/empleados/importar/page.tsx | requirePagePermission | employees.import |
 | /divulgacion | divulgacion/page.tsx | (layout / pública) |  |
@@ -78,7 +80,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /visitas/[id] | (app)/visitas/[id]/page.tsx | getCurrentUser | visit.preregister, visit.preregister.any |
 | /visitas/nueva | (app)/visitas/nueva/page.tsx | getCurrentUser | visit.preregister, visit.preregister.any |
 
-## APIs (19)
+## APIs (20)
 
 | URL | Métodos | Guardas | Permisos | Verifica origen |
 |---|---|---|---|---|
@@ -91,6 +93,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/caseta/latido | POST | checkSession |  | sí |
 | /api/caseta/llave-cola | POST | getCurrentUser |  | sí |
 | /api/caseta/sync | POST | getCurrentUser | access.entry.create, access.exit.create | sí |
+| /api/catalogos/[catalog]/excel | GET | getCurrentUser, recentAuthRedirect |  |  |
 | /api/catalogos/empleados/plantilla | GET | requirePermission | employees.import |  |
 | /api/configuracion/reporte | GET | getCurrentUser, recentAuthRedirect | config.view |  |
 | /api/evacuacion/[id]/pdf | GET | getCurrentUser | muster.run |  |
@@ -102,7 +105,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/security-txt | GET | (pública) |  |  |
 | /api/tareas/[job] | POST | isValidTaskToken |  |  |
 
-## Server Actions (68)
+## Server Actions (70)
 
 | Archivo | Acción | Guardas | Permisos |
 |---|---|---|---|
@@ -155,7 +158,9 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | (app)/caseta/vehiculo/actions.ts | vehicleEntryAction | requireWithQuota | vehicle.entry.create |
 | (app)/caseta/vehiculo/actions.ts | vehicleExitAction | requireWithQuota | vehicle.entry.create |
 | (app)/catalogos/actions.ts | deleteCatalogAction | requirePermission, requireRecentAuth |  |
+| (app)/catalogos/actions.ts | importCatalogAction | requirePermission, requireRecentAuth |  |
 | (app)/catalogos/actions.ts | saveCatalogAction | requirePermission, requireRecentAuth |  |
+| (app)/catalogos/actions.ts | saveRestrictionAction | requirePermission, requireRecentAuth | config.manage |
 | (app)/catalogos/empleados/importar/actions.ts | importEmployeesAction | requirePermission | employees.import |
 | (app)/gafetes/actions.ts | reissueBadgeAction | requirePermission, requireRecentAuth | catalogs.manage |
 | (app)/monitor/evacuacion/actions.ts | addLateEntriesAction | requirePermission | muster.run |

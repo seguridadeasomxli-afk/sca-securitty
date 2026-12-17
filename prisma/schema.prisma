@@ -297,6 +297,10 @@ model Site {
   moduleSettings ModuleSetting[]
 
   @@map("sites")
+  identificationTypes IdentificationType[] @relation("IdentificationTypeSite")
+  visitReasons        VisitReason[]        @relation("VisitReasonSite")
+  movementTypes       MovementType[]       @relation("MovementTypeSite")
+  operationTypes      OperationType[]      @relation("OperationTypeSite")
 }
 
 model Zone {
@@ -592,6 +596,11 @@ model IdentificationType {
   code          String         @unique
   name          String
   active        Boolean        @default(true)
+  /// Orden en listas (C5); empate → nombre
+  sortOrder     Int            @default(0)
+  /// Alcance del valor: null = todos los sitios
+  siteId        String?
+  site          Site?          @relation("IdentificationTypeSite", fields: [siteId], references: [id])
   persons       Person[]
   accessRecords AccessRecord[]
 
@@ -782,6 +791,11 @@ model VisitReason {
   id            String         @id @default(cuid())
   name          String         @unique
   active        Boolean        @default(true)
+  /// Orden en listas (C5); empate → nombre
+  sortOrder     Int            @default(0)
+  /// Alcance del valor: null = todos los sitios
+  siteId        String?
+  site          Site?          @relation("VisitReasonSite", fields: [siteId], references: [id])
   visits        Visit[]
   accessRecords AccessRecord[]
 
@@ -792,7 +806,15 @@ model MovementType {
   id          String        @id @default(cuid())
   code        String        @unique // LOAD, UNLOAD, EMPTY, TRAILER_SWAP, YARD_MOVE
   name        String
+  /// Comportamiento en código (LOAD, UNLOAD, EMPTY, TRAILER_SWAP, YARD_MOVE). Un valor nuevo
+  /// elige "se comporta como"; los valores de sistema lo tienen igual a su clave (D-061).
+  behavior    String?
   active      Boolean       @default(true)
+  /// Orden en listas (C5); empate → nombre
+  sortOrder     Int            @default(0)
+  /// Alcance del valor: null = todos los sitios
+  siteId        String?
+  site          Site?          @relation("MovementTypeSite", fields: [siteId], references: [id])
   cargoAccess CargoAccess[]
 
   @@map("movement_types")
@@ -803,6 +825,11 @@ model OperationType {
   code        String        @unique // EXPORT, DOMESTIC, IMPORT, TRANSIT
   name        String
   active      Boolean       @default(true)
+  /// Orden en listas (C5); empate → nombre
+  sortOrder     Int            @default(0)
+  /// Alcance del valor: null = todos los sitios
+  siteId        String?
+  site          Site?          @relation("OperationTypeSite", fields: [siteId], references: [id])
   cargoAccess CargoAccess[]
   shipments   Shipment[]
   yardStays   YardStay[]
@@ -1835,4 +1862,23 @@ model ConfigChangeRequest {
   @@index([status, createdAt])
   @@index([siteId])
   @@map("config_change_requests")
+}
+
+/// Disponibilidad de valores de catálogo por sitio o caseta (C5). Se intersecta hacia abajo:
+/// la caseta solo ofrece lo que su sitio permite. Sin fila = todos los valores activos de su alcance.
+model CatalogRestriction {
+  id          String      @id @default(cuid())
+  catalogKey  String
+  level       ConfigLevel
+  targetId    String
+  /// Sitio del objetivo (RLS)
+  siteId      String
+  allowedIds  String[]
+  reason      String
+  updatedById String?
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@unique([catalogKey, level, targetId])
+  @@index([siteId])
+  @@map("catalog_restrictions")
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { availableValues } from "@/lib/catalogs/values";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { stayLevel, type StayLevel } from "@/lib/access/rules";
@@ -151,17 +152,17 @@ export async function yardInventory(siteId: string, opts: { q?: string; loaded?:
   });
 }
 
-export async function cargoFormOptions(siteId: string) {
+export async function cargoFormOptions(siteId: string, checkpointId?: string | null) {
   const [carriers, movements, operations, docks, idTypes] = await Promise.all([
     prisma.company.findMany({ where: { deletedAt: null, type: "CARRIER", status: { not: "INACTIVE" } }, orderBy: { legalName: "asc" } }),
-    prisma.movementType.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
-    prisma.operationType.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    availableValues("tipos-movimiento", { siteId, checkpointId }),
+    availableValues("tipos-operacion", { siteId, checkpointId }),
     prisma.dock.findMany({ where: { siteId, active: true, deletedAt: null }, orderBy: { code: "asc" } }),
-    prisma.identificationType.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    availableValues("tipos-identificacion", { siteId, checkpointId }),
   ]);
   return {
     carriers: carriers.map((c) => ({ id: c.id, label: c.tradeName ?? c.legalName, detail: `${c.legalName} · ${c.rfc}${c.status === "SUSPENDED" ? " · SUSPENDIDA" : ""}` })),
-    movements: movements.map((m) => ({ code: m.code, name: m.name })),
+    movements: movements.map((m) => ({ id: m.id, code: m.behavior ?? m.code ?? "", name: m.name })),
     operations: operations.map((o) => ({ id: o.id, code: o.code, name: o.name })),
     docks: docks.map((d) => ({ id: d.id, name: d.name })),
     idTypes: idTypes.map((t) => ({ id: t.id, name: t.name })),

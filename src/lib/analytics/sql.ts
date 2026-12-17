@@ -96,7 +96,7 @@ export function where(kind: Kind, f: AnalyticsFilter, siteIds: string[], opts: C
   if (kind === "cargo") {
     if (has("empresa")) c.push(Prisma.sql`c."carrierCompanyId" = ${f.empresa}`);
     if (has("operacion")) c.push(Prisma.sql`c."operationTypeId" = ${f.operacion}`);
-    if (has("mov")) c.push(Prisma.sql`c."movementTypeId" IN (SELECT id FROM movement_types WHERE code = ${f.mov})`);
+    if (has("mov")) c.push(Prisma.sql`c."movementTypeId" IN (SELECT id FROM movement_types WHERE code = ${f.mov} OR behavior = ${f.mov})`);
     if (has("insp")) c.push(Prisma.sql`c.status <> 'DENIED' AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i."cargoAccessId" = c.id AND i.phase = 'ENTRY')`);
   }
   if (kind === "alert") {

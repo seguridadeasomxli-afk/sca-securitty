@@ -7,7 +7,7 @@ Fuente: modelo de Prisma (`prisma/schema.prisma`), campos cifrados de
 Las evidencias (fotos de persona e identificación, firmas, fotos de sellos e inspección) viven
 fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está en `security/docs/PIA.md`.
 
-- Tablas: 67; con `siteId`: 23; con RLS: 13.
+- Tablas: 68; con `siteId`: 28; con RLS: 14.
 - Tablas con datos personales: 16; campos cifrados: 7.
 
 | Tabla | Modelo | siteId | Aislamiento por sitio | Campos personales | Categoría | Triggers de integridad |
@@ -20,6 +20,7 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | backup_runs | BackupRun |  |  |  |  | backup_runs_immutable |
 | badges | Badge | sí |  |  |  |  |
 | cargo_access | CargoAccess | sí | FORCE RLS | licenseNumber (cifrado + índice ciego), companions | licencia federal, acompañantes |  |
+| catalog_restrictions | CatalogRestriction | sí | FORCE RLS |  |  |  |
 | checkpoints | Checkpoint | sí |  |  |  |  |
 | companies | Company |  |  | phone, email | teléfono, correo |  |
 | config_change_requests | ConfigChangeRequest | sí | FORCE RLS |  |  |  |
@@ -36,18 +37,18 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | employees | Employee | sí |  | fullName, email, phone (cifrado) | nombre, correo, teléfono |  |
 | evidences | Evidence | sí | FORCE RLS |  |  |  |
 | exception_authorizations | ExceptionAuthorization | sí | FORCE RLS |  |  | exception_authorizations_immutable |
-| identification_types | IdentificationType |  |  |  |  |  |
+| identification_types | IdentificationType | sí |  |  |  |  |
 | inspection_items | InspectionItem |  |  |  |  | inspection_items_immutable |
 | inspections | Inspection |  |  |  |  | inspections_immutable |
 | known_login_devices | KnownLoginDevice |  |  | userAgent, ip | navegador, dirección IP |  |
 | mfa_recovery_codes | MfaRecoveryCode |  |  |  |  |  |
 | module_settings | ModuleSetting | sí | FORCE RLS |  |  |  |
 | modules | Module |  |  |  |  |  |
-| movement_types | MovementType |  |  |  |  |  |
+| movement_types | MovementType | sí |  |  |  |  |
 | muster_checks | MusterCheck |  |  |  |  |  |
 | muster_events | MusterEvent | sí | FORCE RLS |  |  |  |
 | notifications | Notification |  |  |  |  |  |
-| operation_types | OperationType |  |  |  |  |  |
+| operation_types | OperationType | sí |  |  |  |  |
 | organizations | Organization |  |  |  |  |  |
 | overstay_rules | OverstayRule | sí |  |  |  |  |
 | password_reset_tokens | PasswordResetToken |  |  | ip | dirección IP |  |
@@ -74,7 +75,7 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | utility_trips | UtilityTrip | sí | FORCE RLS |  |  |  |
 | vehicle_access | VehicleAccess | sí | FORCE RLS | plate | placa |  |
 | vehicles | Vehicle |  |  | plate | placa |  |
-| visit_reasons | VisitReason |  |  |  |  |  |
+| visit_reasons | VisitReason | sí |  |  |  |  |
 | visits | Visit | sí | FORCE RLS | visitorName, visitorEmail | nombre del visitante, correo del visitante |  |
 | webauthn_credentials | WebAuthnCredential |  |  |  |  |  |
 | yard_stays | YardStay | sí | FORCE RLS |  |  |  |

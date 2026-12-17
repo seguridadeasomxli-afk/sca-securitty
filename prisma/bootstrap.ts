@@ -87,7 +87,7 @@ async function main() {
 
   const before = await prisma.movementType.count();
   for (const [id, code, name] of MOVEMENT_TYPES) {
-    await prisma.movementType.upsert({ where: { code }, create: { id, code, name }, update: {} });
+    await prisma.movementType.upsert({ where: { code }, create: { id, code, name, behavior: code }, update: {} });
   }
   for (const [id, code, name] of OPERATION_TYPES) {
     await prisma.operationType.upsert({ where: { code }, create: { id, code, name, active: code === "EXPORT" || code === "DOMESTIC" }, update: {} });

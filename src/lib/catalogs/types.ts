@@ -83,6 +83,10 @@ export interface CatalogDef {
   managePermission: PermissionKey;
   /** Acciones del registro de módulos que además deben estar activas (docs/CONFIGURACION_MODULOS.md). */
   moduleActions?: { view: string; manage: string };
+  /** Catálogo de valores (C5): orden, alcance por sitio y disponibilidad por caseta. */
+  valueCatalog?: boolean;
+  /** Exportar/importar Excel genérico (C5). */
+  excel?: boolean;
   fields: FieldDef[];
   columns: ColumnDef[];
   searchFields: string[];

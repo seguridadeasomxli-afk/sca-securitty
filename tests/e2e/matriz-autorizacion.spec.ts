@@ -83,6 +83,12 @@ function pageRoutes(): Route[] {
     out.push({ path: `/catalogos/${c.key}`, permission: c.view, kind: "page" });
     out.push({ path: `/catalogos/${c.key}/nuevo`, permission: c.manage, kind: "page" });
   }
+  // Catálogos de valores (C5): disponibilidad por caseta e importación Excel
+  for (const k of ["tipos-identificacion", "motivos-visita", "tipos-movimiento", "tipos-operacion"]) {
+    const c = catalogDefs.find((x) => x.key === k)!;
+    out.push({ path: `/catalogos/${k}/disponibilidad`, permission: "config.view", kind: "page" });
+    out.push({ path: `/catalogos/${k}/importar`, permission: c.manage, kind: "page" });
+  }
   out.push({ path: "/catalogos/[catalog]/[id]", permission: catalogDefs.find((c) => c.key === "empleados")!.view, entity: "catalog-employee", kind: "page" });
   return out;
 }
@@ -94,6 +100,7 @@ const API_ROUTES: Route[] = [
   { path: "/api/analitica/detalle?vista=personas&formato=xlsx", permission: null, allOf: ["analytics.view", "reports.export"], kind: "api" },
   { path: `/api/auditoria/exportar?desde=${yesterday}&hasta=${yesterday}`, permission: "audit.view", kind: "api" },
   { path: "/api/catalogos/empleados/plantilla", permission: "employees.import", kind: "api" },
+  { path: "/api/catalogos/tipos-movimiento/excel?plantilla=1", permission: "catalogs.view", kind: "api" },
   { path: "/api/configuracion/reporte?formato=xlsx", permission: "config.view", kind: "api" },
   { path: "/api/evacuacion/[id]/pdf", permission: "muster.run", entity: "muster", kind: "api" },
 ];

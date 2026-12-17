@@ -1,4 +1,5 @@
 import "server-only";
+import { availableValues } from "@/lib/catalogs/values";
 import { resolveEmployeeCode, visitSignatureOk } from "./badges";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -95,10 +96,10 @@ export async function insideCounts(siteId: string): Promise<Record<string, numbe
 }
 
 /** Datos para el formulario de entrada de externos. */
-export async function entryFormOptions(siteId: string) {
+export async function entryFormOptions(siteId: string, checkpointId?: string | null) {
   const [idTypes, reasons, badges, companies, hosts] = await Promise.all([
-    prisma.identificationType.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
-    prisma.visitReason.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    availableValues("tipos-identificacion", { siteId, checkpointId }),
+    availableValues("motivos-visita", { siteId, checkpointId }),
     prisma.badge.findMany({
       where: { siteId, status: "AVAILABLE", deletedAt: null },
       include: { accessLevel: true },

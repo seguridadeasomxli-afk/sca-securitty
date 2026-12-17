@@ -13,7 +13,7 @@ export default async function CargoEntryPage() {
   const user = await requirePagePermission("cargo.entry.create");
   const { checkpoint, cfg } = await casetaContext(user);
   if (!cfg.on("cargo.entry")) return <ModuleOff title="Entrada de carga no disponible" reason={cfg.reason("cargo.entry")} back="/caseta/carga" />;
-  const options = await cargoFormOptions(checkpoint.siteId);
+  const options = await cargoFormOptions(checkpoint.siteId, checkpoint.id);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-3">

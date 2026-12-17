@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { movementBehavior } from "@/lib/catalogs/values";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,14 +26,14 @@ export default async function CargoExitPage({ params }: { params: Promise<{ id: 
   const sealNumbers = (phase: string) => ca.seals.filter((s) => s.phase === phase).map((s) => s.number);
   // Solo se informa cuántos sellos se esperan, nunca sus números (el guardia debe leerlos de la caja)
   const expectedSame = expectedExitSeals({
-    movement: ca.movementType.code,
+    movement: movementBehavior(ca.movementType),
     loadingSeals: sealNumbers("LOADING"),
     entrySeals: sealNumbers("ENTRY"),
     loadedOnEntry: ca.loadedOnEntry,
     sameTrailer: true,
     hookedTrailerSeals: null,
   });
-  const isLoad = ca.movementType.code === "LOAD";
+  const isLoad = movementBehavior(ca.movementType) === "LOAD";
   const remote = ca.releaseAuthorizationId ? detail.authorizations.find((a) => a.id === ca.releaseAuthorizationId) : null;
   const hasTrailer = !!(ca.entryTrailerId || ca.entryTrailerEconomic);
 
@@ -60,7 +61,7 @@ export default async function CargoExitPage({ params }: { params: Promise<{ id: 
             : null,
           expectedSameCount: expectedSame?.length ?? 0,
           // Una carga terminada sale cargada; una descarga o vacío, vacía
-          defaultLoaded: isLoad ? !!ca.dockReleasedAt : ca.movementType.code === "UNLOAD" ? false : ca.loadedOnEntry,
+          defaultLoaded: isLoad ? !!ca.dockReleasedAt : movementBehavior(ca.movementType) === "UNLOAD" ? false : ca.loadedOnEntry,
           loadedOnEntry: ca.loadedOnEntry,
           loadPendingSeals: isLoad && !ca.dockReleasedAt,
         }}

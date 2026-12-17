@@ -19,7 +19,7 @@ export default async function NuevaVisitaPage() {
   const [sites, companies, reasons, hosts] = await Promise.all([
     prisma.site.findMany({ where: { deletedAt: null, active: true, ...siteWhere }, orderBy: { name: "asc" } }),
     prisma.company.findMany({ where: { deletedAt: null, status: "ACTIVE" }, select: { id: true, legalName: true }, orderBy: { legalName: "asc" } }),
-    prisma.visitReason.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    prisma.visitReason.findMany({ where: { active: true, ...(user.siteIds ? { OR: [{ siteId: null }, { siteId: { in: user.siteIds } }] } : {}) }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     any
       ? prisma.employee.findMany({
           where: { deletedAt: null, status: "ACTIVE", ...(user.siteIds ? { siteId: { in: user.siteIds } } : {}) },

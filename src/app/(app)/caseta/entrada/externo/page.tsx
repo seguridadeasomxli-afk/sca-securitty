@@ -28,7 +28,7 @@ export default async function ExternalEntryPage({ searchParams }: { searchParams
   }
   if (sp.cita && !cfg.on("visits.qr")) return <ModuleOff title="Registro por cita no disponible" reason={cfg.reason("visits.qr")} back="/caseta/entrada" />;
   const site = checkpoint.site;
-  const [options, settings] = await Promise.all([entryFormOptions(site.id), getSettings()]);
+  const [options, settings] = await Promise.all([entryFormOptions(site.id, checkpoint.id), getSettings()]);
 
   const prefill: Prefill = { personType: TYPES.has(sp.tipo ?? "") ? (sp.tipo as Prefill["personType"]) : undefined };
   let visitError: string | null = null;

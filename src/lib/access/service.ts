@@ -33,7 +33,9 @@ import { recordCrossSiteDenied } from "@/lib/security/anomalies";
 import { log } from "@/lib/log";
 import { assertCheckpointActions, enabledAt } from "@/lib/modules/guards";
 
-export class AccessError extends Error {}
+import { AccessError } from "./errors";
+import { assertValueAvailable } from "@/lib/catalogs/values";
+export { AccessError };
 
 export type EntryResult =
   | { status: "ok"; recordId: string; message: string; warnings: string[] }
@@ -387,6 +389,12 @@ export async function registerExternalEntry(user: CurrentUser, input: ExternalEn
   const badgesOn = await enabledAt(user, cp, "badges.assign", guard);
   if (badgesOn && !input.badgeId) throw new AccessError("Selecciona el gafete.");
   if (!badgesOn && input.badgeId) await assertCheckpointActions(user, cp, "badges.assign", guard);
+  // Catálogos (C5): solo valores disponibles en esta caseta. Lo capturado sin conexión ya se ofreció así.
+  if (!synced) {
+    const place = { siteId: cp.siteId, checkpointId: cp.id };
+    await assertValueAvailable("tipos-identificacion", input.idTypeId, place);
+    await assertValueAvailable("motivos-visita", input.reasonId, place);
+  }
 
   // Cita pre-registrada
   const visit = input.visitId
