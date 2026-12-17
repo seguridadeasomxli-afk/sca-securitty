@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  ToggleRight,
   Activity,
   AlertTriangle,
   Ban,
@@ -49,6 +50,7 @@ const ICONS = {
   reports: CalendarClock,
   privacy: ShieldCheck,
   tablet: Tablet,
+  modules: ToggleRight,
 } as const;
 
 interface Props {

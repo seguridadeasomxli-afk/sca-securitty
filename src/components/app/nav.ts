@@ -3,7 +3,7 @@ import type { PermissionKey } from "@/lib/rbac/permissions";
 export interface NavItem {
   href: string;
   label: string;
-  icon: "home" | "catalogs" | "users" | "roles" | "audit" | "settings" | "profile" | "blacklist" | "caseta" | "visits" | "records" | "bell" | "monitor" | "alerts" | "analytics" | "reports" | "privacy" | "tablet";
+  icon: "home" | "catalogs" | "users" | "roles" | "audit" | "settings" | "profile" | "blacklist" | "caseta" | "visits" | "records" | "bell" | "monitor" | "alerts" | "analytics" | "reports" | "privacy" | "tablet" | "modules";
   /** Visible si el usuario tiene al menos uno */
   anyOf?: PermissionKey[];
   /** Acción de sitio del registro de módulos: se oculta si no está activa en ningún sitio del usuario. */
@@ -27,6 +27,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/admin/dispositivos", label: "Tabletas de caseta", icon: "tablet", anyOf: ["devices.manage"], section: "Administración" },
   { href: "/admin/auditoria", label: "Auditoría", icon: "audit", anyOf: ["audit.view"], section: "Administración" },
   { href: "/admin/configuracion", label: "Configuración", icon: "settings", anyOf: ["settings.manage"], section: "Administración" },
+  { href: "/admin/modulos", label: "Módulos y acciones", icon: "modules", anyOf: ["config.view"], section: "Administración" },
   { href: "/admin/privacidad", label: "Privacidad (ARCO)", icon: "privacy", anyOf: ["privacy.manage"], section: "Administración" },
   { href: "/notificaciones", label: "Notificaciones", icon: "bell", section: "Cuenta" },
   { href: "/perfil", label: "Mi perfil y seguridad", icon: "profile", section: "Cuenta" },

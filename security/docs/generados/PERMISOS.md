@@ -9,12 +9,12 @@ Fuente: `src/lib/rbac/permissions.ts` y `src/lib/rbac/roles.ts`. La compuerta de
 
 | Rol | Nombre | Alcance | Permisos |
 |---|---|---|---|
-| SUPERADMIN | Superadministrador | Organización | 35 |
-| SECURITY_MANAGER | Responsable de Seguridad | Sitios asignados | 32 |
+| SUPERADMIN | Superadministrador | Organización | 39 |
+| SECURITY_MANAGER | Responsable de Seguridad | Sitios asignados | 35 |
 | SHIFT_SUPERVISOR | Supervisor de turno | Sitios asignados | 22 |
 | GUARD | Oficial de caseta | Sitios asignados | 9 |
 | HOST | Anfitrión | Sitios asignados | 1 |
-| AUDITOR | Auditor | Organización | 10 |
+| AUDITOR | Auditor | Organización | 11 |
 
 ## Matriz rol × permiso
 
@@ -55,3 +55,7 @@ Fuente: `src/lib/rbac/permissions.ts` y `src/lib/rbac/roles.ts`. La compuerta de
 | settings.manage | Administración | Configuración global (retención, límites) | ✔ |  |  |  |  |  |
 | audit.view | Administración | Consultar bitácora de auditoría | ✔ | ✔ |  |  |  | ✔ |
 | privacy.manage | Administración | Exportación y anonimización de datos personales (LFPDPPP) | ✔ | ✔ |  |  |  |  |
+| config.view | Configuración | Consultar la configuración de módulos y su historial | ✔ | ✔ |  |  |  | ✔ |
+| config.manage | Configuración | Activar o desactivar módulos y valores de catálogo en sus sitios | ✔ | ✔ |  |  |  |  |
+| config.build | Configuración | Construir catálogos, campos personalizados y plantillas (superadministrador) | ✔ |  |  |  |  |  |
+| config.approve | Configuración | Aprobar cambios de configuración con doble control | ✔ | ✔ |  |  |  |  |

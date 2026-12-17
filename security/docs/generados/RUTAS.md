@@ -6,7 +6,7 @@ Extraído de `src/app`. «Guardas» = funciones que validan sesión del servidor
 «Permisos» = permisos citados en el archivo o función. La autorización por sitio y la prueba
 dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 
-## Páginas (63)
+## Páginas (67)
 
 | URL | Archivo | Guardas | Permisos |
 |---|---|---|---|
@@ -14,6 +14,10 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /admin/auditoria | (app)/admin/auditoria/page.tsx | requirePagePermission | alerts.manage, audit.view |
 | /admin/configuracion | (app)/admin/configuracion/page.tsx | requirePagePermission | settings.manage |
 | /admin/dispositivos | (app)/admin/dispositivos/page.tsx | requirePagePermission | devices.manage |
+| /admin/modulos | (app)/admin/modulos/page.tsx | requirePagePermission | config.manage, config.view |
+| /admin/modulos/aprobaciones | (app)/admin/modulos/aprobaciones/page.tsx | requirePagePermission | config.approve, config.view |
+| /admin/modulos/historial | (app)/admin/modulos/historial/page.tsx | requirePagePermission | config.manage, config.view |
+| /admin/modulos/plantillas | (app)/admin/modulos/plantillas/page.tsx | requirePagePermission | config.build, config.view |
 | /admin/privacidad | (app)/admin/privacidad/page.tsx | requirePagePermission | privacy.manage |
 | /admin/roles | (app)/admin/roles/page.tsx | requirePagePermission | roles.manage |
 | /admin/usuarios | (app)/admin/usuarios/page.tsx | requirePagePermission | users.manage |
@@ -74,7 +78,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /visitas/[id] | (app)/visitas/[id]/page.tsx | getCurrentUser | visit.preregister, visit.preregister.any |
 | /visitas/nueva | (app)/visitas/nueva/page.tsx | getCurrentUser | visit.preregister, visit.preregister.any |
 
-## APIs (18)
+## APIs (19)
 
 | URL | Métodos | Guardas | Permisos | Verifica origen |
 |---|---|---|---|---|
@@ -88,6 +92,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/caseta/llave-cola | POST | getCurrentUser |  | sí |
 | /api/caseta/sync | POST | getCurrentUser | access.entry.create, access.exit.create | sí |
 | /api/catalogos/empleados/plantilla | GET | requirePermission | employees.import |  |
+| /api/configuracion/reporte | GET | getCurrentUser, recentAuthRedirect | config.view |  |
 | /api/evacuacion/[id]/pdf | GET | getCurrentUser | muster.run |  |
 | /api/evidencias/[id] | GET | getCurrentUser |  |  |
 | /api/health | GET | (pública) |  |  |
@@ -97,13 +102,21 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/security-txt | GET | (pública) |  |  |
 | /api/tareas/[job] | POST | isValidTaskToken |  |  |
 
-## Server Actions (60)
+## Server Actions (68)
 
 | Archivo | Acción | Guardas | Permisos |
 |---|---|---|---|
 | (app)/actions.ts | logoutAction | getSessionUser |  |
 | (app)/admin/auditoria/actions.ts | acknowledgeSecurityAlertAction | requirePermission | alerts.manage |
 | (app)/admin/configuracion/actions.ts | saveSettingsAction | requirePermission, requireRecentAuth | settings.manage |
+| (app)/admin/modulos/actions.ts | applyTemplateAction | requirePermission, requireRecentAuth | config.manage |
+| (app)/admin/modulos/actions.ts | copyConfigAction | requirePermission, requireRecentAuth | config.manage |
+| (app)/admin/modulos/actions.ts | deactivateTemplateAction | requirePermission, requireRecentAuth | config.build |
+| (app)/admin/modulos/actions.ts | previewAction | requirePermission | config.view |
+| (app)/admin/modulos/actions.ts | revertAction | requirePermission, requireRecentAuth | config.manage |
+| (app)/admin/modulos/actions.ts | reviewAction | requirePermission, requireRecentAuth | config.approve |
+| (app)/admin/modulos/actions.ts | saveMatrixAction | requirePermission, requireRecentAuth | config.manage |
+| (app)/admin/modulos/actions.ts | saveTemplateAction | requirePermission, requireRecentAuth | config.build |
 | (app)/admin/privacidad/actions.ts | anonymizeAction | requirePermission, requireRecentAuth | privacy.manage |
 | (app)/admin/privacidad/actions.ts | runRetentionAction | requirePermission, requireRecentAuth | privacy.manage |
 | (app)/admin/roles/actions.ts | saveRoleMatrixAction | requirePermission, requireRecentAuth | roles.manage |

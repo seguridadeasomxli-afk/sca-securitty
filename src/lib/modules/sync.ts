@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { MODULE_DEFS } from "./registry";
+import { SYSTEM_TEMPLATES } from "./templates";
 
 /**
  * Sincroniza el registro de código con la tabla `modules` (seed y `db:bootstrap`).
@@ -28,4 +29,18 @@ export async function syncModules(prisma: Pick<PrismaClient, "module">): Promise
   const keys = MODULE_DEFS.map((d) => d.key);
   const retired = await prisma.module.updateMany({ where: { key: { notIn: keys }, retiredAt: null }, data: { retiredAt: new Date() } });
   return { upserted: ordered.length, retired: retired.count };
+}
+
+/** Crea o actualiza las plantillas del sistema (idempotente). */
+export async function syncSystemTemplates(prisma: Pick<PrismaClient, "configTemplate" | "configTemplateItem">): Promise<number> {
+  for (const t of SYSTEM_TEMPLATES) {
+    const row = await prisma.configTemplate.upsert({
+      where: { key: t.key },
+      create: { key: t.key, name: t.name, description: t.description, system: true },
+      update: { name: t.name, description: t.description, system: true, active: true },
+    });
+    await prisma.configTemplateItem.deleteMany({ where: { templateId: row.id } });
+    await prisma.configTemplateItem.createMany({ data: t.items.map((i) => ({ templateId: row.id, moduleKey: i.moduleKey, state: i.state })) });
+  }
+  return SYSTEM_TEMPLATES.length;
 }

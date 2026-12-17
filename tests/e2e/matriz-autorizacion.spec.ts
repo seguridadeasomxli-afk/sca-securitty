@@ -94,6 +94,7 @@ const API_ROUTES: Route[] = [
   { path: "/api/analitica/detalle?vista=personas&formato=xlsx", permission: null, allOf: ["analytics.view", "reports.export"], kind: "api" },
   { path: `/api/auditoria/exportar?desde=${yesterday}&hasta=${yesterday}`, permission: "audit.view", kind: "api" },
   { path: "/api/catalogos/empleados/plantilla", permission: "employees.import", kind: "api" },
+  { path: "/api/configuracion/reporte?formato=xlsx", permission: "config.view", kind: "api" },
   { path: "/api/evacuacion/[id]/pdf", permission: "muster.run", entity: "muster", kind: "api" },
 ];
 

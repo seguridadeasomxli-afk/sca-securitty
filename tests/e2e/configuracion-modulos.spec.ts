@@ -69,3 +69,52 @@ test.describe("configuración de módulos en la caseta", () => {
     await expect(page.locator("select[aria-label=Gafete]")).toBeVisible();
   });
 });
+
+/** Pantalla de administración (C4): matriz de tres estados, impacto, motivo, historial y reversión. */
+test.describe("administración de módulos", () => {
+  let cp: { id: string; siteId: string };
+
+  test.beforeAll(async () => {
+    const rows = await sql<{ id: string; siteId: string }>(`SELECT c.id, c."siteId" FROM checkpoints c JOIN sites s ON s.id = c."siteId" WHERE s.code = 'ENS' ORDER BY c.code LIMIT 1`);
+    cp = rows[0]!;
+    await setModule({ moduleKey: "utility", level: "CHECKPOINT", targetId: cp.id, siteId: cp.siteId, state: null, reason: "Preparación E2E" });
+  });
+
+  test.afterAll(async () => {
+    await setModule({ moduleKey: "utility", level: "CHECKPOINT", targetId: cp.id, siteId: cp.siteId, state: null, reason: "Limpieza E2E" });
+  });
+
+  test("seguridad desactiva utilitarios en una caseta con motivo, lo ve en el historial y lo revierte", async ({ page }) => {
+    await login(page, "seguridad");
+    await page.goto(`/admin/modulos?objetivo=CHECKPOINT:${cp.id}`);
+    await expect(page.getByTestId("module-matrix")).toBeVisible();
+    // Seguridad no ve niveles de organización
+    await expect(page.locator('select[name=objetivo] option[value^="ORGANIZATION:"]')).toHaveCount(0);
+    await page.getByRole("radiogroup", { name: "Estado de Vehículos utilitarios" }).getByRole("radio", { name: "Inactivo" }).click();
+    await page.getByRole("button", { name: "Vista previa e impacto" }).click();
+    await expect(page.getByTestId("impact")).toBeVisible();
+    await page.getByLabel("Motivo del cambio (obligatorio)").fill("Caseta sin utilitarios (E2E)");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.locator("text=Configuración guardada")).toBeVisible();
+    const [row] = await sql<{ state: string }>(`SELECT state FROM module_settings WHERE "moduleKey" = 'utility' AND level = 'CHECKPOINT' AND "targetId" = $1`, [cp.id]);
+    expect(row?.state).toBe("INACTIVE");
+
+    await page.goto("/admin/modulos/historial?modulo=utility");
+    const first = page.getByTestId("config-history").locator("tbody tr").first();
+    await expect(first).toContainText("Caseta sin utilitarios (E2E)");
+    await first.getByTestId("revert").click();
+    await first.getByLabel("Motivo de la reversión").fill("Reversión de prueba (E2E)");
+    await first.getByRole("button", { name: "Confirmar" }).click();
+    await expect(page.locator("text=Cambio revertido.")).toBeVisible();
+    const after = await sql(`SELECT 1 FROM module_settings WHERE "moduleKey" = 'utility' AND level = 'CHECKPOINT' AND "targetId" = $1`, [cp.id]);
+    expect(after).toHaveLength(0);
+  });
+
+  test("el auditor consulta la matriz sin poder cambiarla", async ({ page }) => {
+    await login(page, "auditor");
+    await page.goto("/admin/modulos");
+    await expect(page.getByTestId("module-matrix")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
+    await expect(page.getByRole("radio").first()).toBeDisabled();
+  });
+});

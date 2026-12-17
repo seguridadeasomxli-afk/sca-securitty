@@ -44,6 +44,12 @@ export const SETTINGS = {
     schema: z.coerce.number().int().min(5).max(480),
     default: 30,
   },
+  "config.dualApproval": {
+    label: "Doble aprobación para desactivar módulos (si / no)",
+    help: "Con «si», desactivar un módulo o acción queda pendiente hasta que otra persona con permiso de aprobar lo autorice.",
+    schema: z.enum(["no", "si"]),
+    default: "no",
+  },
   "privacy.noticeVersion": {
     label: "Versión vigente del aviso de privacidad",
     help: "Se registra con cada aceptación en caseta.",

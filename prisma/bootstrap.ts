@@ -19,7 +19,7 @@ import { computeAuditHash } from "../src/lib/audit-core";
 import { ID_TYPES, VISIT_REASONS } from "./seed/data";
 import { encryptExistingFields } from "../src/lib/security/field-migration";
 import { pgAdapter } from "../src/lib/prisma-adapter";
-import { syncModules } from "../src/lib/modules/sync";
+import { syncModules, syncSystemTemplates } from "../src/lib/modules/sync";
 
 const prisma = new PrismaClient({ adapter: pgAdapter() });
 
@@ -54,6 +54,7 @@ async function main() {
   }
   // Registro de módulos y acciones (D-057): idempotente; retira lo que ya no está en el código
   const mods = await syncModules(prisma);
+  await syncSystemTemplates(prisma);
   if (mods.retired) created.push(`${mods.retired} módulo(s) retirados`);
   await prisma.configVersion.upsert({ where: { id: 1 }, create: { id: 1, version: 0 }, update: {} });
 

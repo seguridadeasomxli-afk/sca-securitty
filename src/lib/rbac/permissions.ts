@@ -49,6 +49,12 @@ export const PERMISSIONS = {
   "settings.manage": { group: "Administración", description: "Configuración global (retención, límites)" },
   "audit.view": { group: "Administración", description: "Consultar bitácora de auditoría" },
   "privacy.manage": { group: "Administración", description: "Exportación y anonimización de datos personales (LFPDPPP)" },
+
+  // Configuración de módulos y catálogos (docs/CONFIGURACION_MODULOS.md)
+  "config.view": { group: "Configuración", description: "Consultar la configuración de módulos y su historial" },
+  "config.manage": { group: "Configuración", description: "Activar o desactivar módulos y valores de catálogo en sus sitios" },
+  "config.build": { group: "Configuración", description: "Construir catálogos, campos personalizados y plantillas (superadministrador)" },
+  "config.approve": { group: "Configuración", description: "Aprobar cambios de configuración con doble control" },
 } as const satisfies Record<string, { group: string; description: string }>;
 
 export type PermissionKey = keyof typeof PERMISSIONS;

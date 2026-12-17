@@ -40,7 +40,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     description: "Uno o varios sitios: analítica, catálogos, lista restringida, excepciones y auditoría.",
     idleTimeoutMinutes: 30,
     permissions: ALL_PERMISSION_KEYS.filter(
-      (k) => !["roles.manage", "settings.manage", "users.manage"].includes(k),
+      (k) => !["roles.manage", "settings.manage", "users.manage", "config.build"].includes(k),
     ),
   },
   {
