@@ -44,6 +44,18 @@ export const SETTINGS = {
     schema: z.coerce.number().int().min(5).max(480),
     default: 30,
   },
+  "dockCalls.notifyMinutes": {
+    label: "Minutos para alertar una llamada a andén sin aviso al operador",
+    help: "Patio pensión (D-064): si la caseta del patio pensión no marca «Avisé al operador» en este tiempo, se genera alerta.",
+    schema: z.coerce.number().int().min(2).max(240),
+    default: 10,
+  },
+  "dockCalls.entryMinutes": {
+    label: "Minutos para alertar una unidad llamada que no entra por la caseta de carga",
+    help: "Se cuenta desde la llamada de Embarques hasta la entrada registrada en la caseta de carga.",
+    schema: z.coerce.number().int().min(5).max(480),
+    default: 30,
+  },
   "config.dualApproval": {
     label: "Doble aprobación para desactivar módulos (si / no)",
     help: "Con «si», desactivar un módulo o acción queda pendiente hasta que otra persona con permiso de aprobar lo autorice.",

@@ -24,6 +24,7 @@ export const ENCRYPTED_FIELDS: Readonly<Record<string, Readonly<Record<string, s
   RestrictedEntry: { idNumber: "idNumberHash" },
   AccessRecord: { idNumber: "idNumberHash" },
   CargoAccess: { licenseNumber: "licenseNumberHash" },
+  PensionStay: { licenseNumber: "licenseNumberHash" },
 };
 
 /** Nombres de campo cifrados (para descifrar resultados sin conocer el modelo). */

@@ -46,6 +46,7 @@ describe("cifrado de campos en la base de datos (SEC-013)", () => {
       ["restricted_entries", "idNumber"],
       ["access_records", "idNumber"],
       ["cargo_access", "licenseNumber"],
+      ["pension_stays", "licenseNumber"],
     ];
     for (const [t, c] of checks) {
       const { rows } = await db.query(`SELECT count(*)::int AS n FROM "${t}" WHERE "${c}" IS NOT NULL AND "${c}" NOT LIKE '${FIELD_PREFIX}%'`);

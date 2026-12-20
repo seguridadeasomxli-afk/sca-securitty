@@ -7,8 +7,8 @@ Fuente: modelo de Prisma (`prisma/schema.prisma`), campos cifrados de
 Las evidencias (fotos de persona e identificación, firmas, fotos de sellos e inspección) viven
 fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está en `security/docs/PIA.md`.
 
-- Tablas: 73; con `siteId`: 30; con RLS: 16.
-- Tablas con datos personales: 16; campos cifrados: 7.
+- Tablas: 76; con `siteId`: 33; con RLS: 19.
+- Tablas con datos personales: 17; campos cifrados: 8.
 
 | Tabla | Modelo | siteId | Aislamiento por sitio | Campos personales | Categoría | Triggers de integridad |
 |---|---|---|---|---|---|---|
@@ -36,6 +36,7 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | declared_items | DeclaredItem |  |  |  |  |  |
 | device_outages | DeviceOutage |  |  |  |  |  |
 | devices | Device |  |  |  |  |  |
+| dock_calls | DockCall | sí | FORCE RLS |  |  |  |
 | docks | Dock | sí |  |  |  |  |
 | documents | Document |  |  |  |  |  |
 | driver_profiles | DriverProfile |  |  | licenseNumber (cifrado + índice ciego) | licencia federal |  |
@@ -57,6 +58,8 @@ fuera de la BD (disco o S3) y se referencian en `evidences`; su retención está
 | organizations | Organization |  |  |  |  |  |
 | overstay_rules | OverstayRule | sí |  |  |  |  |
 | password_reset_tokens | PasswordResetToken |  |  | ip | dirección IP |  |
+| pension_seals | PensionSeal | sí | FORCE RLS |  |  | pension_seals_immutable, pension_seals_no_truncate |
+| pension_stays | PensionStay | sí | FORCE RLS | licenseNumber (cifrado + índice ciego) | licencia federal |  |
 | permissions | Permission |  |  |  |  |  |
 | persons | Person |  |  | fullName, idNumber (cifrado + índice ciego), phone (cifrado), email | nombre, número de identificación, teléfono, correo |  |
 | record_amendments | RecordAmendment |  |  |  |  | record_amendments_guard |

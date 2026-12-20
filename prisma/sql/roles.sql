@@ -52,6 +52,10 @@ BEGIN
     REVOKE UPDATE, DELETE, TRUNCATE ON "config_changes" FROM sca_app; -- D-062: historial inmutable
     REVOKE DELETE, TRUNCATE ON "modules", "config_versions" FROM sca_app;
   END IF;
+  IF to_regclass('public.pension_seals') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE, TRUNCATE ON "pension_seals" FROM sca_app; -- D-064: sellos de pensión inmutables
+    REVOKE DELETE, TRUNCATE ON "pension_stays", "dock_calls" FROM sca_app;
+  END IF;
 END $$;
 
 -- SEC-018 · Rol de respaldos: pg_dump necesita leer todas las filas (FORCE RLS bloquea incluso al

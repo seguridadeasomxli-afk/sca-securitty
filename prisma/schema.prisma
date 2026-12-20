@@ -178,6 +178,32 @@ enum YardStatus {
   DEPARTED
 }
 
+/// Patio pensión (docs/PATIO_PENSION.md, D-064): qué espera.
+enum PensionUnitKind {
+  UNIT_WITH_DRIVER
+  TRAILER_ONLY
+}
+
+enum PensionStayStatus {
+  IN_PENSION
+  CALLED
+  DEPARTED_TO_PLANT
+  LEFT
+}
+
+enum DockCallStatus {
+  PENDING
+  NOTIFIED
+  EN_ROUTE
+  ATTENDED
+  CANCELLED
+}
+
+enum DockCallPriority {
+  NORMAL
+  URGENT
+}
+
 enum AlertType {
   RESTRICTED_MATCH
   SEAL_MISMATCH
@@ -190,6 +216,7 @@ enum AlertType {
   VISITOR_NO_HOST
   UTILITY_OVERDUE
   OFF_HOURS_ENTRY
+  DOCK_CALL_OVERDUE
 }
 
 enum AlertSeverity {
@@ -274,33 +301,36 @@ model Site {
   updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
   deletedAt      DateTime?    @db.Timestamptz(3)
 
-  zones          Zone[]
-  docks          Dock[]
-  checkpoints    Checkpoint[]
-  shifts         Shift[]
-  employees      Employee[]
-  badges         Badge[]
-  userSites      UserSite[]
-  overstayRules  OverstayRule[]
-  restricted     RestrictedEntry[]
-  visits         Visit[]
-  accessRecords  AccessRecord[]
-  vehicleAccess  VehicleAccess[]
-  utilityTrips   UtilityTrip[]
-  cargoAccess    CargoAccess[]
-  shipments      Shipment[]
-  yardStays      YardStay[]
-  trailersInYard Trailer[]
-  alerts         Alert[]
-  authorizations ExceptionAuthorization[]
-  musters        MusterEvent[]
-  moduleSettings ModuleSetting[]
+  zones               Zone[]
+  docks               Dock[]
+  checkpoints         Checkpoint[]
+  shifts              Shift[]
+  employees           Employee[]
+  badges              Badge[]
+  userSites           UserSite[]
+  overstayRules       OverstayRule[]
+  restricted          RestrictedEntry[]
+  visits              Visit[]
+  accessRecords       AccessRecord[]
+  vehicleAccess       VehicleAccess[]
+  utilityTrips        UtilityTrip[]
+  cargoAccess         CargoAccess[]
+  shipments           Shipment[]
+  yardStays           YardStay[]
+  trailersInYard      Trailer[]
+  alerts              Alert[]
+  authorizations      ExceptionAuthorization[]
+  musters             MusterEvent[]
+  moduleSettings      ModuleSetting[]
+  pensionStays        PensionStay[]
+  pensionSeals        PensionSeal[]
+  dockCalls           DockCall[]
+  identificationTypes IdentificationType[]     @relation("IdentificationTypeSite")
+  visitReasons        VisitReason[]            @relation("VisitReasonSite")
+  movementTypes       MovementType[]           @relation("MovementTypeSite")
+  operationTypes      OperationType[]          @relation("OperationTypeSite")
 
   @@map("sites")
-  identificationTypes IdentificationType[] @relation("IdentificationTypeSite")
-  visitReasons        VisitReason[]        @relation("VisitReasonSite")
-  movementTypes       MovementType[]       @relation("MovementTypeSite")
-  operationTypes      OperationType[]      @relation("OperationTypeSite")
 }
 
 model Zone {
@@ -332,6 +362,7 @@ model Dock {
   updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
   deletedAt   DateTime?     @db.Timestamptz(3)
   cargoAccess CargoAccess[]
+  dockCalls   DockCall[]
 
   @@unique([siteId, code])
   @@map("docks")
@@ -350,19 +381,21 @@ model Checkpoint {
   updatedAt DateTime            @updatedAt @db.Timestamptz(3)
   deletedAt DateTime?           @db.Timestamptz(3)
 
-  devices         Device[]
-  userCheckpoints UserCheckpoint[]
-  handovers       ShiftHandover[]
-  logEntries      ShiftLogEntry[]
-  accessEntries   AccessRecord[]   @relation("AccessEntryCheckpoint")
-  accessExits     AccessRecord[]   @relation("AccessExitCheckpoint")
-  vehicleEntries  VehicleAccess[]  @relation("VehicleEntryCheckpoint")
-  vehicleExits    VehicleAccess[]  @relation("VehicleExitCheckpoint")
-  cargoEntries    CargoAccess[]    @relation("CargoEntryCheckpoint")
-  cargoExits      CargoAccess[]    @relation("CargoExitCheckpoint")
-  tripDepartures  UtilityTrip[]    @relation("TripDepartureCheckpoint")
-  tripReturns     UtilityTrip[]    @relation("TripReturnCheckpoint")
-  alerts          Alert[]
+  devices           Device[]
+  userCheckpoints   UserCheckpoint[]
+  handovers         ShiftHandover[]
+  logEntries        ShiftLogEntry[]
+  accessEntries     AccessRecord[]   @relation("AccessEntryCheckpoint")
+  accessExits       AccessRecord[]   @relation("AccessExitCheckpoint")
+  vehicleEntries    VehicleAccess[]  @relation("VehicleEntryCheckpoint")
+  vehicleExits      VehicleAccess[]  @relation("VehicleExitCheckpoint")
+  cargoEntries      CargoAccess[]    @relation("CargoEntryCheckpoint")
+  cargoExits        CargoAccess[]    @relation("CargoExitCheckpoint")
+  tripDepartures    UtilityTrip[]    @relation("TripDepartureCheckpoint")
+  tripReturns       UtilityTrip[]    @relation("TripReturnCheckpoint")
+  alerts            Alert[]
+  pensionArrivals   PensionStay[]    @relation("PensionArrivalCheckpoint")
+  pensionDepartures PensionStay[]    @relation("PensionDepartureCheckpoint")
 
   @@unique([siteId, code])
   @@map("checkpoints")
@@ -494,6 +527,13 @@ model User {
   vehicleExits        VehicleAccess[]          @relation("VehicleExitUser")
   cargoEntries        CargoAccess[]            @relation("CargoEntryUser")
   cargoExits          CargoAccess[]            @relation("CargoExitUser")
+  pensionArrivals     PensionStay[]            @relation("PensionArrivalUser")
+  pensionDepartures   PensionStay[]            @relation("PensionDepartureUser")
+  pensionSeals        PensionSeal[]
+  dockCallsRequested  DockCall[]               @relation("DockCallRequestedBy")
+  dockCallsNotified   DockCall[]               @relation("DockCallNotifiedBy")
+  dockCallsDeparted   DockCall[]               @relation("DockCallDepartedBy")
+  dockCallsCancelled  DockCall[]               @relation("DockCallCancelledBy")
   tripDepartures      UtilityTrip[]            @relation("TripDepartureUser")
   tripReturns         UtilityTrip[]            @relation("TripReturnUser")
   inspections         Inspection[]
@@ -566,6 +606,7 @@ model Company {
   visits        Visit[]
   accessRecords AccessRecord[]
   cargoAccess   CargoAccess[]
+  pensionStays  PensionStay[]
 
   @@index([legalName])
   @@map("companies")
@@ -689,6 +730,8 @@ model Person {
   accessRecords AccessRecord[]    @relation("AccessPerson")
   cargoAccess   CargoAccess[]
 
+  pensionStays PensionStay[]
+
   @@unique([idTypeId, idNumberHash])
   @@index([fullName])
   @@index([fullName(ops: raw("gin_trgm_ops"))], type: Gin, map: "persons_fullName_trgm")
@@ -803,36 +846,38 @@ model VisitReason {
 }
 
 model MovementType {
-  id          String        @id @default(cuid())
-  code        String        @unique // LOAD, UNLOAD, EMPTY, TRAILER_SWAP, YARD_MOVE
-  name        String
+  id           String        @id @default(cuid())
+  code         String        @unique // LOAD, UNLOAD, EMPTY, TRAILER_SWAP, YARD_MOVE
+  name         String
   /// Comportamiento en código (LOAD, UNLOAD, EMPTY, TRAILER_SWAP, YARD_MOVE). Un valor nuevo
   /// elige "se comporta como"; los valores de sistema lo tienen igual a su clave (D-061).
-  behavior    String?
-  active      Boolean       @default(true)
+  behavior     String?
+  active       Boolean       @default(true)
   /// Orden en listas (C5); empate → nombre
-  sortOrder     Int            @default(0)
+  sortOrder    Int           @default(0)
   /// Alcance del valor: null = todos los sitios
-  siteId        String?
-  site          Site?          @relation("MovementTypeSite", fields: [siteId], references: [id])
-  cargoAccess CargoAccess[]
+  siteId       String?
+  site         Site?         @relation("MovementTypeSite", fields: [siteId], references: [id])
+  cargoAccess  CargoAccess[]
+  pensionStays PensionStay[]
 
   @@map("movement_types")
 }
 
 model OperationType {
-  id          String        @id @default(cuid())
-  code        String        @unique // EXPORT, DOMESTIC, IMPORT, TRANSIT
-  name        String
-  active      Boolean       @default(true)
+  id           String        @id @default(cuid())
+  code         String        @unique // EXPORT, DOMESTIC, IMPORT, TRANSIT
+  name         String
+  active       Boolean       @default(true)
   /// Orden en listas (C5); empate → nombre
-  sortOrder     Int            @default(0)
+  sortOrder    Int           @default(0)
   /// Alcance del valor: null = todos los sitios
-  siteId        String?
-  site          Site?          @relation("OperationTypeSite", fields: [siteId], references: [id])
-  cargoAccess CargoAccess[]
-  shipments   Shipment[]
-  yardStays   YardStay[]
+  siteId       String?
+  site         Site?         @relation("OperationTypeSite", fields: [siteId], references: [id])
+  cargoAccess  CargoAccess[]
+  pensionStays PensionStay[]
+  shipments    Shipment[]
+  yardStays    YardStay[]
 
   @@map("operation_types")
 }
@@ -929,8 +974,8 @@ model Visit {
 model AccessRecord {
   id                   String              @id @default(cuid())
   /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
-  customFields        Json     @default("{}")
-  customFieldsVersion Int      @default(0)
+  customFields         Json                @default("{}")
+  customFieldsVersion  Int                 @default(0)
   clientId             String              @unique // UUID generado en el dispositivo (idempotencia offline)
   /// UUID del dispositivo para la salida (idempotencia de la cola offline, D-048)
   exitClientId         String?             @unique
@@ -1020,42 +1065,42 @@ model DeclaredItem {
 
 /// Vehículo ligero (empleado, visitante, proveedor, contratista).
 model VehicleAccess {
-  id                String          @id @default(cuid())
+  id                  String          @id @default(cuid())
   /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
-  customFields        Json     @default("{}")
-  customFieldsVersion Int      @default(0)
-  clientId          String          @unique
-  siteId            String
-  site              Site            @relation(fields: [siteId], references: [id])
-  vehicleId         String?
-  vehicle           Vehicle?        @relation(fields: [vehicleId], references: [id])
-  category          VehicleCategory
-  plate             String
-  plateState        String?
-  make              String?
-  model             String?
-  color             String?
-  vehicleType       String?
-  driverName        String
-  occupantCount     Int             @default(1)
-  occupantNames     String[]
-  checklist         Json? // { lights: true, damage: false, ... }
-  parkingSpot       String?
-  status            AccessStatus    @default(OPEN)
-  entryAt           DateTime        @db.Timestamptz(3)
-  exitAt            DateTime?       @db.Timestamptz(3)
-  entryCheckpointId String
-  entryCheckpoint   Checkpoint      @relation("VehicleEntryCheckpoint", fields: [entryCheckpointId], references: [id])
-  exitCheckpointId  String?
-  exitCheckpoint    Checkpoint?     @relation("VehicleExitCheckpoint", fields: [exitCheckpointId], references: [id])
-  entryUserId       String
-  entryUser         User            @relation("VehicleEntryUser", fields: [entryUserId], references: [id])
-  exitUserId        String?
-  exitUser          User?           @relation("VehicleExitUser", fields: [exitUserId], references: [id])
-  notes             String?
-  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
-  deletedAt         DateTime?       @db.Timestamptz(3)
+  customFields        Json            @default("{}")
+  customFieldsVersion Int             @default(0)
+  clientId            String          @unique
+  siteId              String
+  site                Site            @relation(fields: [siteId], references: [id])
+  vehicleId           String?
+  vehicle             Vehicle?        @relation(fields: [vehicleId], references: [id])
+  category            VehicleCategory
+  plate               String
+  plateState          String?
+  make                String?
+  model               String?
+  color               String?
+  vehicleType         String?
+  driverName          String
+  occupantCount       Int             @default(1)
+  occupantNames       String[]
+  checklist           Json? // { lights: true, damage: false, ... }
+  parkingSpot         String?
+  status              AccessStatus    @default(OPEN)
+  entryAt             DateTime        @db.Timestamptz(3)
+  exitAt              DateTime?       @db.Timestamptz(3)
+  entryCheckpointId   String
+  entryCheckpoint     Checkpoint      @relation("VehicleEntryCheckpoint", fields: [entryCheckpointId], references: [id])
+  exitCheckpointId    String?
+  exitCheckpoint      Checkpoint?     @relation("VehicleExitCheckpoint", fields: [exitCheckpointId], references: [id])
+  entryUserId         String
+  entryUser           User            @relation("VehicleEntryUser", fields: [entryUserId], references: [id])
+  exitUserId          String?
+  exitUser            User?           @relation("VehicleExitUser", fields: [exitUserId], references: [id])
+  notes               String?
+  createdAt           DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime        @updatedAt @db.Timestamptz(3)
+  deletedAt           DateTime?       @db.Timestamptz(3)
 
   occupants AccessRecord[] @relation("VehicleOccupantRecords")
   alerts    Alert[]
@@ -1070,8 +1115,8 @@ model VehicleAccess {
 model UtilityTrip {
   id                    String       @id @default(cuid())
   /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
-  customFields        Json     @default("{}")
-  customFieldsVersion Int      @default(0)
+  customFields          Json         @default("{}")
+  customFieldsVersion   Int          @default(0)
   clientId              String       @unique
   siteId                String
   site                  Site         @relation(fields: [siteId], references: [id])
@@ -1131,8 +1176,8 @@ model Shipment {
 model CargoAccess {
   id                     String        @id @default(cuid())
   /// Campos personalizados (C7, D-058): valores validados con la definición vigente; datos personales cifrados
-  customFields        Json     @default("{}")
-  customFieldsVersion Int      @default(0)
+  customFields           Json          @default("{}")
+  customFieldsVersion    Int           @default(0)
   clientId               String        @unique
   siteId                 String
   site                   Site          @relation(fields: [siteId], references: [id])
@@ -1200,6 +1245,7 @@ model CargoAccess {
   alerts         Alert[]
   yardArrivals   YardStay[]     @relation("YardArrival")
   yardDepartures YardStay[]     @relation("YardDeparture")
+  dockCall       DockCall?
 
   @@index([siteId, status])
   @@index([tractorPlate, status])
@@ -1277,6 +1323,120 @@ model YardStay {
   @@index([siteId, status])
   @@index([trailerId, status])
   @@map("yard_stays")
+}
+
+/// Estancia en el patio pensión: área fuera del perímetro, con caseta propia, donde las unidades esperan
+/// a que Embarques las llame a un andén (D-064). Registro completo sin inspección de 17 puntos.
+model PensionStay {
+  id                    String            @id @default(cuid())
+  clientId              String            @unique
+  siteId                String
+  site                  Site              @relation(fields: [siteId], references: [id])
+  kind                  PensionUnitKind
+  driverPersonId        String?
+  driverPerson          Person?           @relation(fields: [driverPersonId], references: [id])
+  driverName            String?
+  licenseNumber         String? /// cifrado por sobre (SEC-013)
+  licenseNumberHash     String?
+  licenseExpiresAt      DateTime?         @db.Timestamptz(3)
+  carrierCompanyId      String?
+  carrierCompany        Company?          @relation(fields: [carrierCompanyId], references: [id])
+  carrierSnapshot       String
+  tractorPlate          String?
+  tractorEconomic       String?
+  trailerEconomic       String?
+  trailerPlate          String?
+  trailerType           TrailerType?
+  containerNumber       String?
+  movementTypeId        String
+  movementType          MovementType      @relation(fields: [movementTypeId], references: [id])
+  operationTypeId       String
+  operationType         OperationType     @relation(fields: [operationTypeId], references: [id])
+  shipmentCode          String?
+  customerRef           String?
+  loaded                Boolean
+  location              String?
+  notes                 String?
+  status                PensionStayStatus @default(IN_PENSION)
+  arrivedAt             DateTime          @db.Timestamptz(3)
+  arrivalCheckpointId   String
+  arrivalCheckpoint     Checkpoint        @relation("PensionArrivalCheckpoint", fields: [arrivalCheckpointId], references: [id])
+  arrivalUserId         String
+  arrivalUser           User              @relation("PensionArrivalUser", fields: [arrivalUserId], references: [id])
+  departedAt            DateTime?         @db.Timestamptz(3)
+  departureCheckpointId String?
+  departureCheckpoint   Checkpoint?       @relation("PensionDepartureCheckpoint", fields: [departureCheckpointId], references: [id])
+  departureUserId       String?
+  departureUser         User?             @relation("PensionDepartureUser", fields: [departureUserId], references: [id])
+  departureNotes        String?
+  createdAt             DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime          @updatedAt @db.Timestamptz(3)
+
+  seals PensionSeal[]
+  calls DockCall[]
+
+  @@index([siteId, status])
+  @@index([tractorPlate, status])
+  @@index([licenseNumberHash])
+  @@index([driverPersonId])
+  @@map("pension_stays")
+}
+
+/// Sellos con foto registrados al llegar al patio pensión (inmutables: se comparan a ciegas en la caseta de carga).
+model PensionSeal {
+  id            String      @id @default(cuid())
+  siteId        String
+  site          Site        @relation(fields: [siteId], references: [id])
+  pensionStayId String
+  pensionStay   PensionStay @relation(fields: [pensionStayId], references: [id])
+  number        String
+  type          SealType
+  position      String?
+  recordedById  String
+  recordedBy    User        @relation(fields: [recordedById], references: [id])
+  recordedAt    DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([pensionStayId])
+  @@map("pension_seals")
+}
+
+/// Llamada de Embarques para que una unidad del patio pensión pase a un andén (D-064).
+/// Una sola llamada activa (PENDING, NOTIFIED, EN_ROUTE) por estancia: índice parcial en la migración.
+model DockCall {
+  id            String           @id @default(cuid())
+  siteId        String
+  site          Site             @relation(fields: [siteId], references: [id])
+  pensionStayId String
+  pensionStay   PensionStay      @relation(fields: [pensionStayId], references: [id])
+  dockId        String
+  dock          Dock             @relation(fields: [dockId], references: [id])
+  priority      DockCallPriority @default(NORMAL)
+  note          String?
+  status        DockCallStatus   @default(PENDING)
+  requestedAt   DateTime         @db.Timestamptz(3)
+  requestedById String
+  requestedBy   User             @relation("DockCallRequestedBy", fields: [requestedById], references: [id])
+  notifiedAt    DateTime?        @db.Timestamptz(3)
+  notifiedById  String?
+  notifiedBy    User?            @relation("DockCallNotifiedBy", fields: [notifiedById], references: [id])
+  departedAt    DateTime?        @db.Timestamptz(3)
+  departedById  String?
+  departedBy    User?            @relation("DockCallDepartedBy", fields: [departedById], references: [id])
+  attendedAt    DateTime?        @db.Timestamptz(3)
+  cargoAccessId String?          @unique
+  cargoAccess   CargoAccess?     @relation(fields: [cargoAccessId], references: [id])
+  cancelledAt   DateTime?        @db.Timestamptz(3)
+  cancelledById String?
+  cancelledBy   User?            @relation("DockCallCancelledBy", fields: [cancelledById], references: [id])
+  cancelReason  String?
+  /// Avisos por tiempo ya emitidos (barrido de alertas): una vez cada uno
+  notifyAlertAt DateTime?        @db.Timestamptz(3)
+  entryAlertAt  DateTime?        @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([siteId, status])
+  @@index([pensionStayId])
+  @@map("dock_calls")
 }
 
 // -----------------------------------------------------------------------------
@@ -1934,21 +2094,21 @@ model CustomCatalog {
 }
 
 model CustomCatalogField {
-  id                 String          @id @default(cuid())
-  catalogId          String
-  catalog            CustomCatalog   @relation(fields: [catalogId], references: [id], onDelete: Cascade)
+  id             String          @id @default(cuid())
+  catalogId      String
+  catalog        CustomCatalog   @relation(fields: [catalogId], references: [id], onDelete: Cascade)
   /// Inmutable una vez que hay valores
-  key                String
-  label              String
-  type               CustomFieldType
-  required           Boolean         @default(false)
+  key            String
+  label          String
+  type           CustomFieldType
+  required       Boolean         @default(false)
   /// { min, max, maxLength, pattern, options: [{value,label}] }
-  validation         Json?
+  validation     Json?
   /// Para LIST: catálogo personalizado del que salen las opciones
-  listCatalogKey     String?
-  sortOrder          Int             @default(0)
-  personalData       Boolean         @default(false)
-  active             Boolean         @default(true)
+  listCatalogKey String?
+  sortOrder      Int             @default(0)
+  personalData   Boolean         @default(false)
+  active         Boolean         @default(true)
 
   @@unique([catalogId, key])
   @@map("custom_catalog_fields")

@@ -12,6 +12,8 @@ export const PERMISSIONS = {
   "shift.handover": { group: "Caseta", description: "Cierre y entrega de turno" },
   "shift.log": { group: "Caseta", description: "Bitácora de novedades del turno" },
   "inside.view": { group: "Caseta", description: "Consultar “dentro ahora” del sitio" },
+  "pension.entry.create": { group: "Caseta", description: "Registrar llegadas y salidas del patio pensión" },
+  "dockcall.attend": { group: "Caseta", description: "Atender llamadas a andén en el patio pensión (avisar y dar salida)" },
 
   // Supervisión
   "records.view": { group: "Supervisión", description: "Consultar registros de acceso" },
@@ -23,6 +25,10 @@ export const PERMISSIONS = {
   "alerts.view": { group: "Supervisión", description: "Ver alertas" },
   "alerts.manage": { group: "Supervisión", description: "Atender y resolver alertas" },
   "muster.run": { group: "Supervisión", description: "Generar reporte de evacuación y pase de lista" },
+
+  // Embarques (patio pensión y llamadas a andén, D-064)
+  "shipping.view": { group: "Embarques", description: "Ver monitor de embarques (patio pensión, cargas en planta y andenes)" },
+  "dockcall.request": { group: "Embarques", description: "Llamar unidades del patio pensión a un andén, cambiar el andén o cancelar" },
 
   // Anfitriones
   "visit.preregister": { group: "Visitas", description: "Pre-registrar visitas propias" },

@@ -51,6 +51,8 @@ export async function anonymizePerson(personId: string, opts: { userId: string |
     await anonymizeCustomFields(tx, "ACCESS_RECORD", recordIds);
     const cargo = await tx.cargoAccess.findMany({ where: { driverPersonId: personId }, select: { id: true } });
     await anonymizeCustomFields(tx, "CARGO_ACCESS", cargo.map((c) => c.id));
+    // Patio pensión (D-064): nombre y licencia del operador
+    await tx.pensionStay.updateMany({ where: { driverPersonId: personId }, data: { driverName: ANONYMIZED_NAME, licenseNumber: null, notes: null } });
     await tx.visit.updateMany({ where: { personId }, data: { visitorName: ANONYMIZED_NAME, visitorEmail: null, notes: null } });
     if (opts.audit !== false) {
       await writeAudit(

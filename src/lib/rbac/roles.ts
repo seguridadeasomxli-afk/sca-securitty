@@ -7,6 +7,7 @@ export const ROLE_KEYS = [
   "GUARD",
   "HOST",
   "AUDITOR",
+  "SHIPPING",
 ] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
 
@@ -57,6 +58,9 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       "shift.handover",
       "shift.log",
       "inside.view",
+      "pension.entry.create",
+      "dockcall.attend",
+      "shipping.view",
       "records.view",
       "record.edit.closed",
       "exception.authorize",
@@ -87,6 +91,8 @@ export const DEFAULT_ROLES: DefaultRole[] = [
       "shift.handover",
       "shift.log",
       "inside.view",
+      "pension.entry.create",
+      "dockcall.attend",
       "muster.run",
     ],
   },
@@ -103,5 +109,12 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     description: "Solo lectura en todo, incluida la bitácora de auditoría.",
     idleTimeoutMinutes: 30,
     permissions: readOnly,
+  },
+  {
+    key: "SHIPPING",
+    name: "Embarques",
+    description: "Su sitio: monitor de embarques y llamadas a andén de las unidades del patio pensión. Sin datos personales.",
+    idleTimeoutMinutes: 30,
+    permissions: ["shipping.view", "dockcall.request"],
   },
 ];

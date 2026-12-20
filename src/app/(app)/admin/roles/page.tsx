@@ -11,7 +11,7 @@ import { saveRoleMatrixAction } from "./actions";
 
 export const metadata = { title: "Roles y permisos" };
 
-const ROLE_ORDER = ["SUPERADMIN", "SECURITY_MANAGER", "SHIFT_SUPERVISOR", "GUARD", "HOST", "AUDITOR"];
+const ROLE_ORDER = ["SUPERADMIN", "SECURITY_MANAGER", "SHIFT_SUPERVISOR", "GUARD", "HOST", "AUDITOR", "SHIPPING"];
 
 export default async function RolesPage({ searchParams }: { searchParams: Promise<{ guardado?: string }> }) {
   await requirePagePermission("roles.manage");

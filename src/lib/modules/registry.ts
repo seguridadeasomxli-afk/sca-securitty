@@ -119,6 +119,38 @@ const MODULES: Record<string, ModuleInput> = {
       "cargo.yard": { name: "Drop & hook (patio)", permissions: ["cargo.entry.create"], dependsOn: ["cargo.entry"] },
     },
   },
+  pension: {
+    name: "Patio pensión",
+    description: "Caseta del patio pensión, fuera de la planta: llegada con sellos, inventario, llamadas y salida (D-064).",
+    icon: "parking",
+    scope: "checkpoint",
+    actions: {
+      "pension.entry": { name: "Registrar llegada", permissions: ["pension.entry.create"], defaultEnabled: false },
+      "pension.seals": {
+        name: "Registro de sellos",
+        permissions: ["pension.entry.create"],
+        mandatory: true,
+        note: "Control CTPAT: los sellos se comparan a ciegas al entrar por la caseta de carga.",
+      },
+      "pension.calls": { name: "Atender llamadas a andén", permissions: ["dockcall.attend"], defaultEnabled: false, closesOpen: true },
+      "pension.exit": { name: "Salida sin llamada", permissions: ["pension.entry.create"], defaultEnabled: false, closesOpen: true },
+    },
+  },
+  dock_calls: {
+    name: "Llamadas a andén",
+    description: "Embarques ve el patio pensión y los andenes y llama unidades a un andén (D-064).",
+    icon: "megaphone",
+    scope: "site",
+    actions: {
+      "dock_calls.view": { name: "Monitor de embarques", permissions: ["shipping.view"], defaultEnabled: false },
+      "dock_calls.request": {
+        name: "Llamar, cambiar andén y cancelar",
+        permissions: ["dockcall.request"],
+        dependsOn: ["dock_calls.view"],
+        defaultEnabled: false,
+      },
+    },
+  },
   visits: {
     name: "Pre-registro de visitas",
     description: "Citas con QR firmado creadas por anfitriones o recepción.",

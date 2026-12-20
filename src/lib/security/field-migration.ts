@@ -16,6 +16,7 @@ const TARGETS: { table: string; key: string; column: string; field: string; hash
   { table: "restricted_entries", key: "id", column: "idNumber", field: "idNumber", hash: "idNumberHash" },
   { table: "access_records", key: "id", column: "idNumber", field: "idNumber", hash: "idNumberHash" },
   { table: "cargo_access", key: "id", column: "licenseNumber", field: "licenseNumber", hash: "licenseNumberHash" },
+  { table: "pension_stays", key: "id", column: "licenseNumber", field: "licenseNumber", hash: "licenseNumberHash" },
 ];
 
 const BATCH = 1000;

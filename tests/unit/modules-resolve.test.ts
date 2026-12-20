@@ -1,6 +1,6 @@
 // Herencia de configuración de módulos (docs/CONFIGURACION_MODULOS.md §3.3, D-057).
 import { describe, expect, it } from "vitest";
-import { actionsOf, registryProblems, rootModules } from "@/lib/modules/registry";
+import { MODULE_DEFS, actionsOf, registryProblems, rootModules } from "@/lib/modules/registry";
 import {
   canCloseOpen,
   describeBlock,
@@ -66,8 +66,20 @@ describe("registro de módulos", () => {
 describe("resolución por niveles", () => {
   it("sin configuración todo está activo como hoy", () => {
     const all = resolveAll([], ctx());
-    expect([...all.values()].every((r) => r.enabled)).toBe(true);
+    // Todo lo existente nace activo (D-057); lo nuevo con defaultEnabled: false (patio pensión, D-064) nace apagado
+    const offByDefault = MODULE_DEFS.filter((d) => !d.defaultEnabled).map((d) => d.key);
+    expect([...all.values()].filter((r) => !r.enabled).map((r) => r.key).sort()).toEqual([...offByDefault].sort());
     expect(all.get("pedestrian.entry.visitor")?.origin).toBe("DEFAULT");
+  });
+
+  it("patio pensión y llamadas a andén nacen apagados y se encienden en su caseta / sitio (D-064)", () => {
+    for (const k of ["pension.entry", "pension.calls", "pension.exit", "dock_calls.view", "dock_calls.request"]) expect(resolve(k, []).enabled).toBe(false);
+    const s = [set("pension.entry", "CHECKPOINT", "c3", "ACTIVE"), set("dock_calls.view", "SITE", "mxl", "ACTIVE"), set("dock_calls.request", "SITE", "mxl", "ACTIVE")];
+    expect(resolve("pension.entry", s).enabled).toBe(true);
+    expect(resolve("pension.entry", s, ctx({ checkpointId: "c1" })).enabled).toBe(false);
+    expect(resolve("dock_calls.request", s).enabled).toBe(true);
+    // Sin el monitor (dependencia) no se puede llamar
+    expect(resolve("dock_calls.request", [set("dock_calls.request", "SITE", "mxl", "ACTIVE")]).enabled).toBe(false);
   });
 
   it("Caseta 3 sin acceso peatonal: el módulo apaga todas sus acciones, solo en esa caseta", () => {

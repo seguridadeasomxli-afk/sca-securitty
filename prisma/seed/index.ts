@@ -190,7 +190,7 @@ async function truncateAll() {
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(", ");
   // Los triggers de integridad (SEC-003) impiden TRUNCATE. El seed corre como DUEÑO del esquema
   // (scripts/db-owner.mjs), único rol que puede suspenderlos; el rol de la app (sca_app) no puede.
-  const guarded = ["audit_logs", "access_records", "seals", "config_changes"];
+  const guarded = ["audit_logs", "access_records", "seals", "config_changes", "pension_seals"];
   for (const t of guarded) await prisma.$executeRawUnsafe(`ALTER TABLE "public"."${t}" DISABLE TRIGGER USER`);
   try {
     await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
@@ -1545,6 +1545,7 @@ async function main() {
   await prisma.auditLog.create({ data: { ...auditRow, before: Prisma.JsonNull, hash: computeAuditHash(auditRow) } });
 
   await seedDemoConfiguration(sites);
+  await seedPensionYard(sites, roleIds, passwordHash);
 
   // Datos personales sensibles cifrados por sobre + índice ciego (SEC-013)
   console.log("Cifrando campos sensibles…");
@@ -1553,7 +1554,8 @@ async function main() {
   console.log(`\nListo en ${((Date.now() - t0) / 1000).toFixed(1)} s. Contraseña de todos los usuarios demo: ${DEMO_PASSWORD}`);
   console.log("Administradores, seguridad, supervisores y auditor piden código 2FA: npm run demo:codigo");
   console.log(`Oficiales: solo desde una tableta registrada (Administración → Tabletas de caseta), con PIN ${DEMO_GUARD_PIN} o la contraseña`);
-  console.log("Usuarios: superadmin, seguridad, auditor, supervisor.{mxl,tij,ens,cua}, guardia.mxl1…, anfitrion.mxl…");
+  console.log("Usuarios: superadmin, seguridad, auditor, supervisor.{mxl,tij,ens,cua}, guardia.mxl1…, anfitrion.mxl…, embarques.mxl");
+  console.log("Patio pensión de demo: Mexicali, Caseta 4 (oficiales guardia.mxl10…12)");
 }
 
 /**
@@ -1603,6 +1605,118 @@ async function seedDemoConfiguration(sites: { id: string; code: string; checkpoi
   });
   await prisma.customFieldBinding.create({ data: { definitionId: po.id, level: "ORGANIZATION", targetId: "org_default", state: "ACTIVE", required: true, sortOrder: 10 } });
   await prisma.configChange.create({ data: { entityType: "CustomFieldBinding", entityId: "ACCESS_RECORD.orden_compra|ORGANIZATION|org_default", action: "SET", after: { state: "ACTIVE", required: true }, reason: "Proveedores capturan su orden de compra" } });
+}
+
+/**
+ * Patio pensión de demostración (docs/PATIO_PENSION.md, D-064) en Mexicali: caseta propia con sus
+ * oficiales, módulos encendidos solo ahí, usuario de Embarques y unidades esperando. Va al final y con
+ * datos fijos para no alterar la secuencia del generador del resto de la demo.
+ */
+async function seedPensionYard(sites: { id: string; code: string; docks: string[] }[], roleIds: Record<string, string>, passwordHash: string) {
+  console.log("Patio pensión y llamadas a andén (Mexicali)…");
+  const mxl = sites.find((s) => s.code === "MXL")!;
+  const cpId = "cp_mxl_c4";
+  await prisma.checkpoint.create({ data: { id: cpId, siteId: mxl.id, code: "C4", name: "Caseta 4 · Patio pensión", direction: "MIXED", modality: "HEAVY_CARGO" } });
+  await prisma.device.create({ data: { checkpointId: cpId, type: "TABLET", name: "Tablet MXL-C4", identifier: "TAB-MXL-C4-PENSION" } });
+
+  // Oficiales del patio pensión (PIN de demo) y usuario de Embarques
+  const guards: string[] = [];
+  const guardNames = ["Rogelio Ibarra Soto", "Martha Quintero Lugo", "Saúl Castañeda Ríos"];
+  for (const [i, name] of guardNames.entries()) {
+    const username = `guardia.mxl${10 + i}`;
+    const id = `usr_${username.replace(/[^a-z0-9]/g, "_")}`;
+    await prisma.user.create({ data: { id, username, name, email: `${username}@demo-logistica.example.mx`, passwordHash, roleId: roleIds.GUARD!, passwordChangedAt: NOW } });
+    await prisma.userSite.create({ data: { userId: id, siteId: mxl.id } });
+    await prisma.userCheckpoint.create({ data: { userId: id, checkpointId: cpId } });
+    await prisma.user.update({ where: { id }, data: { pinHash: await hashPin(id, DEMO_GUARD_PIN), pinSetAt: NOW } });
+    guards.push(id);
+  }
+  const shippingId = "usr_embarques_mxl";
+  await prisma.user.create({
+    data: {
+      id: shippingId,
+      username: "embarques.mxl",
+      name: "Coordinación de Embarques Mexicali",
+      email: "embarques.mxl@demo-logistica.example.mx",
+      passwordHash,
+      roleId: roleIds.SHIPPING!,
+      passwordChangedAt: NOW,
+      ...(mfaRequiredForRole("SHIPPING") ? { totpEnabled: true, totpSecret: encrypt(DEMO_TOTP_SECRET) } : {}),
+    },
+  });
+  await prisma.userSite.create({ data: { userId: shippingId, siteId: mxl.id } });
+
+  // Módulos: nacen apagados (D-064). En la demo se encienden solo en Mexicali y en su caseta de pensión;
+  // la caseta de pensión no hace registros de personas, vehículos ni carga.
+  const settings: { moduleKey: string; level: "SITE" | "CHECKPOINT"; targetId: string; state: "ACTIVE" | "INACTIVE"; reason: string }[] = [
+    { moduleKey: "dock_calls.view", level: "SITE", targetId: mxl.id, state: "ACTIVE", reason: "Embarques de Mexicali usa el monitor" },
+    { moduleKey: "dock_calls.request", level: "SITE", targetId: mxl.id, state: "ACTIVE", reason: "Embarques llama unidades del patio pensión" },
+    { moduleKey: "pension.entry", level: "CHECKPOINT", targetId: cpId, state: "ACTIVE", reason: "Caseta del patio pensión" },
+    { moduleKey: "pension.calls", level: "CHECKPOINT", targetId: cpId, state: "ACTIVE", reason: "Caseta del patio pensión" },
+    { moduleKey: "pension.exit", level: "CHECKPOINT", targetId: cpId, state: "ACTIVE", reason: "Caseta del patio pensión" },
+    ...["pedestrian", "light_vehicle", "utility", "cargo", "badges"].map((moduleKey) => ({ moduleKey, level: "CHECKPOINT" as const, targetId: cpId, state: "INACTIVE" as const, reason: "Caseta exclusiva del patio pensión" })),
+  ];
+  for (const st of settings) {
+    await prisma.moduleSetting.create({ data: { ...st, siteId: mxl.id, schedule: Prisma.JsonNull } });
+    await prisma.configChange.create({ data: { entityType: "ModuleSetting", entityId: `${st.moduleKey}|${st.level}|${st.targetId}`, action: "SET", after: { state: st.state }, reason: st.reason, siteId: mxl.id } });
+  }
+  await prisma.configVersion.update({ where: { id: 1 }, data: { version: { increment: 1 } } });
+
+  // Unidades esperando (datos ficticios). Operadores tomados de los choferes del catálogo.
+  const drivers = await prisma.driverProfile.findMany({ include: { person: true }, orderBy: { personId: "asc" }, take: 6 });
+  const carriers = await prisma.company.findMany({ where: { type: "CARRIER", deletedAt: null }, orderBy: { id: "asc" }, take: 4 });
+  const H = 3_600_000;
+  type Unit = { kind: "UNIT_WITH_DRIVER" | "TRAILER_ONLY"; plate?: string; economic?: string; trailer: string; trailerPlate: string; loaded: boolean; movement: string; operation: string; shipment?: string; hoursAgo: number; location: string; seals: string[] };
+  const units: Unit[] = [
+    { kind: "UNIT_WITH_DRIVER", plate: "PEN-41-AK", economic: "T-4108", trailer: "C-53021", trailerPlate: "93-UJ-4K", loaded: true, movement: "mt_unload", operation: "ot_export", shipment: "EMB-MXL-90311", hoursAgo: 3.5, location: "Fila A · 3", seals: ["MX4471203", "MX4471204"] },
+    { kind: "UNIT_WITH_DRIVER", plate: "PEN-52-BR", economic: "T-2290", trailer: "C-48812", trailerPlate: "71-UL-8R", loaded: false, movement: "mt_load", operation: "ot_domestic", shipment: "EMB-MXL-90318", hoursAgo: 2, location: "Fila A · 5", seals: [] },
+    { kind: "UNIT_WITH_DRIVER", plate: "PEN-63-CT", economic: "T-7735", trailer: "C-60177", trailerPlate: "88-UM-2T", loaded: true, movement: "mt_unload", operation: "ot_domestic", hoursAgo: 1.2, location: "Fila B · 1", seals: ["NL900155"] },
+    { kind: "TRAILER_ONLY", trailer: "C-39940", trailerPlate: "64-UN-7W", loaded: true, movement: "mt_unload", operation: "ot_export", shipment: "EMB-MXL-90322", hoursAgo: 6, location: "Cajón 12", seals: ["MX4470988", "MX4470989"] },
+    { kind: "UNIT_WITH_DRIVER", plate: "PEN-74-DV", economic: "T-1184", trailer: "C-51403", trailerPlate: "59-UP-3X", loaded: true, movement: "mt_unload", operation: "ot_export", shipment: "EMB-MXL-90325", hoursAgo: 0.6, location: "Fila B · 4", seals: ["MX4472150"] },
+  ];
+  const stayIds: string[] = [];
+  for (const [i, u] of units.entries()) {
+    const d = u.kind === "UNIT_WITH_DRIVER" ? drivers[i % drivers.length] : undefined;
+    const carrier = carriers[i % carriers.length];
+    const id = `pen_mxl_${i + 1}`;
+    stayIds.push(id);
+    const arrivedAt = new Date(NOW.getTime() - u.hoursAgo * H);
+    await prisma.pensionStay.create({
+      data: {
+        id,
+        clientId: `seed-pension-${i + 1}`,
+        siteId: mxl.id,
+        kind: u.kind,
+        driverPersonId: d?.personId ?? null,
+        driverName: d?.person.fullName ?? null,
+        licenseNumber: d?.licenseNumber ?? null,
+        licenseExpiresAt: d?.licenseExpiresAt ?? null,
+        carrierCompanyId: carrier?.id ?? null,
+        carrierSnapshot: carrier ? (carrier.tradeName ?? carrier.legalName) : "Transportes del Desierto",
+        tractorPlate: u.plate ?? null,
+        tractorEconomic: u.economic ?? null,
+        trailerEconomic: u.trailer,
+        trailerPlate: u.trailerPlate,
+        trailerType: "DRY_VAN",
+        movementTypeId: u.movement,
+        operationTypeId: u.operation,
+        shipmentCode: u.shipment ?? null,
+        loaded: u.loaded,
+        location: u.location,
+        arrivedAt,
+        arrivalCheckpointId: cpId,
+        arrivalUserId: guards[i % guards.length]!,
+      },
+    });
+    for (const n of u.seals) {
+      await prisma.pensionSeal.create({ data: { siteId: mxl.id, pensionStayId: id, number: n, type: "BOLT", position: "Puerta trasera", recordedById: guards[i % guards.length]!, recordedAt: arrivedAt } });
+    }
+  }
+  // Una llamada urgente pendiente para que la demo muestre el flujo
+  await prisma.dockCall.create({
+    data: { siteId: mxl.id, pensionStayId: stayIds[0]!, dockId: mxl.docks[2]!, priority: "URGENT", note: "Cliente esperando: descargar primero", status: "PENDING", requestedAt: new Date(NOW.getTime() - 4 * 60_000), requestedById: shippingId },
+  });
+  await prisma.pensionStay.update({ where: { id: stayIds[0]! }, data: { status: "CALLED" } });
 }
 
 main()
