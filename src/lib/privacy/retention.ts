@@ -83,6 +83,7 @@ export async function runRetention(now = new Date()): Promise<RetentionResult> {
       createdAt: { lt: cutoff },
       OR: [{ accessValidUntil: null }, { accessValidUntil: { lt: now } }],
       accessRecords: { none: { entryAt: { gte: cutoff } } },
+      pensionStays: { none: { arrivedAt: { gte: cutoff } } },
       restricted: { none: { deletedAt: null } },
     },
     select: { id: true },

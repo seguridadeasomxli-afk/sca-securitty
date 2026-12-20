@@ -23,6 +23,7 @@ import { CATALOGS } from "@/lib/catalogs/definitions";
 import { deactivateCatalogRecord, saveCatalogRecord } from "@/lib/catalogs/service";
 import { dockAction, updateYardLocation } from "@/lib/cargo/service";
 import { addShiftLog } from "@/lib/shift/service";
+import { registerPensionLeave } from "@/lib/pension/service";
 import { createSession } from "@/lib/auth/sessions";
 import { clearOnce, rateLimitReset } from "@/lib/rate-limit";
 import { loadUser } from "./helpers";
@@ -168,6 +169,21 @@ describe("IDOR entre sitios (supervisor de MXL contra recursos de TIJ)", () => {
         expect((await delegate.findFirst({ where: { id: own.id } }))?.siteId).toBe(mxl);
       }
     }
+  });
+});
+
+describe("IDOR en patio pensión (supervisor de TIJ contra unidades de MXL)", () => {
+  it("no da salida del patio pensión a una unidad de otro sitio, ni desde su caseta ni desde la ajena", async () => {
+    const tijSup = await loadUser("supervisor.tij");
+    await resetAnomaly(tijSup);
+    const stay = await prisma.pensionStay.findFirstOrThrow({ where: { siteId: mxl, status: { in: ["IN_PENSION", "CALLED"] } } });
+    const tijCp = tijSup.checkpointIds[0] ?? tijCheckpoint;
+    const input = { pensionStayId: stay.id, reason: "Intento de salida desde otro sitio" };
+    await expect(registerPensionLeave(tijSup, { ...input, checkpointId: tijCp })).rejects.toThrow();
+    await expect(registerPensionLeave(tijSup, { ...input, checkpointId: "cp_mxl_c4" })).rejects.toThrow(/No (tienes acceso|estás asignado)/);
+    const after = await prisma.pensionStay.findUniqueOrThrow({ where: { id: stay.id } });
+    expect(after).toMatchObject({ status: stay.status, departedAt: null, departureUserId: null });
+    await resetAnomaly(tijSup);
   });
 });
 

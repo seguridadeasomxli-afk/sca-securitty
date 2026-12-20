@@ -124,6 +124,7 @@ export const ALERT_TYPE: LabelMap = {
   VISITOR_NO_HOST: "Visitante sin anfitrión confirmado",
   UTILITY_OVERDUE: "Utilitario sin regreso",
   OFF_HOURS_ENTRY: "Ingreso fuera de horario",
+  DOCK_CALL_OVERDUE: "Llamada a andén sin atender",
 };
 
 export const ALERT_STATUS: LabelMap = { OPEN: "Abierta", ACKNOWLEDGED: "En atención", RESOLVED: "Resuelta" };
@@ -185,7 +186,20 @@ export const AUDIT_ACTION: LabelMap = {
   MUSTER_CLOSE: "Evacuación cerrada",
   SHIFT_LOG: "Novedad de turno",
   SHIFT_HANDOVER: "Entrega de turno",
+  PENSION_ARRIVAL: "Llegada a patio pensión",
+  PENSION_LEAVE: "Salida de patio pensión sin llamada",
+  PENSION_DEPART: "Salida de patio pensión a planta",
+  DOCK_CALL_REQUEST: "Llamada a andén",
+  DOCK_CALL_CHANGE: "Cambio de andén en llamada",
+  DOCK_CALL_CANCELLED: "Llamada a andén cancelada",
+  DOCK_CALL_NOTIFIED: "Operador avisado de llamada",
+  DOCK_CALL_ATTENDED: "Llamada a andén atendida",
 };
+
+export const PENSION_KIND: LabelMap = { UNIT_WITH_DRIVER: "Unidad con operador", TRAILER_ONLY: "Remolque solo" };
+export const PENSION_STATUS: LabelMap = { IN_PENSION: "En espera", CALLED: "Llamada a andén", DEPARTED_TO_PLANT: "Salió a planta", LEFT: "Se retiró" };
+export const DOCK_CALL_STATUS: LabelMap = { PENDING: "Pendiente de aviso", NOTIFIED: "Operador avisado", EN_ROUTE: "En camino a planta", ATTENDED: "Atendida", CANCELLED: "Cancelada" };
+export const DOCK_CALL_PRIORITY: LabelMap = { NORMAL: "Normal", URGENT: "Urgente" };
 
 export const SEAL_TYPE: LabelMap = {
   BOLT: "Botella (bolt)",

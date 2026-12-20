@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftRight, Car, ClipboardList, Clock, Container, Handshake, Lock, LogIn, LogOut, Siren, Truck, Users } from "lucide-react";
+import { ArrowLeftRight, Car, ClipboardList, Clock, Container, Handshake, Lock, LogIn, LogOut, ParkingSquare, Siren, Truck, Users } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -37,10 +37,12 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
   const canExit = can(user, "access.exit.create");
   const canVehicle = can(user, "vehicle.entry.create");
   const canCargo = can(user, "cargo.entry.create");
+  const canPension = can(user, "pension.entry.create");
   // Configuración de módulos: lo desactivado no se muestra (el servidor tampoco lo acepta)
   const cfg = await casetaConfig(user, checkpoint);
   const vehicleOn = cfg.any("light_vehicle.entry") || cfg.on("utility.departure") || cfg.on("utility.return");
   const cargoOn = cfg.any("cargo");
+  const pensionOn = cfg.any("pension");
   const musterOn = can(user, "muster.run") && cfg.on("monitor.muster");
   const logOn = can(user, "shift.log") && (cfg.on("shift_log.create") || cfg.on("shift_log.view"));
   const handoverOn = can(user, "shift.handover") && cfg.on("shift.handover.give");
@@ -59,6 +61,8 @@ export default async function CasetaPage({ searchParams }: { searchParams: Promi
     { href: "/caseta/entrada", label: "Entrada persona", icon: LogIn, enabled: canEnter, module: cfg.any("pedestrian.entry") || !canEnter, tone: "bg-success text-success-foreground", testId: "tile-pedestrian" },
     { href: "/caseta/vehiculo", label: "Entrada vehículo", icon: Car, enabled: canVehicle, module: vehicleOn || !canVehicle, tone: "bg-primary text-primary-foreground", testId: "tile-vehicle" },
     { href: "/caseta/carga", label: "Entrada carga", icon: Truck, enabled: canCargo, module: cargoOn || !canCargo, tone: "bg-warning text-warning-foreground", testId: "tile-cargo" },
+    // Patio pensión (D-064): solo en la caseta donde el módulo está activo
+    { href: "/caseta/pension", label: "Patio pensión", icon: ParkingSquare, enabled: canPension, module: pensionOn && canPension, tone: "bg-primary text-primary-foreground", testId: "tile-pension" },
     // Las salidas siguen disponibles: cierran lo que ya está dentro (closesOpen)
     { href: "/caseta/salida", label: "Registrar salida", icon: LogOut, enabled: canExit || canVehicle || canCargo, module: true, tone: "bg-destructive text-destructive-foreground", testId: "tile-exit" },
   ].filter((a) => a.module);

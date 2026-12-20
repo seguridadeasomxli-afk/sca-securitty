@@ -6,7 +6,7 @@ Extraído de `src/app`. «Guardas» = funciones que validan sesión del servidor
 «Permisos» = permisos citados en el archivo o función. La autorización por sitio y la prueba
 dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 
-## Páginas (71)
+## Páginas (74)
 
 | URL | Archivo | Guardas | Permisos |
 |---|---|---|---|
@@ -30,7 +30,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /analitica | (app)/analitica/page.tsx | requirePagePermission | analytics.view, reports.export, reports.schedule |
 | /analitica/detalle | (app)/analitica/detalle/page.tsx | requirePagePermission | analytics.view, reports.export |
 | /analitica/reportes | (app)/analitica/reportes/page.tsx | requirePagePermission | reports.schedule |
-| /caseta | (app)/caseta/page.tsx | requirePagePermission | access.entry.create, access.exit.create, cargo.entry.create, inside.view, muster.run, shift.handover, shift.log, vehicle.entry.create |
+| /caseta | (app)/caseta/page.tsx | requirePagePermission | access.entry.create, access.exit.create, cargo.entry.create, inside.view, muster.run, pension.entry.create, shift.handover, shift.log, vehicle.entry.create |
 | /caseta/carga | (app)/caseta/carga/page.tsx | requirePagePermission | cargo.entry.create |
 | /caseta/carga/[id] | (app)/caseta/carga/[id]/page.tsx | requirePagePermission | cargo.entry.create |
 | /caseta/carga/[id]/salida | (app)/caseta/carga/[id]/salida/page.tsx | requirePagePermission | cargo.entry.create |
@@ -42,6 +42,9 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /caseta/novedades | (app)/caseta/novedades/page.tsx | requirePagePermission | shift.log |
 | /caseta/patio | (app)/caseta/patio/page.tsx | requirePagePermission | cargo.entry.create |
 | /caseta/pendientes | (app)/caseta/pendientes/page.tsx | requirePagePermission | access.entry.create |
+| /caseta/pension | (app)/caseta/pension/page.tsx | requirePagePermission | pension.entry.create |
+| /caseta/pension/[id] | (app)/caseta/pension/[id]/page.tsx | requirePagePermission | pension.entry.create |
+| /caseta/pension/llegada | (app)/caseta/pension/llegada/page.tsx | requirePagePermission | pension.entry.create |
 | /caseta/salida | (app)/caseta/salida/page.tsx | requirePagePermission | access.exit.create, cargo.entry.create, inside.view, vehicle.entry.create |
 | /caseta/salida/[id] | (app)/caseta/salida/[id]/page.tsx | requirePagePermission | access.exit.create |
 | /caseta/turno | (app)/caseta/turno/page.tsx | requirePagePermission | shift.handover |
@@ -107,7 +110,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/security-txt | GET | (pública) |  |  |
 | /api/tareas/[job] | POST | isValidTaskToken |  |  |
 
-## Server Actions (77)
+## Server Actions (83)
 
 | Archivo | Acción | Guardas | Permisos |
 |---|---|---|---|
@@ -157,6 +160,12 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | (app)/caseta/carga/actions.ts | tractorLookupAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | trailerLookupAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | yardLocationAction | requireWithQuota | cargo.entry.create |
+| (app)/caseta/pension/actions.ts | pensionArrivalAction | requireWithQuota | pension.entry.create |
+| (app)/caseta/pension/actions.ts | pensionDriverLookupAction | requireWithQuota | pension.entry.create |
+| (app)/caseta/pension/actions.ts | pensionLeaveAction | requireWithQuota | pension.entry.create |
+| (app)/caseta/pension/actions.ts | pensionPrecheckAction | requireWithQuota | pension.entry.create |
+| (app)/caseta/pension/actions.ts | pensionTractorLookupAction | requireWithQuota | pension.entry.create |
+| (app)/caseta/pension/actions.ts | pensionTrailerLookupAction | requireWithQuota | pension.entry.create |
 | (app)/caseta/turno/actions.ts | handoverAction | requirePermission | shift.handover |
 | (app)/caseta/turno/actions.ts | shiftLogAction | requirePermission | shift.log |
 | (app)/caseta/vehiculo/actions.ts | plateCheckAction | requireWithQuota | vehicle.entry.create |

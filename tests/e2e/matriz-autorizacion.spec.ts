@@ -59,6 +59,7 @@ const ENTITY: Record<string, string> = {
   "caseta/vehiculo/salida/[id]": "vehicle",
   "caseta/utilitario/regreso/[id]": "utility",
   "caseta/turno/[id]": "handover",
+  "caseta/pension/[id]": "pension",
   "monitor/evacuacion/[id]": "muster",
   "alertas/[id]": "alert",
   "visitas/[id]": "visit",
@@ -137,11 +138,20 @@ async function ensureFixtures(code: string, sid: string) {
      ON CONFLICT (id) DO NOTHING`,
     [`matriz_handover_${code}`, cp!.id, admin!.id, JSON.stringify(EMPTY_SUMMARY)],
   );
+  // Patio pensión: el seed solo tiene en MXL; un remolque ficticio por sitio para probar el acceso cruzado
+  await sql(
+    `INSERT INTO pension_stays (id, "clientId", "siteId", kind, "carrierSnapshot", "trailerEconomic", "movementTypeId", "operationTypeId",
+       loaded, status, "arrivedAt", "arrivalCheckpointId", "arrivalUserId", "updatedAt")
+     SELECT $1, $1, $2, 'TRAILER_ONLY', 'Transportes Matriz (ficticio)', 'MTZ-001', (SELECT id FROM movement_types WHERE code = 'LOAD'),
+       (SELECT id FROM operation_types ORDER BY code LIMIT 1), false, 'IN_PENSION', now() - interval '1 hour', $3, $4, now()
+     ON CONFLICT (id) DO NOTHING`,
+    [`matriz_pension_${code}`, sid, cp!.id, admin!.id],
+  );
 }
 
 async function entityId(entity: string, code: string): Promise<string> {
   const sid = await siteId(code);
-  if (entity === "muster" || entity === "handover") await ensureFixtures(code, sid);
+  if (entity === "muster" || entity === "handover" || entity === "pension") await ensureFixtures(code, sid);
   const q: Record<string, [string, unknown[]]> = {
     access: [`SELECT id FROM access_records WHERE "siteId" = $1 AND "deletedAt" IS NULL ORDER BY "entryAt" DESC LIMIT 1`, [sid]],
     cargo: [`SELECT id FROM cargo_access WHERE "siteId" = $1 AND "deletedAt" IS NULL ORDER BY "entryAt" DESC LIMIT 1`, [sid]],
@@ -149,6 +159,7 @@ async function entityId(entity: string, code: string): Promise<string> {
     utility: [`SELECT id FROM utility_trips WHERE "siteId" = $1 ORDER BY "departedAt" DESC LIMIT 1`, [sid]],
     handover: [`SELECT h.id FROM shift_handovers h JOIN checkpoints c ON c.id = h."checkpointId" WHERE c."siteId" = $1 ORDER BY h."createdAt" DESC LIMIT 1`, [sid]],
     muster: [`SELECT id FROM muster_events WHERE "siteId" = $1 ORDER BY "startedAt" DESC LIMIT 1`, [sid]],
+    pension: [`SELECT id FROM pension_stays WHERE "siteId" = $1 ORDER BY "arrivedAt" DESC LIMIT 1`, [sid]],
     alert: [`SELECT id FROM alerts WHERE "siteId" = $1 ORDER BY "createdAt" DESC LIMIT 1`, [sid]],
     // Cita del anfitrión demo en MXL (su alcance es «mis visitas»); en el otro sitio, cualquiera
     visit:
@@ -205,7 +216,7 @@ function has(role: string, route: Route): boolean {
 }
 
 /** Pantallas que solo muestran registros de la caseta activa (no del sitio en general). */
-const CHECKPOINT_BOUND = new Set(["/caseta/salida/[id]", "/caseta/carga/[id]", "/caseta/carga/[id]/salida", "/caseta/vehiculo/salida/[id]", "/caseta/utilitario/regreso/[id]"]);
+const CHECKPOINT_BOUND = new Set(["/caseta/salida/[id]", "/caseta/carga/[id]", "/caseta/carga/[id]/salida", "/caseta/vehiculo/salida/[id]", "/caseta/utilitario/regreso/[id]", "/caseta/pension/[id]"]);
 
 /** Resultados aceptables según el rol, el permiso y el sitio del recurso. */
 function allowed(user: (typeof USERS)[number], route: Route, site: "own" | "foreign" | null): Outcome[] {

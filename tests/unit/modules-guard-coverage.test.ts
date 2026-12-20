@@ -14,6 +14,7 @@ const GUARDED: Record<string, string[]> = {
   "src/lib/shift/service.ts": ["addShiftLog", "registerHandover"],
   "src/lib/visits/service.ts": ["createVisit"],
   "src/lib/muster/service.ts": ["startMuster"],
+  "src/lib/pension/service.ts": ["registerPensionArrival", "registerPensionLeave"],
 };
 
 function functions(src: string): Map<string, string> {
@@ -52,7 +53,7 @@ describe("guardias de módulos", () => {
     const keys = new Set<string>();
     for (const f of files) {
       const src = readFileSync(f, "utf8");
-      for (const m of src.matchAll(/"((?:pedestrian|light_vehicle|utility|cargo|visits|badges|blacklist|monitor|analytics|shift|shift_log|offline|audit)(?:\.[a-z_]+)+)"/g)) keys.add(m[1]!);
+      for (const m of src.matchAll(/"((?:pedestrian|light_vehicle|utility|cargo|visits|badges|blacklist|monitor|analytics|shift|shift_log|offline|audit|pension|dock_calls)(?:\.[a-z_]+)+)"/g)) keys.add(m[1]!);
     }
     expect(keys.size).toBeGreaterThan(15);
     // Las cadenas que son permisos (p. ej. "shift.handover") no son claves de módulo

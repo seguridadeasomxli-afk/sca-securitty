@@ -62,6 +62,12 @@ async function resolveSite(entityType: string | null, id: string | null): Promis
     case "YardStay":
       siteId = (await prisma.yardStay.findUnique({ where: { id }, ...sel }))?.siteId ?? null;
       break;
+    case "PensionStay":
+      siteId = (await prisma.pensionStay.findUnique({ where: { id }, ...sel }))?.siteId ?? null;
+      break;
+    case "DockCall":
+      siteId = (await prisma.dockCall.findUnique({ where: { id }, ...sel }))?.siteId ?? null;
+      break;
     case "Alert":
       siteId = (await prisma.alert.findUnique({ where: { id }, ...sel }))?.siteId ?? null;
       break;
