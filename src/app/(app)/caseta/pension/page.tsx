@@ -10,6 +10,7 @@ import { formatDuration, formatSiteTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { casetaContext } from "../config";
 import { ModuleOff } from "@/components/caseta/module-off";
+import { LiveRefresh } from "@/components/app/live-refresh";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,9 @@ export default async function PensionPage({ searchParams }: { searchParams: Prom
           <ArrowLeft /> Caseta
         </Link>
         <h1 className="text-2xl font-bold">Patio pensión · {checkpoint.site.name}</h1>
+        <span className="ml-auto">
+          <LiveRefresh siteId={checkpoint.siteId} entityTypes={["PensionStay", "DockCall"]} />
+        </span>
       </div>
       {cfg.on("pension.entry") && (
         <Link href="/caseta/pension/llegada" data-testid="pension-arrival" className="flex items-center gap-4 rounded-xl bg-success p-6 text-success-foreground shadow-sm">

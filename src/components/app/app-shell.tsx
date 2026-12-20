@@ -24,7 +24,7 @@ import {
   UserCog,
   UserRound,
   Users,
-  X, Tablet } from "lucide-react";
+  X, Tablet, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/app/brand-logo";
@@ -54,6 +54,7 @@ const ICONS = {
   tablet: Tablet,
   modules: ToggleRight,
   fields: TextCursorInput,
+  shipping: Megaphone,
 } as const;
 
 interface Props {

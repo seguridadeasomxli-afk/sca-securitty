@@ -28,6 +28,7 @@ const USERS: { username: string; role: string; sites: string[] | null }[] = [
   { username: "supervisor.mxl", role: "SHIFT_SUPERVISOR", sites: ["MXL"] },
   { username: "anfitrion.mxl", role: "HOST", sites: ["MXL"] },
   { username: "guardia.mxl1", role: "GUARD", sites: ["MXL"] },
+  { username: "embarques.mxl", role: "SHIPPING", sites: ["MXL"] },
 ];
 const OWN = "MXL";
 const FOREIGN = "TIJ";

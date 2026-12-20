@@ -95,3 +95,32 @@ export const pensionLeaveSchema = z.object({
   reason: z.string().trim().min(5, "Indica el motivo de la salida.").max(500),
 });
 export type PensionLeaveInput = z.infer<typeof pensionLeaveSchema>;
+
+// --- Llamadas a andén (Embarques) ----------------------------------------------------------------
+
+export const DOCK_CALL_PRIORITIES = ["NORMAL", "URGENT"] as const;
+
+export const dockCallRequestSchema = z.object({
+  pensionStayId: id,
+  dockId: z.string({ error: "Elige el andén." }).trim().min(1, "Elige el andén.").max(40),
+  priority: z.enum(DOCK_CALL_PRIORITIES).default("NORMAL"),
+  note: z.string().trim().max(300, "Nota demasiado larga.").optional().nullable(),
+  /** El andén está ocupado o ya tiene una llamada y Embarques confirmó que aun así la quiere. */
+  confirmBusy: z.boolean().default(false),
+});
+export type DockCallRequestInput = z.infer<typeof dockCallRequestSchema>;
+
+export const dockCallChangeSchema = z.object({
+  dockCallId: id,
+  dockId: z.string({ error: "Elige el andén." }).trim().min(1, "Elige el andén.").max(40),
+  priority: z.enum(DOCK_CALL_PRIORITIES),
+  note: z.string().trim().max(300, "Nota demasiado larga.").optional().nullable(),
+  confirmBusy: z.boolean().default(false),
+});
+export type DockCallChangeInput = z.infer<typeof dockCallChangeSchema>;
+
+export const dockCallCancelSchema = z.object({
+  dockCallId: id,
+  reason: z.string().trim().min(5, "Indica el motivo de la cancelación.").max(300),
+});
+export type DockCallCancelInput = z.infer<typeof dockCallCancelSchema>;

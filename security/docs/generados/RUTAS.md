@@ -6,11 +6,11 @@ Extraído de `src/app`. «Guardas» = funciones que validan sesión del servidor
 «Permisos» = permisos citados en el archivo o función. La autorización por sitio y la prueba
 dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 
-## Páginas (74)
+## Páginas (75)
 
 | URL | Archivo | Guardas | Permisos |
 |---|---|---|---|
-| / | (app)/page.tsx | requirePagePermission | access.entry.create, analytics.view, catalogs.view, inside.view, monitor.view, visit.preregister, visit.preregister.any |
+| / | (app)/page.tsx | requirePagePermission | access.entry.create, analytics.view, catalogs.view, inside.view, monitor.view, shipping.view, visit.preregister, visit.preregister.any |
 | /admin/auditoria | (app)/admin/auditoria/page.tsx | requirePagePermission | alerts.manage, audit.view |
 | /admin/campos-personalizados | (app)/admin/campos-personalizados/page.tsx | requirePagePermission | config.build, config.manage, config.view |
 | /admin/catalogos-personalizados | (app)/admin/catalogos-personalizados/page.tsx | requirePagePermission | config.build, config.manage, config.view |
@@ -62,6 +62,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /catalogos/[catalog]/nuevo | (app)/catalogos/[catalog]/nuevo/page.tsx | requirePagePermission |  |
 | /catalogos/empleados/importar | (app)/catalogos/empleados/importar/page.tsx | requirePagePermission | employees.import |
 | /divulgacion | divulgacion/page.tsx | (layout / pública) |  |
+| /embarques | (app)/embarques/page.tsx | requirePagePermission | dockcall.request, shipping.view |
 | /gafetes/[employeeId] | (app)/gafetes/[employeeId]/page.tsx | requirePagePermission, requireRecentAuth | catalogs.manage |
 | /login | (auth)/login/page.tsx | getSessionUser |  |
 | /monitor | (app)/monitor/page.tsx | requirePagePermission | alerts.manage, monitor.view, muster.run |
@@ -104,13 +105,13 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/evacuacion/[id]/pdf | GET | getCurrentUser | muster.run |  |
 | /api/evidencias/[id] | GET | getCurrentUser |  |  |
 | /api/health | GET | (pública) |  |  |
-| /api/live | GET | getCurrentUser | alerts.view, inside.view, monitor.view, muster.run |  |
+| /api/live | GET | getCurrentUser | alerts.view, inside.view, monitor.view, muster.run, shipping.view |  |
 | /api/monitor | GET | getCurrentUser | monitor.view |  |
 | /api/privacidad/[id] | GET | getCurrentUser, recentAuthRedirect | privacy.manage |  |
 | /api/security-txt | GET | (pública) |  |  |
 | /api/tareas/[job] | POST | isValidTaskToken |  |  |
 
-## Server Actions (83)
+## Server Actions (86)
 
 | Archivo | Acción | Guardas | Permisos |
 |---|---|---|---|
@@ -180,6 +181,9 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | (app)/catalogos/actions.ts | saveCatalogAction | requirePermission, requireRecentAuth |  |
 | (app)/catalogos/actions.ts | saveRestrictionAction | requirePermission, requireRecentAuth | config.manage |
 | (app)/catalogos/empleados/importar/actions.ts | importEmployeesAction | requirePermission | employees.import |
+| (app)/embarques/actions.ts | cancelDockCallAction | requireWithQuota | dockcall.request |
+| (app)/embarques/actions.ts | changeDockCallAction | requireWithQuota | dockcall.request |
+| (app)/embarques/actions.ts | requestDockCallAction | requireWithQuota | dockcall.request |
 | (app)/gafetes/actions.ts | reissueBadgeAction | requirePermission, requireRecentAuth | catalogs.manage |
 | (app)/monitor/evacuacion/actions.ts | addLateEntriesAction | requirePermission | muster.run |
 | (app)/monitor/evacuacion/actions.ts | checkMusterAction | requirePermission | muster.run |

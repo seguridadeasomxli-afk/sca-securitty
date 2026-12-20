@@ -7,9 +7,12 @@ import { AccessError } from "@/lib/access/service";
 import { pensionArrivalSchema, type PensionArrivalInput } from "@/lib/pension/schemas";
 import { registerPensionArrival, registerPensionLeave } from "@/lib/pension/service";
 import { pensionInventory } from "@/lib/pension/queries";
+import { cancelDockCall, changeDockCall, requestDockCall } from "@/lib/pension/dock-calls";
+import { shippingBoard } from "@/lib/pension/shipping";
 import { PNG, loadUser, rnd } from "./helpers";
 
 let guard: CurrentUser; // caseta 4 · patio pensión MXL
+let shipping: CurrentUser; // embarques.mxl
 let cargoGuard: CurrentUser; // caseta de carga MXL (pensión apagada)
 let cp: string;
 let siteId: string;
@@ -40,6 +43,7 @@ function arrival(o: Partial<PensionArrivalInput> = {}): PensionArrivalInput {
 
 beforeAll(async () => {
   guard = await loadUser("guardia.mxl10");
+  shipping = await loadUser("embarques.mxl");
   cargoGuard = await loadUser("guardia.mxl7");
   cp = guard.checkpointIds[0]!;
   siteId = (await prisma.checkpoint.findUniqueOrThrow({ where: { id: cp } })).siteId;
@@ -113,5 +117,62 @@ describe("patio pensión", () => {
     const before = await prisma.pensionStay.count();
     await expect(registerPensionArrival(cargoGuard, arrival({ checkpointId: cargoCp }))).rejects.toThrow(ModuleDisabledError);
     expect(await prisma.pensionStay.count()).toBe(before);
+  });
+});
+
+describe("llamadas a andén (Embarques)", () => {
+  async function freeDocks() {
+    const docks = await prisma.dock.findMany({ where: { siteId, active: true, deletedAt: null }, orderBy: { code: "asc" } });
+    const busy = new Set([
+      ...(await prisma.cargoAccess.findMany({ where: { siteId, status: { in: ["OPEN", "EXIT_BLOCKED"] }, dockReleasedAt: null, dockId: { not: null } }, select: { dockId: true } })).map((c) => c.dockId),
+      ...(await prisma.dockCall.findMany({ where: { siteId, status: { in: ["PENDING", "NOTIFIED", "EN_ROUTE"] } }, select: { dockId: true } })).map((c) => c.dockId),
+    ]);
+    return { all: docks, free: docks.filter((d) => !busy.has(d.id)), busy: docks.filter((d) => busy.has(d.id)) };
+  }
+
+  it("llama, cambia de andén (vuelve a pendiente) y cancela; la unidad regresa a espera", async () => {
+    const r = await registerPensionArrival(guard, arrival());
+    if (r.status !== "ok") throw new Error("llegada no registrada");
+    const { free } = await freeDocks();
+    expect(free.length).toBeGreaterThan(1);
+
+    const call = await requestDockCall(shipping, { pensionStayId: r.pensionStayId, dockId: free[0]!.id, priority: "URGENT", note: "Descargar primero", confirmBusy: false });
+    expect(call.status).toBe("ok");
+    if (call.status !== "ok") return;
+    expect((await prisma.pensionStay.findUniqueOrThrow({ where: { id: r.pensionStayId } })).status).toBe("CALLED");
+    // Una sola llamada vigente por unidad
+    await expect(requestDockCall(shipping, { pensionStayId: r.pensionStayId, dockId: free[1]!.id, priority: "NORMAL", note: null, confirmBusy: true })).rejects.toThrow(AccessError);
+
+    // El guardia ya avisó: un cambio de andén obliga a avisar de nuevo
+    await prisma.dockCall.update({ where: { id: call.dockCallId }, data: { status: "NOTIFIED", notifiedAt: new Date(), notifiedById: guard.id } });
+    const ch = await changeDockCall(shipping, { dockCallId: call.dockCallId, dockId: free[1]!.id, priority: "NORMAL", note: null, confirmBusy: false });
+    expect(ch.status).toBe("ok");
+    expect(await prisma.dockCall.findUniqueOrThrow({ where: { id: call.dockCallId } })).toMatchObject({ dockId: free[1]!.id, status: "PENDING", notifiedAt: null, priority: "NORMAL" });
+
+    // El tablero de Embarques no expone datos personales
+    const board = await shippingBoard(siteId);
+    const row = board.pension.find((p) => p.id === r.pensionStayId)!;
+    expect(row.call?.dockId).toBe(free[1]!.id);
+    expect(JSON.stringify(board)).not.toMatch(/Operador Pensión|LP[A-Z0-9]{9}/);
+    expect(board.docks.find((d) => d.id === free[1]!.id)?.state).toBe("called");
+
+    await cancelDockCall(shipping, { dockCallId: call.dockCallId, reason: "El cliente pospuso la carga" });
+    expect((await prisma.dockCall.findUniqueOrThrow({ where: { id: call.dockCallId } })).status).toBe("CANCELLED");
+    expect((await prisma.pensionStay.findUniqueOrThrow({ where: { id: r.pensionStayId } })).status).toBe("IN_PENSION");
+    expect(await prisma.auditLog.count({ where: { entityType: "DockCall", entityId: call.dockCallId } })).toBe(3);
+  });
+
+  it("pide confirmación si el andén ya tiene una llamada u ocupación", async () => {
+    const a = await registerPensionArrival(guard, arrival());
+    const b = await registerPensionArrival(guard, arrival());
+    if (a.status !== "ok" || b.status !== "ok") throw new Error("llegada no registrada");
+    const dock = (await freeDocks()).free[0]!;
+    const first = await requestDockCall(shipping, { pensionStayId: a.pensionStayId, dockId: dock.id, priority: "NORMAL", note: null, confirmBusy: false });
+    expect(first.status).toBe("ok");
+    const second = await requestDockCall(shipping, { pensionStayId: b.pensionStayId, dockId: dock.id, priority: "NORMAL", note: null, confirmBusy: false });
+    expect(second.status).toBe("confirm");
+    expect((await prisma.pensionStay.findUniqueOrThrow({ where: { id: b.pensionStayId } })).status).toBe("IN_PENSION");
+    const forced = await requestDockCall(shipping, { pensionStayId: b.pensionStayId, dockId: dock.id, priority: "NORMAL", note: null, confirmBusy: true });
+    expect(forced.status).toBe("ok");
   });
 });

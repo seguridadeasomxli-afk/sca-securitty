@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  */
 const LIVE_RECHECK_MS = 30_000;
 
-const canStream = (u: CurrentUser) => (["monitor.view", "inside.view", "alerts.view", "muster.run"] as const).some((p) => u.permissions.has(p));
+const canStream = (u: CurrentUser) => (["monitor.view", "inside.view", "alerts.view", "muster.run", "shipping.view"] as const).some((p) => u.permissions.has(p));
 
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();

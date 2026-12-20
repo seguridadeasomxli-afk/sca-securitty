@@ -24,6 +24,7 @@ import { deactivateCatalogRecord, saveCatalogRecord } from "@/lib/catalogs/servi
 import { dockAction, updateYardLocation } from "@/lib/cargo/service";
 import { addShiftLog } from "@/lib/shift/service";
 import { registerPensionLeave } from "@/lib/pension/service";
+import { cancelDockCall, changeDockCall, requestDockCall } from "@/lib/pension/dock-calls";
 import { createSession } from "@/lib/auth/sessions";
 import { clearOnce, rateLimitReset } from "@/lib/rate-limit";
 import { loadUser } from "./helpers";
@@ -184,6 +185,38 @@ describe("IDOR en patio pensión (supervisor de TIJ contra unidades de MXL)", ()
     const after = await prisma.pensionStay.findUniqueOrThrow({ where: { id: stay.id } });
     expect(after).toMatchObject({ status: stay.status, departedAt: null, departureUserId: null });
     await resetAnomaly(tijSup);
+  });
+});
+
+describe("IDOR en llamadas a andén (Embarques de otro sitio)", () => {
+  it("no llama, cambia ni cancela llamadas de unidades de otro sitio", async () => {
+    // Mismo rol y permisos que embarques.mxl, pero con alcance solo en TIJ
+    const base = await loadUser("embarques.mxl");
+    const foreign: CurrentUser = { ...base, siteIds: [tij] };
+    await resetAnomaly(foreign);
+    const stay = await prisma.pensionStay.findFirstOrThrow({ where: { siteId: mxl, status: "IN_PENSION" } });
+    const dock = await prisma.dock.findFirstOrThrow({ where: { siteId: mxl, active: true, deletedAt: null } });
+    const tijDock = await prisma.dock.findFirstOrThrow({ where: { siteId: tij, active: true, deletedAt: null } });
+    const call = await prisma.dockCall.findFirstOrThrow({ where: { siteId: mxl, status: { in: ["PENDING", "NOTIFIED"] } } });
+    const callsBefore = await prisma.dockCall.count({ where: { pensionStayId: stay.id } });
+
+    await expect(requestDockCall(foreign, { pensionStayId: stay.id, dockId: tijDock.id, priority: "URGENT", note: null, confirmBusy: true })).rejects.toThrow(/No se encontró/);
+    await expect(requestDockCall(foreign, { pensionStayId: stay.id, dockId: dock.id, priority: "URGENT", note: null, confirmBusy: true })).rejects.toThrow(/No se encontró/);
+    await expect(changeDockCall(foreign, { dockCallId: call.id, dockId: dock.id, priority: "NORMAL", note: "x", confirmBusy: true })).rejects.toThrow(/No se encontró/);
+    await expect(cancelDockCall(foreign, { dockCallId: call.id, reason: "Cancelación desde otro sitio" })).rejects.toThrow(/No se encontró/);
+
+    expect(await prisma.dockCall.count({ where: { pensionStayId: stay.id } })).toBe(callsBefore);
+    expect((await prisma.pensionStay.findUniqueOrThrow({ where: { id: stay.id } })).status).toBe("IN_PENSION");
+    expect(await prisma.dockCall.findUniqueOrThrow({ where: { id: call.id } })).toMatchObject({ status: call.status, dockId: call.dockId, priority: call.priority, note: call.note });
+    await resetAnomaly(foreign);
+  });
+
+  it("no usa un andén de otro sitio en una llamada de su sitio", async () => {
+    const own = await loadUser("embarques.mxl");
+    const stay = await prisma.pensionStay.findFirstOrThrow({ where: { siteId: mxl, status: "IN_PENSION" } });
+    const tijDock = await prisma.dock.findFirstOrThrow({ where: { siteId: tij, active: true, deletedAt: null } });
+    await expect(requestDockCall(own, { pensionStayId: stay.id, dockId: tijDock.id, priority: "NORMAL", note: null, confirmBusy: true })).rejects.toThrow(/andén no existe/);
+    expect((await prisma.pensionStay.findUniqueOrThrow({ where: { id: stay.id } })).status).toBe("IN_PENSION");
   });
 });
 

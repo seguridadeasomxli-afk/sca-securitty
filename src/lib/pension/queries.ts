@@ -89,12 +89,11 @@ export async function pensionInventory(siteId: string, opts: { q?: string; take?
 }
 
 export async function pensionCounts(siteId: string) {
-  const [waiting, called] = await withSiteScope([siteId], () =>
-    Promise.all([
-      prisma.pensionStay.count({ where: { siteId, status: { in: [...PENSION_OPEN] } } }),
-      prisma.dockCall.count({ where: { siteId, status: { in: [...ACTIVE_CALL] } } }),
-    ]),
-  );
+  // En serie: dentro de withSiteScope todas las consultas comparten la conexión de la transacción
+  const [waiting, called] = await withSiteScope([siteId], async () => [
+    await prisma.pensionStay.count({ where: { siteId, status: { in: [...PENSION_OPEN] } } }),
+    await prisma.dockCall.count({ where: { siteId, status: { in: [...ACTIVE_CALL] } } }),
+  ]);
   return { waiting, called };
 }
 

@@ -21,6 +21,8 @@ export default async function HomePage() {
   if (user.checkpointIds.length > 0 && user.permissions.has("access.entry.create") && !user.permissions.has("catalogs.view")) {
     redirect("/caseta");
   }
+  // Embarques: su pantalla es el monitor de embarques
+  if (user.permissions.has("shipping.view") && !user.permissions.has("inside.view") && !user.permissions.has("monitor.view")) redirect("/embarques");
   const canSeeOps = ["inside.view", "monitor.view", "analytics.view"].some((p) => user.permissions.has(p as never));
   if (!canSeeOps) redirect(user.permissions.has("visit.preregister") || user.permissions.has("visit.preregister.any") ? "/visitas" : "/perfil");
 
