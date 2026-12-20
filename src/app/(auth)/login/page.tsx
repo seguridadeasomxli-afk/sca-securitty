@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/app/theme-toggle";
+import { BrandLogo } from "@/components/app/brand-logo";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Iniciar sesión" };
@@ -34,16 +34,16 @@ export default async function LoginPage({
           ? "Se cerró la sesión por varios intentos fallidos al confirmar tu identidad."
           : undefined;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <div className="absolute right-4 top-4">
+    <main className="flex min-h-screen items-center justify-center bg-brand-noche p-4 dark:bg-background">
+      <div className="absolute right-4 top-4 text-white [&_button:hover]:bg-white/10 [&_button:hover]:text-white">
         <ThemeToggle />
       </div>
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md border-t-[3px] border-t-brand-verde shadow-2xl shadow-black/30">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <ShieldCheck className="size-8" />
+          <div className="mb-3 pt-2">
+            <BrandLogo variant="vertical" width={104} />
           </div>
-          <CardTitle className="text-2xl">Control de Accesos</CardTitle>
+          <CardTitle className="text-xl font-semibold">Control de Accesos</CardTitle>
           <CardDescription>Sistema de vigilancia y control de accesos</CardDescription>
         </CardHeader>
         <CardContent>

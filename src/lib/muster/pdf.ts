@@ -1,5 +1,6 @@
 import "server-only";
 import PDFDocument from "pdfkit";
+import { drawPdfBrandHeader, PDF_BRAND } from "@/lib/pdf/brand";
 import { formatSiteDateTime, formatSiteTime } from "@/lib/time";
 import type { MusterDetail } from "./queries";
 
@@ -13,8 +14,9 @@ export function musterPdf(d: MusterDetail, personType: (t: string) => string): P
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(chunks))));
 
-  doc.font("Helvetica-Bold").fontSize(16).text(`Reporte de evacuación · ${d.site.name}`);
-  doc.font("Helvetica").fontSize(9).fillColor("#444");
+  drawPdfBrandHeader(doc);
+  doc.font("Helvetica-Bold").fontSize(16).fillColor(PDF_BRAND.navy).text(`Reporte de evacuación · ${d.site.name}`);
+  doc.font("Helvetica").fontSize(9).fillColor(PDF_BRAND.grafito);
   doc.text(`Iniciada: ${formatSiteDateTime(d.startedAt, tz)} por ${d.startedBy}`);
   doc.text(d.closedAt ? `Cerrada: ${formatSiteDateTime(d.closedAt, tz)}` : "Estado: EN CURSO");
   doc.text(`Generado: ${formatSiteDateTime(new Date(), tz)}`);
@@ -43,7 +45,7 @@ export function musterPdf(d: MusterDetail, personType: (t: string) => string): P
       doc.text(col.h, x, y, { width: col.w - 4 });
       x += col.w;
     }
-    doc.moveTo(left, doc.y + 2).lineTo(left + cols.reduce((s, x) => s + x.w, 0), doc.y + 2).stroke("#999");
+    doc.moveTo(left, doc.y + 2).lineTo(left + cols.reduce((s, x) => s + x.w, 0), doc.y + 2).stroke(PDF_BRAND.grafito);
     doc.y += 5;
   };
   header();

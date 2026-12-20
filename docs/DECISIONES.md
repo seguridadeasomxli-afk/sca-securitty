@@ -462,3 +462,17 @@ DELETE). Crear catálogos y campos: `config.build` (solo Superadministrador); va
 `/api/caseta/sync` reconstruye la configuración vigente en `capturedAt` desde el historial inmutable
 `config_changes` y valida contra ella; los catálogos y campos ofrecidos al capturar no se vuelven a exigir. Así un
 cambio posterior no invalida lo que el oficial capturó legítimamente sin red.
+
+## D-063 · Identidad visual SCA by IN-HSE Solutions
+- **Fuente:** kit de marca (paleta, Poppins, isologos e íconos). Logotipos en `public/brand/`, íconos PWA en `public/icons/`,
+  PNG para PDF en `public/brand/pdf/`. Poppins se sirve desde el propio origen (`@fontsource/poppins`, OFL) porque la CSP
+  solo permite `font-src 'self'`; los PDF usan Helvetica (respaldo oficial del manual).
+- **Contraste:** blanco sobre Verde Acceso (#14B8A6) da ~2.5:1 y no cumple AA. En modo claro los botones y enlaces van en
+  Navy SCA (#1F2E6E, 11:1) y el verde se usa para foco, selección, acentos y estados autorizados (`success` en un turquesa
+  oscuro #0F766E que sí cumple con texto blanco). En modo oscuro el primario es el verde con texto Navy Noche (~6:1) y
+  `success` es un verde más puro para no confundirse con el primario en los botones grandes de caseta.
+- **Barra lateral:** Navy Noche con el isologo blanco en ambos temas. El degradado Aqua→Navy solo aparece en el isotipo
+  y los íconos de la app, nunca en fondos ni textos (regla del manual).
+- **Gráficas:** se conserva la paleta categórica validada para daltonismo de `analitica/dashboard-view.tsx`; los colores de
+  marca no tienen suficiente separación entre sí para series.
+- Colores de marca en Tailwind como `brand.*` (solo para superficies de marca); la UI usa los tokens semánticos de `globals.css`.

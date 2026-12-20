@@ -27,6 +27,7 @@ import {
   X, Tablet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/app/brand-logo";
 import { ConnectionIndicator, OfflineProvider } from "./offline";
 import { purgeQueueKeys } from "@/lib/offline/device";
 import { ThemeToggle } from "./theme-toggle";
@@ -91,7 +92,7 @@ export function AppShell({
     >
       {sections.map((section) => (
         <div key={section}>
-          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mb-2 px-3 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-white/45">
             {section}
           </p>
           <ul className="space-y-1">
@@ -107,13 +108,13 @@ export function AppShell({
                       onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+                        "relative flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-aqua",
                         active
-                          ? "bg-primary text-primary-foreground"
-                          : "hover:bg-accent",
+                          ? "bg-white/10 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-verde"
+                          : "text-white/70 hover:bg-white/5 hover:text-white",
                       )}
                     >
-                      <Icon className="size-5" />
+                      <Icon className={cn("size-5", active ? "text-brand-aqua" : "text-white/55")} />
                       {item.label}
                     </Link>
                   </li>
@@ -129,7 +130,7 @@ export function AppShell({
     <OfflineProvider userId={userId} userName={userName}>
       <div className="flex min-h-screen">
         {/* Barra lateral (escritorio) */}
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex print:!hidden">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-noche bg-brand-noche text-white lg:flex print:!hidden">
           <Brand />
           {nav}
         </aside>
@@ -142,12 +143,13 @@ export function AppShell({
               aria-label="Cerrar menú"
               onClick={() => setOpen(false)}
             />
-            <aside className="absolute left-0 top-0 flex h-full w-72 flex-col border-r bg-card">
-              <div className="flex items-center justify-between pr-2">
+            <aside className="absolute left-0 top-0 flex h-full w-72 flex-col bg-brand-noche text-white">
+              <div className="flex items-center justify-between border-b border-white/10 pr-2">
                 <Brand />
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="text-white/80 hover:bg-white/10 hover:text-white"
                   onClick={() => setOpen(false)}
                   aria-label="Cerrar menú"
                 >
@@ -200,14 +202,11 @@ export function AppShell({
   );
 }
 
+/** Isologo horizontal en blanco sobre Navy Noche (kit de marca: mínimo 120 px de ancho). */
 function Brand() {
   return (
-    <div className="flex h-16 items-center gap-2 px-5">
-      <ShieldCheck className="size-7 text-primary" />
-      <div>
-        <p className="text-sm font-bold leading-tight">Control de Accesos</p>
-        <p className="text-xs text-muted-foreground">SCA</p>
-      </div>
+    <div className="flex h-16 items-center px-5">
+      <BrandLogo tone="white" width={132} />
     </div>
   );
 }

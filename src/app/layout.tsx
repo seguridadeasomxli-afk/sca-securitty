@@ -1,22 +1,34 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { ThemeProvider } from "@/components/app/theme-provider";
+// Poppins (tipografía de marca, OFL) servida desde el propio origen: la CSP solo permite font-src 'self'
+import "@fontsource/poppins/latin-300.css";
+import "@fontsource/poppins/latin-400.css";
+import "@fontsource/poppins/latin-500.css";
+import "@fontsource/poppins/latin-600.css";
+import "@fontsource/poppins/latin-700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "SCA · Control de Accesos", template: "%s · SCA" },
-  description: "Sistema de vigilancia y control de accesos multi-sitio",
+  description: "SCA by IN-HSE Solutions · Sistema de vigilancia y control de accesos multi-sitio",
   applicationName: "SCA Control de Accesos",
   appleWebApp: { capable: true, title: "SCA Caseta", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F6F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#16204A" },
   ],
 };
 

@@ -1,6 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
+import { drawPdfBrandHeader, PDF_BRAND } from "@/lib/pdf/brand";
 import { DOCUMENT_TYPE } from "@/lib/labels";
 import { fmtMinutes } from "./filters";
 import type { DashboardData } from "./queries";
@@ -169,15 +170,16 @@ export async function detailXlsx(columns: DetailColumn[], rows: DetailRow[], met
 
 // --- PDF ------------------------------------------------------------------------
 
-const BLUE = "#257de0";
-const MUTED = "#555555";
+const BLUE = PDF_BRAND.navy;
+const MUTED = PDF_BRAND.grafito;
 
 function pdfDoc(meta: ExportMeta, landscape: boolean) {
   const doc = new PDFDocument({ size: "LETTER", layout: landscape ? "landscape" : "portrait", margin: 36, bufferPages: true, info: { Title: meta.title } });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(chunks))));
-  doc.font("Helvetica-Bold").fontSize(16).fillColor("#000").text(meta.title);
+  drawPdfBrandHeader(doc);
+  doc.font("Helvetica-Bold").fontSize(16).fillColor(PDF_BRAND.navy).text(meta.title);
   doc.font("Helvetica").fontSize(8.5).fillColor(MUTED);
   doc.text(meta.filters.map((f) => `${f.label}: ${f.value}`).join("   ·   "));
   doc.text(`Generado ${meta.generatedAt} por ${meta.generatedBy}`);
@@ -223,7 +225,7 @@ function pdfTable(doc: PDFKit.PDFDocument, t: { title?: string; head: string[]; 
       h = Math.max(h, doc.heightOfString(c, { width: w[i]! - 4 }));
       x += w[i]!;
     });
-    doc.moveTo(left, y + h + 2).lineTo(left + usable, y + h + 2).lineWidth(0.6).stroke("#9aa5b5");
+    doc.moveTo(left, y + h + 2).lineTo(left + usable, y + h + 2).lineWidth(0.6).stroke(PDF_BRAND.grafito);
     doc.y = y + h + 5;
   };
   head();
@@ -266,7 +268,7 @@ export function dashboardPdf(d: DashboardData, meta: ExportMeta): Promise<Buffer
   k.forEach(([label, value], i) => {
     const x = left + (i % cols) * cw;
     const y = top + Math.floor(i / cols) * 40;
-    doc.roundedRect(x + 2, y, cw - 6, 34, 4).lineWidth(0.6).stroke("#cfd6e0");
+    doc.roundedRect(x + 2, y, cw - 6, 34, 4).lineWidth(0.6).stroke(PDF_BRAND.niebla);
     doc.font("Helvetica").fontSize(7.5).fillColor(MUTED).text(String(label), x + 8, y + 5, { width: cw - 18 });
     doc.font("Helvetica-Bold").fontSize(12).fillColor("#000").text(typeof value === "number" ? value.toLocaleString("es-MX") : String(value), x + 8, y + 17, { width: cw - 18 });
   });

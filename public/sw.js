@@ -3,10 +3,10 @@
  * - Pantallas de caseta: primero red; sin red, la última versión guardada.
  * - API y peticiones que no son GET: siempre a la red (la cola offline vive en IndexedDB).
  */
-const VERSION = "v8";
+const VERSION = "v9";
 const STATIC = `sca-static-${VERSION}`;
 const PAGES = `sca-pages-${VERSION}`;
-const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon.svg"];
+const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon.svg", "/brand/isologo-horizontal-blanco.svg"];
 const WARM = ["/caseta", "/caseta/entrada", "/caseta/entrada/empleado", "/caseta/entrada/externo", "/caseta/salida", "/caseta/dentro", "/caseta/pendientes"];
 
 self.addEventListener("install", (event) => {
@@ -74,7 +74,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { reauthRequirements, safeNext } from "@/lib/auth/reauth";
 import { getSessionUser, MFA_ENROLL_PATH } from "@/lib/auth/session";
+import { BrandLogo } from "@/components/app/brand-logo";
 import { ConfirmForm, StartDownload } from "./confirm-form";
 
 export const metadata: Metadata = { title: "Confirma tu identidad" };
@@ -26,8 +27,9 @@ export default async function ConfirmIdentityPage({ searchParams }: { searchPara
   if (sp.listo === "1" && next.startsWith("/api/")) {
     return (
       <main className="mx-auto max-w-md space-y-4 p-6 sm:pt-16">
+        <BrandLogo width={140} className="mb-6" />
         <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <ShieldCheck className="size-6 text-primary" /> Identidad confirmada
+          <ShieldCheck className="size-6 text-brand-verde" /> Identidad confirmada
         </h1>
         <Alert variant="success">La descarga comenzará en un momento.</Alert>
         <StartDownload href={next} />
@@ -41,9 +43,10 @@ export default async function ConfirmIdentityPage({ searchParams }: { searchPara
   const req = await reauthRequirements(user.id);
   return (
     <main className="mx-auto max-w-md space-y-4 p-6 sm:pt-16">
+        <BrandLogo width={140} className="mb-6" />
       <div>
         <h1 className="flex items-center gap-2 text-xl font-semibold">
-          <ShieldCheck className="size-6 text-primary" /> Confirma tu identidad
+          <ShieldCheck className="size-6 text-brand-verde" /> Confirma tu identidad
         </h1>
         <p className="text-sm text-muted-foreground">
           {user.name} · {user.roleName}

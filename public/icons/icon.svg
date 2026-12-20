@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#1e40af"/>
-  <path d="M256 96l144 56v96c0 92-60 156-144 184-84-28-144-92-144-184v-96z" fill="none" stroke="#fff" stroke-width="32" stroke-linejoin="round"/>
-  <path d="M196 262l44 44 84-92" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 1024.00 1024.00" width="1024.00" height="1024.00"><title>SCA by IN-HSE Solutions</title><defs><linearGradient id="bgx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2BC4B4"/><stop offset="1" stop-color="#1F2E6E"/></linearGradient></defs><rect width="1024" height="1024" rx="224" fill="url(#bgx)"/><g transform="translate(133.12 133.12) scale(7.5776)"><g transform="rotate(-18 50 50)"><path d="M64 14 H30 Q14 14 14 30 V70 Q14 86 30 86 H64" fill="none" stroke="#FFFFFF" stroke-width="19" stroke-linecap="round"/><rect x="40" y="35" width="32" height="30" rx="7" fill="#FFFFFF"/></g></g></svg>

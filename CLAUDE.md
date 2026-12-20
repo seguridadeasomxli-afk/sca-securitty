@@ -9,6 +9,8 @@ alertas, analítica y auditoría. Requerimiento original: ver `docs/` y el plan 
 ## Stack
 - Next.js 16 (App Router, Server Actions; `src/proxy.ts` en lugar de middleware) + TypeScript estricto
 - Tailwind CSS 3 + componentes estilo shadcn/ui (`src/components/ui`) + lucide-react
+- Identidad SCA by IN-HSE Solutions (D-063): tokens HSL en `src/app/globals.css`, Poppins local (`@fontsource/poppins`),
+  logotipos en `public/brand/` (`<BrandLogo>`), encabezado de PDF con `drawPdfBrandHeader()` (`src/lib/pdf/brand.ts`)
 - PostgreSQL 16 + Prisma 7 (`prisma/schema.prisma`, `prisma.config.ts`, adaptador `pg` en `src/lib/prisma-adapter.ts`)
 - Auth.js v5 (credenciales + TOTP/passkeys), Argon2id, sesiones del servidor (`user_sessions`, id en el JWT); lógica de login en `src/lib/auth/login.ts`
 - Zod (cliente y servidor), date-fns + @date-fns/tz
@@ -236,6 +238,9 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Eliminación:** solo lógica (`deletedAt`). Los registros cerrados no se editan: se enmiendan.
 - **Validación:** esquemas Zod compartidos en `src/lib/validation`; el servidor re-valida siempre.
 - **Idempotencia:** los registros de caseta llevan `clientId` (UUID del dispositivo).
+- **Marca (D-063):** colores siempre por tokens (`bg-primary`, `text-muted-foreground`…) o `brand.*` de Tailwind, nunca hex
+  sueltos en componentes; no poner texto blanco sobre Verde Acceso (no cumple AA); el degradado solo en isotipo/íconos;
+  logotipos por `<BrandLogo>` respetando los mínimos del manual (horizontal 120 px, vertical 80 px). Fuentes nuevas: locales, sin CDN.
 - Decisiones ante ambigüedad → `docs/DECISIONES.md` (D-xxx).
 - Commits pequeños por funcionalidad, mensaje en inglés en imperativo.
 
