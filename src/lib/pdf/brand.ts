@@ -11,6 +11,9 @@ export const PDF_BRAND = {
   niebla: "#E3E7ED",
 } as const;
 
+/** El PNG es el isologo de pantalla (respaldo en Poppins legible); 150 pt deja el respaldo en ~7 pt. */
+const LOGO_W = 150;
+
 let logo: Buffer | null | undefined;
 function brandLogo(): Buffer | null {
   if (logo === undefined) {
@@ -24,7 +27,7 @@ function brandLogo(): Buffer | null {
 }
 
 /**
- * Encabezado de marca: isologo a la izquierda (120 pt, tamaño mínimo del manual) y una línea
+ * Encabezado de marca: isologo a la izquierda (150 pt) y una línea
  * fina Gris Niebla debajo. Deja el cursor listo para el título del documento.
  */
 export function drawPdfBrandHeader(doc: PDFKit.PDFDocument) {
@@ -32,8 +35,8 @@ export function drawPdfBrandHeader(doc: PDFKit.PDFDocument) {
   const top = doc.page.margins.top;
   const width = doc.page.width - left - doc.page.margins.right;
   const img = brandLogo();
-  const h = img ? 120 * (229 / 696) : 0; // proporción del PNG recortado
-  if (img) doc.image(img, left, top, { width: 120 });
+  const h = img ? LOGO_W * (306 / 1147) : 0; // proporción del PNG recortado
+  if (img) doc.image(img, left, top, { width: LOGO_W });
   doc
     .font("Helvetica")
     .fontSize(8)

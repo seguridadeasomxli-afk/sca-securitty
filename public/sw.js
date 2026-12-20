@@ -6,7 +6,7 @@
 const VERSION = "v9";
 const STATIC = `sca-static-${VERSION}`;
 const PAGES = `sca-pages-${VERSION}`;
-const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon.svg", "/brand/isologo-horizontal-blanco.svg"];
+const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon.svg", "/brand/isotipo-blanco.svg", "/brand/ui/sca-blanco.svg"];
 const WARM = ["/caseta", "/caseta/entrada", "/caseta/entrada/empleado", "/caseta/entrada/externo", "/caseta/salida", "/caseta/dentro", "/caseta/pendientes"];
 
 self.addEventListener("install", (event) => {

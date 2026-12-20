@@ -41,7 +41,7 @@ export default async function LoginPage({
       <Card className="w-full max-w-md border-t-[3px] border-t-brand-verde shadow-2xl shadow-black/30">
         <CardHeader className="items-center text-center">
           <div className="mb-3 pt-2">
-            <BrandLogo variant="vertical" width={104} />
+            <BrandLogo variant="vertical" size="lg" />
           </div>
           <CardTitle className="text-xl font-semibold">Control de Accesos</CardTitle>
           <CardDescription>Sistema de vigilancia y control de accesos</CardDescription>

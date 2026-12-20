@@ -9,7 +9,7 @@ export default function DisclosurePolicyPage() {
   const contact = process.env.SCA_SECURITY_CONTACT || "el contacto indicado en /.well-known/security.txt";
   return (
     <main className="mx-auto max-w-2xl space-y-4 p-6 text-sm leading-6 sm:pt-12">
-      <BrandLogo width={140} className="mb-6" />
+      <BrandLogo className="mb-6" />
       <h1 className="text-2xl font-semibold">Política de divulgación de vulnerabilidades</h1>
       <p>
         Agradecemos los reportes de buena fe sobre fallas de seguridad en el Sistema de Control de Accesos. Escríbenos a{" "}

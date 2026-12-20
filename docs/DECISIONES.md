@@ -475,4 +475,9 @@ cambio posterior no invalida lo que el oficial capturó legítimamente sin red.
   y los íconos de la app, nunca en fondos ni textos (regla del manual).
 - **Gráficas:** se conserva la paleta categórica validada para daltonismo de `analitica/dashboard-view.tsx`; los colores de
   marca no tienen suficiente separación entre sí para series.
+- **Isologo en pantalla:** el respaldo «BY IN-HSE SOLUTIONS» de los archivos del kit mide ~2 % del alto y a tamaños de
+  interfaz queda en 3–4 px (ilegible). `<BrandLogo>` arma el mismo isologo con el isotipo y el logotipo «SCA» en SVG
+  (`public/brand/ui/`) y el respaldo como texto real en Poppins Medium, mayúsculas, tracking 0.28em, mínimo 8.5 px.
+  El PNG de los PDF (`public/brand/pdf/`) se generó con esa misma composición. Los archivos originales del kit quedan en
+  `public/brand/` para usos grandes.
 - Colores de marca en Tailwind como `brand.*` (solo para superficies de marca); la UI usa los tokens semánticos de `globals.css`.

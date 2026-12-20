@@ -205,8 +205,8 @@ export function AppShell({
 /** Isologo horizontal en blanco sobre Navy Noche (kit de marca: mínimo 120 px de ancho). */
 function Brand() {
   return (
-    <div className="flex h-16 items-center px-5">
-      <BrandLogo tone="white" width={132} />
+    <div className="flex h-20 items-center px-5">
+      <BrandLogo tone="white" size="sm" />
     </div>
   );
 }

@@ -240,7 +240,7 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 - **Idempotencia:** los registros de caseta llevan `clientId` (UUID del dispositivo).
 - **Marca (D-063):** colores siempre por tokens (`bg-primary`, `text-muted-foreground`…) o `brand.*` de Tailwind, nunca hex
   sueltos en componentes; no poner texto blanco sobre Verde Acceso (no cumple AA); el degradado solo en isotipo/íconos;
-  logotipos por `<BrandLogo>` respetando los mínimos del manual (horizontal 120 px, vertical 80 px). Fuentes nuevas: locales, sin CDN.
+  logotipos siempre por `<BrandLogo>` (tamaños `sm`/`md`/`lg`; nunca el isologo del kit en `<img>` a tamaño de interfaz: su respaldo queda ilegible). Fuentes nuevas: locales, sin CDN.
 - Decisiones ante ambigüedad → `docs/DECISIONES.md` (D-xxx).
 - Commits pequeños por funcionalidad, mensaje en inglés en imperativo.
 

@@ -27,7 +27,7 @@ export default async function ConfirmIdentityPage({ searchParams }: { searchPara
   if (sp.listo === "1" && next.startsWith("/api/")) {
     return (
       <main className="mx-auto max-w-md space-y-4 p-6 sm:pt-16">
-        <BrandLogo width={140} className="mb-6" />
+        <BrandLogo className="mb-6" />
         <h1 className="flex items-center gap-2 text-xl font-semibold">
           <ShieldCheck className="size-6 text-brand-verde" /> Identidad confirmada
         </h1>
@@ -43,7 +43,7 @@ export default async function ConfirmIdentityPage({ searchParams }: { searchPara
   const req = await reauthRequirements(user.id);
   return (
     <main className="mx-auto max-w-md space-y-4 p-6 sm:pt-16">
-        <BrandLogo width={140} className="mb-6" />
+        <BrandLogo className="mb-6" />
       <div>
         <h1 className="flex items-center gap-2 text-xl font-semibold">
           <ShieldCheck className="size-6 text-brand-verde" /> Confirma tu identidad

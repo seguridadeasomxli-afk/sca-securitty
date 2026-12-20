@@ -10,7 +10,7 @@ export function RecoveryShell({ title, description, children }: { title: string;
       <Card className="w-full max-w-md border-t-[3px] border-t-brand-verde shadow-2xl shadow-black/30">
         <CardHeader className="items-center text-center">
           <div className="mb-3 pt-2">
-            <BrandLogo width={150} />
+            <BrandLogo size="md" />
           </div>
           <KeyRound className="size-6 text-brand-verde" aria-hidden="true" />
           <CardTitle className="text-2xl">{title}</CardTitle>
