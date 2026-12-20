@@ -17,6 +17,7 @@ export interface SweepResult {
   visitorNoHost: number;
   utilityOverdue: number;
   expiredDocuments: number;
+  dockCallOverdue: number;
 }
 
 /**
@@ -30,6 +31,7 @@ export async function runAlertSweeps(now = new Date()): Promise<SweepResult> {
     visitorNoHost: await sweepVisitorNoHost(now, settings["alerts.visitorHostMinutes"]),
     utilityOverdue: await sweepUtilityOverdue(now),
     expiredDocuments: await sweepExpiredDocuments(now),
+    dockCallOverdue: await sweepDockCalls(now, Number(settings["dockCalls.notifyMinutes"]), Number(settings["dockCalls.entryMinutes"])),
   };
 }
 
@@ -201,6 +203,50 @@ async function sweepUtilityOverdue(now: Date): Promise<number> {
       }),
     );
     created++;
+  }
+  return created;
+}
+
+/**
+ * Llamadas a andén desde el patio pensión (D-064): alerta una sola vez por fase cuando la caseta del
+ * patio no ha avisado al operador en N min, o la unidad no ha entrado por la caseta de carga en M min
+ * (contados desde la llamada). Los minutos son globales (Configuración → Llamadas a andén).
+ */
+async function sweepDockCalls(now: Date, notifyMinutes: number, entryMinutes: number): Promise<number> {
+  const calls = await prisma.dockCall.findMany({
+    where: {
+      OR: [
+        { status: "PENDING", notifyAlertAt: null, requestedAt: { lt: new Date(now.getTime() - notifyMinutes * 60_000) } },
+        { status: { in: ["PENDING", "NOTIFIED", "EN_ROUTE"] }, entryAlertAt: null, requestedAt: { lt: new Date(now.getTime() - entryMinutes * 60_000) } },
+      ],
+    },
+    include: { dock: { select: { name: true } }, pensionStay: { select: { tractorEconomic: true, trailerEconomic: true, arrivalCheckpointId: true } } },
+  });
+  let created = 0;
+  for (const c of calls) {
+    const unit = c.pensionStay.tractorEconomic ? `tracto ${c.pensionStay.tractorEconomic}` : `remolque ${c.pensionStay.trailerEconomic ?? ""}`;
+    const minutes = Math.floor((now.getTime() - c.requestedAt.getTime()) / 60_000);
+    const entryLate = !c.entryAlertAt && minutes >= entryMinutes;
+    const phase = entryLate ? "entry" : "notify";
+    await prisma.$transaction(async (tx) => {
+      // Marca primero (condicional): dos réplicas del programador no duplican la alerta
+      const upd = await tx.dockCall.updateMany({
+        where: { id: c.id, ...(entryLate ? { entryAlertAt: null } : { notifyAlertAt: null, status: "PENDING" }) },
+        data: entryLate ? { entryAlertAt: now, ...(c.status === "PENDING" && !c.notifyAlertAt ? { notifyAlertAt: now } : {}) } : { notifyAlertAt: now },
+      });
+      if (upd.count !== 1) return;
+      await createAlert(tx, {
+        siteId: c.siteId,
+        checkpointId: c.pensionStay.arrivalCheckpointId,
+        type: "DOCK_CALL_OVERDUE",
+        severity: c.priority === "URGENT" || entryLate ? "HIGH" : "MEDIUM",
+        title: entryLate
+          ? `Llamada a ${c.dock.name} sin entrar por caseta de carga (${minutes} min): ${unit}`
+          : `Llamada a ${c.dock.name} sin avisar al operador (${minutes} min): ${unit}`,
+        details: { dockCallId: c.id, phase, minutes, priority: c.priority },
+      });
+      created++;
+    });
   }
   return created;
 }

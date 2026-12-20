@@ -124,3 +124,111 @@ export async function pensionStayDetail(siteId: string, id: string) {
   };
 }
 export type PensionStayDetail = NonNullable<Awaited<ReturnType<typeof pensionStayDetail>>>;
+
+/** Llamadas a andén que la caseta del patio pensión debe atender (las urgentes primero). */
+export async function pensionCalls(siteId: string) {
+  const rows = await withSiteScope([siteId], () =>
+    prisma.dockCall.findMany({
+      where: { siteId, status: { in: ["PENDING", "NOTIFIED"] } },
+      include: {
+        dock: { select: { name: true } },
+        pensionStay: { select: { id: true, kind: true, tractorEconomic: true, tractorPlate: true, trailerEconomic: true, driverName: true, location: true, carrierSnapshot: true } },
+      },
+      orderBy: { requestedAt: "asc" },
+    }),
+  );
+  const now = Date.now();
+  return rows
+    .map((c) => ({
+      id: c.id,
+      status: c.status,
+      priority: c.priority,
+      note: c.note,
+      dock: c.dock.name,
+      minutes: Math.floor((now - c.requestedAt.getTime()) / 60_000),
+      stay: c.pensionStay,
+    }))
+    .sort((a, b) => Number(b.priority === "URGENT") - Number(a.priority === "URGENT") || Number(a.status === "NOTIFIED") - Number(b.status === "NOTIFIED"));
+}
+export type PensionCall = Awaited<ReturnType<typeof pensionCalls>>[number];
+
+/** Unidades con salida del patio pensión que deben entrar por la caseta de carga. */
+export async function enRouteCalls(siteId: string) {
+  const rows = await withSiteScope([siteId], () =>
+    prisma.dockCall.findMany({
+      where: { siteId, status: "EN_ROUTE" },
+      include: { dock: { select: { name: true } }, pensionStay: { select: { kind: true, tractorEconomic: true, tractorPlate: true, trailerEconomic: true, carrierSnapshot: true } } },
+      orderBy: [{ priority: "desc" }, { departedAt: "asc" }],
+    }),
+  );
+  const now = Date.now();
+  return rows.map((c) => ({
+    id: c.id,
+    priority: c.priority,
+    dock: c.dock.name,
+    minutes: c.departedAt ? Math.floor((now - c.departedAt.getTime()) / 60_000) : 0,
+    ...c.pensionStay,
+  }));
+}
+
+/** Busca por placas o económico una unidad en camino desde el patio pensión (aviso en la caseta de carga). */
+export async function enRouteCallFor(siteId: string, term: string) {
+  const t = term.trim();
+  if (t.length < 3) return null;
+  const plate = normalizePlate(t);
+  const c = await withSiteScope([siteId], () =>
+    prisma.dockCall.findFirst({
+      where: {
+        siteId,
+        status: "EN_ROUTE",
+        pensionStay: { OR: [{ tractorPlate: plate }, { tractorEconomic: { equals: t, mode: "insensitive" } }, { trailerEconomic: { equals: t, mode: "insensitive" } }] },
+      },
+      include: { dock: { select: { name: true } } },
+    }),
+  );
+  return c ? { id: c.id, dock: c.dock.name, priority: c.priority } : null;
+}
+
+/**
+ * Datos para prellenar la entrada en la caseta de carga desde la llamada. Los sellos NO se prellenan:
+ * el guardia los captura a ciegas y el servidor los compara con los del patio pensión (D-030).
+ */
+export async function callPrefill(siteId: string, dockCallId: string) {
+  const c = await withSiteScope([siteId], () =>
+    prisma.dockCall.findFirst({
+      where: { id: dockCallId, siteId, status: "EN_ROUTE" },
+      include: { dock: { select: { id: true, name: true } }, pensionStay: { include: { driverPerson: { include: { driver: { select: { licenseType: true } } } } } } },
+    }),
+  );
+  if (!c) return null;
+  const s = c.pensionStay;
+  return {
+    dockCallId: c.id,
+    dockId: c.dock.id,
+    dockName: c.dock.name,
+    priority: c.priority,
+    note: c.note,
+    kind: s.kind,
+    driver:
+      s.kind === "UNIT_WITH_DRIVER" && s.driverName
+        ? {
+            personId: s.driverPersonId,
+            fullName: s.driverName,
+            licenseNumber: s.licenseNumber ?? "",
+            licenseType: s.driverPerson?.driver?.licenseType ?? "E",
+            licenseExpiresAt: s.licenseExpiresAt ? s.licenseExpiresAt.toISOString().slice(0, 10) : "",
+          }
+        : null,
+    carrierId: s.carrierCompanyId,
+    carrierName: s.carrierSnapshot,
+    tractorPlate: s.tractorPlate ?? "",
+    tractorEconomic: s.tractorEconomic ?? "",
+    trailer: s.trailerEconomic ? { economic: s.trailerEconomic, plate: s.trailerPlate ?? "", type: s.trailerType ?? "DRY_VAN", containerNumber: s.containerNumber ?? "" } : null,
+    movementTypeId: s.movementTypeId,
+    operationTypeId: s.operationTypeId,
+    shipmentCode: s.shipmentCode ?? "",
+    customerRef: s.customerRef ?? "",
+    loaded: s.loaded,
+  };
+}
+export type CallPrefill = NonNullable<Awaited<ReturnType<typeof callPrefill>>>;

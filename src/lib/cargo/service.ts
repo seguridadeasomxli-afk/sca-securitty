@@ -181,6 +181,24 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
   if (!operation) throw new AccessError("Tipo de operación inválido.");
   if (rules.requiresTrailer && !input.hasTrailer) throw new AccessError(`${movement.name} requiere remolque.`);
 
+  // Llamada a andén desde el patio pensión (D-064): la unidad debe haber salido del patio y ser la llamada
+  const pensionCall = input.dockCallId
+    ? await prisma.dockCall.findFirst({ where: { id: input.dockCallId, siteId: cp.siteId }, include: { dock: true, pensionStay: { include: { seals: true } } } })
+    : null;
+  if (input.dockCallId && !pensionCall) throw new AccessError("La llamada a andén no existe en este sitio.");
+  if (pensionCall) {
+    if (pensionCall.status !== "EN_ROUTE") {
+      throw new AccessError(
+        pensionCall.status === "ATTENDED" ? "Esta llamada ya se atendió con otra entrada." : pensionCall.status === "CANCELLED" ? "Embarques canceló esta llamada." : "La unidad no tiene salida del patio pensión: pide a la caseta del patio que le dé salida.",
+      );
+    }
+    const ps = pensionCall.pensionStay;
+    if (ps.tractorPlate && normalizePlate(ps.tractorPlate) !== normalizePlate(input.tractorPlate)) throw new AccessError(`Las placas no coinciden con la unidad llamada desde pensión (${ps.tractorEconomic ?? ps.tractorPlate}).`);
+    if (ps.trailerEconomic && (!input.hasTrailer || input.trailer?.economic.toUpperCase() !== ps.trailerEconomic.toUpperCase())) {
+      throw new AccessError(`El remolque no coincide con el llamado desde pensión (${ps.trailerEconomic}).`);
+    }
+  }
+
   const carrier = input.carrierCompanyId ? await prisma.company.findFirst({ where: { id: input.carrierCompanyId, deletedAt: null } }) : null;
   if (input.carrierCompanyId && !carrier) throw new AccessError("La empresa transportista no existe.");
   const carrierSnapshot = carrier ? (carrier.tradeName ?? carrier.legalName) : input.carrierName!.trim();
@@ -273,21 +291,26 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
   const outcome = inspectionOutcome(input.inspection.items);
   if (!outcome.complete) throw new AccessError("La inspección de 17 puntos está incompleta.");
   const shipment = input.shipmentCode ? await prisma.shipment.findUnique({ where: { siteId_code: { siteId: cp.siteId, code: input.shipmentCode } } }) : null;
-  const sealCheck =
-    shipment && shipment.documentedSeals.length && input.loadedOnEntry ? compareSeals(shipment.documentedSeals, input.seals.map((s) => s.number)) : null;
-  const documented = new Set((shipment?.documentedSeals ?? []).map(normalizePlate));
+  // Sellos esperados: los registrados (con foto) en el patio pensión; si no, los documentados del embarque.
+  // El guardia los captura a ciegas (D-030): nunca se le muestran.
+  const pensionSeals = pensionCall?.pensionStay.loaded ? pensionCall.pensionStay.seals.map((x) => x.number) : [];
+  const expectedSeals = pensionSeals.length ? pensionSeals : shipment && shipment.documentedSeals.length && input.loadedOnEntry ? shipment.documentedSeals : null;
+  const sealSource = pensionSeals.length ? "los registrados en el patio pensión" : `el embarque ${shipment?.code ?? ""}`;
+  const sealCheck = expectedSeals ? compareSeals(expectedSeals, input.seals.map((s) => s.number)) : null;
+  const documented = new Set((expectedSeals ?? []).map(normalizePlate));
 
   const deniedByList = decision.kind === "deny";
   const rejected = outcome.result === "REJECTED";
   const denied = deniedByList || rejected;
   const sealMismatch = !denied && sealCheck !== null && !sealCheck.matches;
   const blockedReason = sealMismatch
-    ? `Sellos de entrada no coinciden con el embarque ${shipment!.code}${sealCheck!.missing.length ? ` · faltan: ${sealCheck!.missing.join(", ")}` : ""}${sealCheck!.unexpected.length ? ` · no documentados: ${sealCheck!.unexpected.join(", ")}` : ""}`
+    ? `Sellos de entrada no coinciden con ${sealSource}${sealCheck!.missing.length ? ` · faltan: ${sealCheck!.missing.join(", ")}` : ""}${sealCheck!.unexpected.length ? ` · no documentados: ${sealCheck!.unexpected.join(", ")}` : ""}`
     : null;
   const denyReasons = [...(decision.kind === "deny" ? decision.reasons : []), ...(rejected ? [`Inspección de 17 puntos rechazada (puntos ${outcome.failed.join(", ")})`] : [])];
 
-  const dock = input.dockId ? await prisma.dock.findFirst({ where: { id: input.dockId, siteId: cp.siteId, active: true, deletedAt: null } }) : null;
-  if (input.dockId && !dock) throw new AccessError("El andén no existe en este sitio.");
+  const dockId = pensionCall?.dockId ?? input.dockId;
+  const dock = dockId ? await prisma.dock.findFirst({ where: { id: dockId, siteId: cp.siteId, active: true, deletedAt: null } }) : null;
+  if (dockId && !dock) throw new AccessError("El andén no existe en este sitio.");
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -397,6 +420,20 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
       });
       await saveInspection(tx, { cargoAccessId: ca.id, phase: "ENTRY", inspection: input.inspection, result: outcome.result, userId: user.id, siteCode: cp.site.code });
 
+      if (pensionCall) {
+        const upd = await tx.dockCall.updateMany({
+          where: { id: pensionCall.id, status: "EN_ROUTE" },
+          data: denied
+            ? { status: "CANCELLED", cancelledAt: now, cancelledById: user.id, cancelReason: "Entrada negada en la caseta de carga.", cargoAccessId: ca.id }
+            : { status: "ATTENDED", attendedAt: now, cargoAccessId: ca.id },
+        });
+        if (upd.count !== 1) throw new AccessError("La llamada a andén acaba de atenderse en otra caseta.");
+        await writeAudit(
+          { userId: user.id, action: denied ? "DOCK_CALL_CANCELLED" : "DOCK_CALL_ATTENDED", entityType: "DockCall", entityId: pensionCall.id, after: { cargoAccessId: ca.id, dock: pensionCall.dock.code, sealsMatch: sealCheck?.matches ?? null } },
+          tx,
+        );
+      }
+
       if (denied) {
         await storeEvidence(tx, { kind: "PERSON_PHOTO", entityType: "CargoAccess", entityId: ca.id, dataUrl: input.driver.photo, uploadedById: user.id, siteCode: cp.site.code });
         if (deniedByList) {
@@ -488,8 +525,8 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
           checkpointId: cp.id,
           type: "SEAL_MISMATCH",
           severity: "CRITICAL",
-          title: `Sello de entrada no coincide: tracto ${input.tractorEconomic} / ${shipment!.code}`,
-          details: { phase: "ENTRY", expected: shipment!.documentedSeals, actual: input.seals.map((s) => s.number), missing: sealCheck!.missing, unexpected: sealCheck!.unexpected },
+          title: `Sello de entrada no coincide: tracto ${input.tractorEconomic} / ${pensionSeals.length ? "patio pensión" : shipment!.code}`,
+          details: { phase: "ENTRY", source: pensionSeals.length ? "PENSION" : "SHIPMENT", expected: expectedSeals, actual: input.seals.map((s) => s.number), missing: sealCheck!.missing, unexpected: sealCheck!.unexpected },
           cargoAccessId: ca.id,
         });
         await writeAudit({ userId: user.id, action: "EXIT_BLOCKED", entityType: "CargoAccess", entityId: ca.id, after: { reason: blockedReason, alertId: a.id } }, tx);
@@ -511,6 +548,7 @@ export async function registerCargoEntry(user: CurrentUser, input: CargoEntryInp
             inspection: outcome.result,
             checkpoint: cp.code,
             supervisorId,
+            dockCallId: pensionCall?.id ?? null,
           },
         },
         tx,

@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, Container, Search, Truck } from "lucide-react";
+import { ArrowLeft, Container, Megaphone, Search, Truck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { LiveRefresh } from "@/components/app/live-refresh";
+import { enRouteCalls } from "@/lib/pension/queries";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { requirePagePermission } from "@/lib/auth/session";
@@ -15,7 +18,7 @@ export default async function CargaPage({ searchParams }: { searchParams: Promis
   const { checkpoint, cfg } = await casetaContext(user);
   if (!cfg.any("cargo")) return <ModuleOff title="Carga no disponible" reason={cfg.reason("cargo.entry")} />;
   const { q } = await searchParams;
-  const [rows, counts] = await Promise.all([cargoInside(checkpoint.siteId, { q }), cargoCounts(checkpoint.siteId)]);
+  const [rows, counts, enRoute] = await Promise.all([cargoInside(checkpoint.siteId, { q }), cargoCounts(checkpoint.siteId), cfg.on("cargo.entry") ? enRouteCalls(checkpoint.siteId) : []]);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-3">
@@ -23,7 +26,42 @@ export default async function CargaPage({ searchParams }: { searchParams: Promis
           <ArrowLeft /> Caseta
         </Link>
         <h1 className="text-2xl font-bold">Transporte de carga</h1>
+        <span className="ml-auto">
+          <LiveRefresh siteId={checkpoint.siteId} entityTypes={["DockCall", "CargoAccess"]} />
+        </span>
       </div>
+      {enRoute.length > 0 && (
+        <section className="space-y-2" data-testid="cargo-en-route">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <Megaphone className="size-5" /> En camino desde el patio pensión ({enRoute.length})
+          </h2>
+          <ul className="space-y-2">
+            {enRoute.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/caseta/carga/entrada?llamada=${c.id}`}
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 p-4 hover:bg-accent ${c.priority === "URGENT" ? "border-destructive bg-destructive/10" : "border-warning bg-warning/10"}`}
+                >
+                  <span>
+                    <span className="block text-lg font-bold">
+                      {c.tractorEconomic ? `${c.tractorEconomic} · ${c.tractorPlate}` : `Remolque ${c.trailerEconomic} (con tracto de yarda)`}
+                      {c.tractorEconomic && c.trailerEconomic && <span className="font-normal"> · remolque {c.trailerEconomic}</span>}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {c.carrierSnapshot} · salió hace {c.minutes} min
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2 text-lg font-bold">
+                    {c.dock}
+                    {c.priority === "URGENT" && <Badge variant="destructive">Urgente</Badge>}
+                    <span className="text-sm font-semibold underline">Registrar entrada</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {cfg.on("cargo.entry") && <Link href="/caseta/carga/entrada" className="flex items-center gap-4 rounded-xl bg-success p-6 text-success-foreground shadow-sm">
           <Truck className="size-12 shrink-0" />

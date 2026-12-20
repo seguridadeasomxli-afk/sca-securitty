@@ -14,7 +14,7 @@ const GUARDED: Record<string, string[]> = {
   "src/lib/shift/service.ts": ["addShiftLog", "registerHandover"],
   "src/lib/visits/service.ts": ["createVisit"],
   "src/lib/muster/service.ts": ["startMuster"],
-  "src/lib/pension/service.ts": ["registerPensionArrival", "registerPensionLeave"],
+  "src/lib/pension/service.ts": ["registerPensionArrival", "registerPensionLeave", "notifyDockCall", "departPensionToPlant"],
 };
 
 function functions(src: string): Map<string, string> {

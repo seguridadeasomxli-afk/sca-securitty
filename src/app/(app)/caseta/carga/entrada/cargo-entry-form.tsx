@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { CustomFieldInputs, customPayload, fieldsFor, type CustomFieldUi, type CustomValues } from "@/components/caseta/custom-fields";
-import { LogIn, Plus, ShieldAlert, Trash2, Truck, UserCheck } from "lucide-react";
+import Link from "next/link";
+import { LogIn, Megaphone, Plus, ShieldAlert, Trash2, Truck, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,11 +20,13 @@ import { SupervisorAuthCard, emptySupervisor } from "@/components/caseta/supervi
 import { TRAILER_TYPE } from "@/lib/labels";
 import type { CargoFormOptions } from "@/lib/cargo/queries";
 import type { CargoEntryResult } from "@/lib/cargo/service";
+import type { CallPrefill } from "@/lib/pension/queries";
 import { isValidContainerNumber } from "@/lib/vehicles/rules";
 import {
   cargoEntryAction,
   cargoPrecheckAction,
   driverLookupAction,
+  pensionCallLookupAction,
   shipmentLookupAction,
   tractorLookupAction,
   trailerLookupAction,
@@ -32,42 +35,56 @@ import {
 type Movement = "LOAD" | "UNLOAD" | "EMPTY" | "TRAILER_SWAP" | "YARD_MOVE";
 const LICENSE_TYPES = ["A", "B", "C", "D", "E", "F"];
 
-export function CargoEntryForm({ checkpointId, options, customFields = [] }: { checkpointId: string; options: CargoFormOptions; customFields?: CustomFieldUi[] }) {
+export function CargoEntryForm({
+  checkpointId,
+  options,
+  customFields = [],
+  prefill = null,
+}: {
+  checkpointId: string;
+  options: CargoFormOptions;
+  customFields?: CustomFieldUi[];
+  /** Llamada a andén desde el patio pensión (D-064): datos prellenados; los sellos se capturan a ciegas. */
+  prefill?: CallPrefill | null;
+}) {
+  const p = prefill;
   const [clientId] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
 
   // Chofer
-  const [license, setLicense] = useState("");
-  const [driverPersonId, setDriverPersonId] = useState<string | null>(null);
-  const [driverName, setDriverName] = useState("");
-  const [licenseType, setLicenseType] = useState("E");
-  const [licenseExpires, setLicenseExpires] = useState("");
+  const [license, setLicense] = useState(p?.driver?.licenseNumber ?? "");
+  const [driverPersonId, setDriverPersonId] = useState<string | null>(p?.driver?.personId ?? null);
+  const [driverName, setDriverName] = useState(p?.driver?.fullName ?? "");
+  const [licenseType, setLicenseType] = useState(p?.driver?.licenseType ?? "E");
+  const [licenseExpires, setLicenseExpires] = useState(p?.driver?.licenseExpiresAt ?? "");
   const [driverPhoto, setDriverPhoto] = useState<string | null>(null);
   const [previousPhoto, setPreviousPhoto] = useState<string | null>(null);
   const [knownDriver, setKnownDriver] = useState<string | null>(null);
   // Transportista y unidad
-  const [carrierId, setCarrierId] = useState<string | null>(null);
-  const [carrierName, setCarrierName] = useState("");
-  const [tractorPlate, setTractorPlate] = useState("");
+  const [carrierId, setCarrierId] = useState<string | null>(p?.carrierId ?? null);
+  const [carrierName, setCarrierName] = useState(p && !p.carrierId ? p.carrierName : "");
+  // Remolque solo: lo mueve el tracto de yarda, que se captura aquí como cualquier tracto
+  const [tractorPlate, setTractorPlate] = useState(p?.tractorPlate ?? "");
   const [tractorPlateState, setTractorPlateState] = useState("");
-  const [tractorEconomic, setTractorEconomic] = useState("");
-  const [hasTrailer, setHasTrailer] = useState(true);
-  const [trailerEconomic, setTrailerEconomic] = useState("");
-  const [trailerPlate, setTrailerPlate] = useState("");
-  const [trailerType, setTrailerType] = useState(options.trailerTypes[0]?.value ?? "DRY_VAN");
-  const [container, setContainer] = useState("");
+  const [tractorEconomic, setTractorEconomic] = useState(p?.tractorEconomic ?? "");
+  const [hasTrailer, setHasTrailer] = useState(p ? !!p.trailer : true);
+  const [trailerEconomic, setTrailerEconomic] = useState(p?.trailer?.economic ?? "");
+  const [trailerPlate, setTrailerPlate] = useState(p?.trailer?.plate ?? "");
+  const [trailerType, setTrailerType] = useState(p?.trailer?.type ?? options.trailerTypes[0]?.value ?? "DRY_VAN");
+  const [container, setContainer] = useState(p?.trailer?.containerNumber ?? "");
   const [trailerNote, setTrailerNote] = useState<string | null>(null);
   // Operación
-  const [movementId, setMovementId] = useState<string | null>(null);
+  const [movementId, setMovementId] = useState<string | null>(p && options.movements.some((m) => m.id === p.movementTypeId) ? p.movementTypeId : null);
   const movement = (options.movements.find((m) => m.id === movementId)?.code ?? null) as Movement | null;
-  const [operationId, setOperationId] = useState<string | null>(null);
-  const [shipmentCode, setShipmentCode] = useState("");
+  const [operationId, setOperationId] = useState<string | null>(p && options.operations.some((o) => o.id === p.operationTypeId) ? p.operationTypeId : null);
+  const [shipmentCode, setShipmentCode] = useState(p?.shipmentCode ?? "");
   const [shipmentNote, setShipmentNote] = useState<string | null>(null);
-  const [customerRef, setCustomerRef] = useState("");
+  const [customerRef, setCustomerRef] = useState(p?.customerRef ?? "");
   const [bolNumber, setBolNumber] = useState("");
-  const [loaded, setLoaded] = useState<boolean | null>(null);
-  const [dockId, setDockId] = useState("");
+  const [loaded, setLoaded] = useState<boolean | null>(p ? p.loaded : null);
+  const [dockId, setDockId] = useState(p?.dockId ?? "");
+  const [callHint, setCallHint] = useState<{ id: string; dock: string; priority: string } | null>(null);
   const [seals, setSeals] = useState<SealDraft[]>([]);
   const [inspection, setInspection] = useState(newInspection);
   const [companions, setCompanions] = useState<{ fullName: string; idTypeId: string; idNumber: string }[]>([]);
@@ -131,6 +148,7 @@ export function CargoEntryForm({ checkpointId, options, customFields = [] }: { c
   const lookupTractor = (term: string) => {
     if (term.trim().length < 3) return;
     start(async () => {
+      if (!p) setCallHint(await pensionCallLookupAction(checkpointId, term));
       const t = await tractorLookupAction(term);
       if (t) {
         setTractorPlate((x) => x || t.plate);
@@ -204,6 +222,7 @@ export function CargoEntryForm({ checkpointId, options, customFields = [] }: { c
         seals: hasTrailer ? sealsPayload(seals) : [],
         inspection: insp,
         dockId: dockId || null,
+        dockCallId: p?.dockCallId ?? null,
         companions,
         notes: notes || null,
         alertId: supervisorNeeded?.alertId ?? null,
@@ -269,6 +288,26 @@ export function CargoEntryForm({ checkpointId, options, customFields = [] }: { c
       }}
     >
       <div ref={topRef} />
+      {p && (
+        <Alert variant={p.priority === "URGENT" ? "destructive" : "warning"} className="text-base" data-testid="pension-call-banner">
+          <p className="flex items-center gap-2 font-bold">
+            <Megaphone className="!size-5" /> Llamada a {p.dockName} desde patio pensión{p.priority === "URGENT" ? " (URGENTE)" : ""}
+          </p>
+          <p>Datos prellenados desde el patio pensión: verifícalos contra la unidad. Captura los sellos que veas; se comparan con los registrados en pensión.</p>
+          {p.kind === "TRAILER_ONLY" && <p className="font-semibold">Remolque solo: captura el tracto de yarda y a su operador.</p>}
+          {p.note && <p>Nota de Embarques: «{p.note}»</p>}
+        </Alert>
+      )}
+      {callHint && (
+        <Alert variant="warning" className="text-base" data-testid="pension-call-hint">
+          <p className="font-bold">
+            Esta unidad viene llamada a {callHint.dock} desde el patio pensión{callHint.priority === "URGENT" ? " (urgente)" : ""}.
+          </p>
+          <Link href={`/caseta/carga/entrada?llamada=${callHint.id}`} className="font-semibold underline">
+            Abrir la entrada prellenada
+          </Link>
+        </Alert>
+      )}
       {formError && <Alert variant="destructive" className="text-base font-semibold">{formError}</Alert>}
       {warnings.length > 0 && (
         <Alert variant={blocked ? "destructive" : "warning"} className="space-y-1 text-base">
@@ -462,7 +501,7 @@ export function CargoEntryForm({ checkpointId, options, customFields = [] }: { c
             )}
             <div className="space-y-2">
               <Label htmlFor="dock">Andén asignado</Label>
-              <NativeSelect id="dock" className="h-12 text-base" value={dockId} onChange={(e) => setDockId(e.target.value)}>
+              <NativeSelect id="dock" className="h-12 text-base" value={dockId} onChange={(e) => setDockId(e.target.value)} disabled={!!p}>
                 <option value="">Sin asignar (se asigna después)</option>
                 {options.docks.map((d) => (
                   <option key={d.id} value={d.id}>

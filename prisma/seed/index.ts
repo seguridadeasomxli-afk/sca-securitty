@@ -1693,10 +1693,11 @@ async function seedPensionYard(sites: { id: string; code: string; docks: string[
         licenseExpiresAt: d?.licenseExpiresAt ?? null,
         carrierCompanyId: carrier?.id ?? null,
         carrierSnapshot: carrier ? (carrier.tradeName ?? carrier.legalName) : "Transportes del Desierto",
-        tractorPlate: u.plate ?? null,
+        // Placas normalizadas, como las guarda la caseta (sin guiones ni espacios)
+        tractorPlate: u.plate ? u.plate.replace(/[^A-Z0-9]/g, "") : null,
         tractorEconomic: u.economic ?? null,
         trailerEconomic: u.trailer,
-        trailerPlate: u.trailerPlate,
+        trailerPlate: u.trailerPlate ? u.trailerPlate.replace(/[^A-Z0-9]/g, "") : null,
         trailerType: "DRY_VAN",
         movementTypeId: u.movement,
         operationTypeId: u.operation,

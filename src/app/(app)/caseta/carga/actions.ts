@@ -13,6 +13,7 @@ import {
   type CargoExitResult,
 } from "@/lib/cargo/service";
 import { normalizePlate } from "@/lib/vehicles/rules";
+import { enRouteCallFor } from "@/lib/pension/queries";
 import { failure, type ActionResult, requireWithQuota } from "../action-utils";
 
 export async function driverLookupAction(license: string): Promise<DriverLookup | null> {
@@ -34,6 +35,13 @@ export async function shipmentLookupAction(checkpointId: string, code: string) {
   const user = await requireWithQuota("cargo.entry.create", "search");
   const cp = await resolveCheckpoint(user, checkpointId);
   return shipmentLookup(cp.siteId, code.slice(0, 40));
+}
+
+/** ¿La unidad viene llamada desde el patio pensión? (aviso al teclear placas o económico). */
+export async function pensionCallLookupAction(checkpointId: string, term: string) {
+  const user = await requireWithQuota("cargo.entry.create", "search");
+  const cp = await resolveCheckpoint(user, checkpointId);
+  return enRouteCallFor(cp.siteId, term.slice(0, 30));
 }
 
 /** Revisión previa (lista restringida y vencimientos) mientras el guardia captura. */

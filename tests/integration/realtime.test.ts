@@ -132,7 +132,7 @@ describe("alertas", () => {
   it("las revisiones periódicas son idempotentes", async () => {
     await runAlertSweeps();
     const second = await runAlertSweeps();
-    expect(second).toEqual({ overstay: 0, visitorNoHost: 0, utilityOverdue: 0, expiredDocuments: 0 });
+    expect(second).toEqual({ overstay: 0, visitorNoHost: 0, utilityOverdue: 0, expiredDocuments: 0, dockCallOverdue: 0 });
   });
 
   it("el despachador avisa una sola vez y crea notificaciones a supervisores del sitio", async () => {

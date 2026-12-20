@@ -125,6 +125,8 @@ export const cargoEntrySchema = z
     seals: sealListSchema,
     inspection: inspectionSchema,
     dockId: id.optional().nullable(),
+    /** Llamada a andén desde el patio pensión que atiende esta entrada (D-064). */
+    dockCallId: id.optional().nullable(),
     companions: z.array(companionSchema).max(3, "Máximo 3 acompañantes.").default([]),
     notes: z.string().trim().max(1000).optional().nullable(),
     alertId: id.optional().nullable(),

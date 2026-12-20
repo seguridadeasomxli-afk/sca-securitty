@@ -42,7 +42,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /caseta/novedades | (app)/caseta/novedades/page.tsx | requirePagePermission | shift.log |
 | /caseta/patio | (app)/caseta/patio/page.tsx | requirePagePermission | cargo.entry.create |
 | /caseta/pendientes | (app)/caseta/pendientes/page.tsx | requirePagePermission | access.entry.create |
-| /caseta/pension | (app)/caseta/pension/page.tsx | requirePagePermission | pension.entry.create |
+| /caseta/pension | (app)/caseta/pension/page.tsx | requirePagePermission | dockcall.attend, pension.entry.create |
 | /caseta/pension/[id] | (app)/caseta/pension/[id]/page.tsx | requirePagePermission | pension.entry.create |
 | /caseta/pension/llegada | (app)/caseta/pension/llegada/page.tsx | requirePagePermission | pension.entry.create |
 | /caseta/salida | (app)/caseta/salida/page.tsx | requirePagePermission | access.exit.create, cargo.entry.create, inside.view, vehicle.entry.create |
@@ -111,7 +111,7 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | /api/security-txt | GET | (pública) |  |  |
 | /api/tareas/[job] | POST | isValidTaskToken |  |  |
 
-## Server Actions (86)
+## Server Actions (89)
 
 | Archivo | Acción | Guardas | Permisos |
 |---|---|---|---|
@@ -157,10 +157,13 @@ dinámica están en `security/EVIDENCIAS/ola4/matriz-autorizacion.md`.
 | (app)/caseta/carga/actions.ts | cargoPrecheckAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | dockActionAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | driverLookupAction | requireWithQuota | cargo.entry.create |
+| (app)/caseta/carga/actions.ts | pensionCallLookupAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | shipmentLookupAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | tractorLookupAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | trailerLookupAction | requireWithQuota | cargo.entry.create |
 | (app)/caseta/carga/actions.ts | yardLocationAction | requireWithQuota | cargo.entry.create |
+| (app)/caseta/pension/actions.ts | departPensionAction | requireWithQuota | dockcall.attend |
+| (app)/caseta/pension/actions.ts | notifyDockCallAction | requireWithQuota | dockcall.attend |
 | (app)/caseta/pension/actions.ts | pensionArrivalAction | requireWithQuota | pension.entry.create |
 | (app)/caseta/pension/actions.ts | pensionDriverLookupAction | requireWithQuota | pension.entry.create |
 | (app)/caseta/pension/actions.ts | pensionLeaveAction | requireWithQuota | pension.entry.create |

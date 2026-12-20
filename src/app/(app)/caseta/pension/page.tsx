@@ -3,12 +3,13 @@ import { ArrowLeft, Lock, Megaphone, ParkingSquare, Search } from "lucide-react"
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { requirePagePermission } from "@/lib/auth/session";
-import { pensionCounts, pensionInventory } from "@/lib/pension/queries";
+import { can, requirePagePermission } from "@/lib/auth/session";
+import { pensionCalls, pensionCounts, pensionInventory } from "@/lib/pension/queries";
 import { DOCK_CALL_STATUS, PENSION_KIND } from "@/lib/labels";
 import { formatDuration, formatSiteTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { casetaContext } from "../config";
+import { CallsPanel } from "./calls-panel";
 import { ModuleOff } from "@/components/caseta/module-off";
 import { LiveRefresh } from "@/components/app/live-refresh";
 
@@ -19,7 +20,8 @@ export default async function PensionPage({ searchParams }: { searchParams: Prom
   const { checkpoint, cfg } = await casetaContext(user);
   if (!cfg.any("pension")) return <ModuleOff title="Patio pensión no disponible" reason={cfg.reason("pension.entry")} />;
   const { q } = await searchParams;
-  const [rows, counts] = await Promise.all([pensionInventory(checkpoint.siteId, { q }), pensionCounts(checkpoint.siteId)]);
+  const callsOn = cfg.on("pension.calls");
+  const [rows, counts, calls] = await Promise.all([pensionInventory(checkpoint.siteId, { q }), pensionCounts(checkpoint.siteId), callsOn ? pensionCalls(checkpoint.siteId) : []]);
   const tz = checkpoint.site.timezone;
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -32,6 +34,7 @@ export default async function PensionPage({ searchParams }: { searchParams: Prom
           <LiveRefresh siteId={checkpoint.siteId} entityTypes={["PensionStay", "DockCall"]} />
         </span>
       </div>
+      {callsOn && <CallsPanel checkpointId={checkpoint.id} calls={calls} canAttend={can(user, "dockcall.attend")} />}
       {cfg.on("pension.entry") && (
         <Link href="/caseta/pension/llegada" data-testid="pension-arrival" className="flex items-center gap-4 rounded-xl bg-success p-6 text-success-foreground shadow-sm">
           <ParkingSquare className="size-12 shrink-0" />

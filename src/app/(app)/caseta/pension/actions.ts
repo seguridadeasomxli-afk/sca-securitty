@@ -4,7 +4,7 @@ import { resolveCheckpoint } from "@/lib/access/service";
 import { driverLookup, tractorLookup, trailerLookup, type DriverLookup } from "@/lib/cargo/queries";
 import { screenCargo } from "@/lib/cargo/service";
 import { pensionArrivalSchema, pensionLeaveSchema } from "@/lib/pension/schemas";
-import { registerPensionArrival, registerPensionLeave, type PensionArrivalResult } from "@/lib/pension/service";
+import { departPensionToPlant, notifyDockCall, registerPensionArrival, registerPensionLeave, type PensionArrivalResult } from "@/lib/pension/service";
 import { normalizePlate } from "@/lib/vehicles/rules";
 import { failure, type ActionResult, requireWithQuota } from "../action-utils";
 
@@ -72,6 +72,35 @@ export async function pensionLeaveAction(input: unknown): Promise<ActionResult<{
     const parsed = pensionLeaveSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: "Revisa los campos marcados.", fields: fieldErrors(parsed.error) };
     return { ok: true, ...(await registerPensionLeave(user, parsed.data)) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+const callInput = (input: unknown): { checkpointId: string; dockCallId: string } | null => {
+  const v = input as { checkpointId?: unknown; dockCallId?: unknown } | null;
+  if (!v || typeof v.checkpointId !== "string" || typeof v.dockCallId !== "string") return null;
+  if (!v.checkpointId || v.checkpointId.length > 40 || !v.dockCallId || v.dockCallId.length > 40) return null;
+  return { checkpointId: v.checkpointId, dockCallId: v.dockCallId };
+};
+
+export async function notifyDockCallAction(input: unknown): Promise<ActionResult<{ message: string }>> {
+  try {
+    const user = await requireWithQuota("dockcall.attend", "write");
+    const parsed = callInput(input);
+    if (!parsed) return { ok: false, error: "Solicitud inválida." };
+    return { ok: true, ...(await notifyDockCall(user, parsed)) };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+export async function departPensionAction(input: unknown): Promise<ActionResult<{ message: string }>> {
+  try {
+    const user = await requireWithQuota("dockcall.attend", "write");
+    const parsed = callInput(input);
+    if (!parsed) return { ok: false, error: "Solicitud inválida." };
+    return { ok: true, ...(await departPensionToPlant(user, parsed)) };
   } catch (e) {
     return failure(e);
   }

@@ -56,7 +56,8 @@ test("caseta del patio pensión: llegada con sello y foto, inventario, detalle y
   expect(after?.status).toBe("LEFT");
 });
 
-test("Embarques llama a andén una unidad del patio pensión y la caseta la ve en vivo", async ({ browser }) => {
+test("flujo completo: Embarques llama, la caseta pensión avisa y da salida, la caseta de carga registra con sellos a ciegas", async ({ browser }) => {
+  test.setTimeout(180_000);
   const ship = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
   const guard = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   await login(ship, "embarques.mxl");
@@ -72,7 +73,7 @@ test("Embarques llama a andén una unidad del patio pensión y la caseta la ve e
   await guard.goto("/caseta/pension");
 
   // Unidad sin llamada → «Llamar a andén» a un andén libre
-  const candidate = ship.getByTestId("shipping-row").filter({ has: ship.getByTestId("call-dock") }).first();
+  const candidate = ship.getByTestId("shipping-row").filter({ has: ship.getByTestId("call-dock") }).filter({ hasText: "Unidad con operador" }).first();
   const eco = (await candidate.locator("p.text-lg").innerText()).split(" · ")[0]!.trim();
   const row = ship.getByTestId("shipping-row").filter({ hasText: eco }).first();
   await row.getByTestId("call-dock").click();
@@ -90,4 +91,43 @@ test("Embarques llama a andén una unidad del patio pensión y la caseta la ve e
     [eco.replace(/^Remolque /, "")],
   );
   expect(call).toMatchObject({ status: "PENDING", priority: "URGENT" });
+
+  // Caseta pensión: aviso y salida
+  const card = guard.getByTestId("pension-call").filter({ hasText: eco }).first();
+  await expect(card).toContainText("URGENTE");
+  await card.getByTestId("call-notify").click();
+  await expect(guard.getByRole("status")).toContainText("Operador avisado");
+  await guard.getByTestId("pension-call").filter({ hasText: eco }).first().getByTestId("call-depart").click();
+  await expect(guard.getByRole("status")).toContainText("Salida del patio pensión");
+  // Embarques lo ve en camino en el andén
+  await expect(ship.getByTestId("dock-grid")).toContainText(`${eco} (en camino)`, { timeout: 35_000 });
+
+  // Caseta de carga: la unidad aparece «en camino», la entrada se abre prellenada y con andén fijo
+  const cargo = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["camera"] })).newPage();
+  await login(cargo, "guardia.mxl7");
+  await cargo.goto("/caseta/carga");
+  await cargo.getByTestId("cargo-en-route").locator("a", { hasText: eco }).click();
+  await expect(cargo.getByTestId("pension-call-banner")).toContainText(freeDock);
+  await expect(cargo.locator("#tractorEconomic")).toHaveValue(eco);
+  await expect(cargo.locator("#dock")).toBeDisabled();
+  // Los sellos esperados nunca se muestran al guardia; los captura como los ve
+  const sealsInPension = await sql<{ number: string }>(
+    `SELECT ps.number FROM pension_seals ps JOIN pension_stays s ON s.id = ps."pensionStayId" WHERE s."tractorEconomic" = $1 ORDER BY ps."recordedAt"`,
+    [eco],
+  );
+  for (const sl of sealsInPension) await expect(cargo.locator("main")).not.toContainText(sl.number);
+  await photo(cargo, "Foto del chofer");
+  for (const [i, sl] of sealsInPension.entries()) {
+    if (!(await cargo.getByLabel(`Número del sello ${i + 1}`).count())) await cargo.locator("button", { hasText: "Agregar sello" }).click();
+    await cargo.getByLabel(`Número del sello ${i + 1}`).fill(sl.number);
+    await photo(cargo, `Foto del sello ${i + 1}`);
+  }
+  await cargo.locator("button", { hasText: "Marcar pendientes como «Bien»" }).click();
+  await cargo.locator("button", { hasText: "Registrar entrada de la unidad" }).click();
+  await expect(cargo.getByRole("status")).toContainText("Entrada registrada");
+  const [done] = await sql<{ status: string; dock: string }>(
+    `SELECT c.status, d.name AS dock FROM dock_calls c JOIN pension_stays s ON s.id = c."pensionStayId" JOIN cargo_access ca ON ca.id = c."cargoAccessId" JOIN docks d ON d.id = ca."dockId" WHERE s."tractorEconomic" = $1`,
+    [eco],
+  );
+  expect(done).toMatchObject({ status: "ATTENDED", dock: freeDock });
 });

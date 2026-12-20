@@ -21,9 +21,9 @@ import { cancelVisit } from "@/lib/visits/service";
 import { checkMuster, closeMuster, startMuster } from "@/lib/muster/service";
 import { CATALOGS } from "@/lib/catalogs/definitions";
 import { deactivateCatalogRecord, saveCatalogRecord } from "@/lib/catalogs/service";
-import { dockAction, updateYardLocation } from "@/lib/cargo/service";
+import { dockAction, registerCargoEntry, updateYardLocation } from "@/lib/cargo/service";
 import { addShiftLog } from "@/lib/shift/service";
-import { registerPensionLeave } from "@/lib/pension/service";
+import { departPensionToPlant, notifyDockCall, registerPensionLeave } from "@/lib/pension/service";
 import { cancelDockCall, changeDockCall, requestDockCall } from "@/lib/pension/dock-calls";
 import { createSession } from "@/lib/auth/sessions";
 import { clearOnce, rateLimitReset } from "@/lib/rate-limit";
@@ -217,6 +217,57 @@ describe("IDOR en llamadas a andén (Embarques de otro sitio)", () => {
     const tijDock = await prisma.dock.findFirstOrThrow({ where: { siteId: tij, active: true, deletedAt: null } });
     await expect(requestDockCall(own, { pensionStayId: stay.id, dockId: tijDock.id, priority: "NORMAL", note: null, confirmBusy: true })).rejects.toThrow(/andén no existe/);
     expect((await prisma.pensionStay.findUniqueOrThrow({ where: { id: stay.id } })).status).toBe("IN_PENSION");
+  });
+});
+
+describe("IDOR al atender llamadas a andén (oficial de TIJ contra MXL)", () => {
+  it("no avisa ni da salida a una llamada de otro sitio", async () => {
+    const tijSup = await loadUser("supervisor.tij");
+    await resetAnomaly(tijSup);
+    const call = await prisma.dockCall.findFirstOrThrow({ where: { siteId: mxl, status: "PENDING" } });
+    const tijCp = tijSup.checkpointIds[0] ?? tijCheckpoint;
+    for (const fn of [notifyDockCall, departPensionToPlant]) {
+      await expect(fn(tijSup, { checkpointId: tijCp, dockCallId: call.id })).rejects.toThrow();
+      await expect(fn(tijSup, { checkpointId: "cp_mxl_c4", dockCallId: call.id })).rejects.toThrow(/No (tienes acceso|estás asignado)/);
+    }
+    expect(await prisma.dockCall.findUniqueOrThrow({ where: { id: call.id } })).toMatchObject({ status: "PENDING", notifiedAt: null, departedAt: null });
+    const stay = await prisma.pensionStay.findUniqueOrThrow({ where: { id: call.pensionStayId } });
+    expect(stay.status).toBe("CALLED");
+    await resetAnomaly(tijSup);
+  });
+
+  it("la caseta de carga de otro sitio no atiende (ni consume) una llamada ajena", async () => {
+    const tijGuard = await loadUser("guardia.tij4");
+    const call = await prisma.dockCall.findFirstOrThrow({ where: { siteId: mxl, status: "PENDING" } });
+    await prisma.dockCall.update({ where: { id: call.id }, data: { status: "EN_ROUTE" } });
+    try {
+      const exportId = (await prisma.operationType.findUniqueOrThrow({ where: { code: "EXPORT" } })).id;
+      const carrier = await prisma.company.findFirstOrThrow({ where: { type: "CARRIER", status: "ACTIVE", deletedAt: null, restricted: { none: {} } } });
+      const before = await prisma.cargoAccess.count();
+      await expect(
+        registerCargoEntry(tijGuard, {
+          clientId: crypto.randomUUID(),
+          checkpointId: tijGuard.checkpointIds[0]!,
+          driver: { fullName: "Operador IDOR Prueba", licenseNumber: `LFIDOR${Date.now() % 100000}`, licenseType: "E", licenseExpiresAt: "2030-01-01", photo: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" },
+          carrierCompanyId: carrier.id,
+          tractorPlate: "IDOR001",
+          tractorEconomic: "IDOR-1",
+          hasTrailer: false,
+          trailer: null,
+          movementCode: "EMPTY",
+          operationTypeId: exportId,
+          loadedOnEntry: false,
+          seals: [],
+          inspection: { items: Array.from({ length: 17 }, (_, i) => ({ point: i + 1, ok: true, notes: null, photo: null })), notes: null },
+          dockCallId: call.id,
+          companions: [],
+        } as never),
+      ).rejects.toThrow(/no existe en este sitio/);
+      expect(await prisma.cargoAccess.count()).toBe(before);
+      expect((await prisma.dockCall.findUniqueOrThrow({ where: { id: call.id } })).status).toBe("EN_ROUTE");
+    } finally {
+      await prisma.dockCall.update({ where: { id: call.id }, data: { status: "PENDING" } });
+    }
   });
 });
 

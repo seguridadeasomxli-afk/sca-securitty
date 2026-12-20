@@ -275,3 +275,49 @@ export async function registerPensionLeave(user: CurrentUser, input: PensionLeav
   }, TX_OPTIONS);
   return { message: `Salida del patio pensión registrada: ${unitLabel(stay)}.` };
 }
+
+// --- Atención de llamadas a andén en la caseta del patio pensión ---------------------------------
+
+async function siteCall(siteId: string, dockCallId: string) {
+  const call = await prisma.dockCall.findFirst({ where: { id: dockCallId, siteId }, include: { pensionStay: true, dock: true } });
+  if (!call) throw new AccessError("No se encontró la llamada en este sitio.");
+  return call;
+}
+
+/** «Avisé al operador» (o «Avisé a yarda» si es un remolque solo). */
+export async function notifyDockCall(user: CurrentUser, input: { checkpointId: string; dockCallId: string }): Promise<{ message: string }> {
+  const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, "pension.calls");
+  const call = await siteCall(cp.siteId, input.dockCallId);
+  if (call.status !== "PENDING") throw new AccessError(call.status === "CANCELLED" ? "Embarques canceló esta llamada." : "La llamada ya fue avisada.");
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    const upd = await tx.dockCall.updateMany({ where: { id: call.id, status: "PENDING" }, data: { status: "NOTIFIED", notifiedAt: now, notifiedById: user.id } });
+    if (upd.count !== 1) throw new AccessError("La llamada cambió mientras tanto. Actualiza la pantalla.");
+    await writeAudit({ userId: user.id, action: "DOCK_CALL_NOTIFIED", entityType: "DockCall", entityId: call.id, after: { checkpoint: cp.code, dock: call.dock.code } }, tx);
+  }, TX_OPTIONS);
+  return { message: `${call.pensionStay.kind === "TRAILER_ONLY" ? "Yarda avisada" : "Operador avisado"}: ${unitLabel(call.pensionStay)} a ${call.dock.name}.` };
+}
+
+/** «Dar salida de pensión»: la unidad va en camino a la caseta de carga. Si no se había avisado, la salida lo implica. */
+export async function departPensionToPlant(user: CurrentUser, input: { checkpointId: string; dockCallId: string }): Promise<{ message: string }> {
+  const cp = await resolveCheckpoint(user, input.checkpointId);
+  await assertCheckpointActions(user, cp, "pension.calls");
+  const call = await siteCall(cp.siteId, input.dockCallId);
+  if (call.status !== "PENDING" && call.status !== "NOTIFIED") throw new AccessError(call.status === "CANCELLED" ? "Embarques canceló esta llamada." : "La unidad ya salió del patio pensión.");
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    const upd = await tx.dockCall.updateMany({
+      where: { id: call.id, status: { in: ["PENDING", "NOTIFIED"] } },
+      data: { status: "EN_ROUTE", departedAt: now, departedById: user.id, ...(call.status === "PENDING" ? { notifiedAt: now, notifiedById: user.id } : {}) },
+    });
+    if (upd.count !== 1) throw new AccessError("La llamada cambió mientras tanto. Actualiza la pantalla.");
+    const st = await tx.pensionStay.updateMany({
+      where: { id: call.pensionStayId, status: "CALLED" },
+      data: { status: "DEPARTED_TO_PLANT", departedAt: now, departureCheckpointId: cp.id, departureUserId: user.id },
+    });
+    if (st.count !== 1) throw new AccessError("La unidad ya no está en el patio pensión.");
+    await writeAudit({ userId: user.id, action: "PENSION_DEPART", entityType: "PensionStay", entityId: call.pensionStayId, after: { dockCallId: call.id, dock: call.dock.code, checkpoint: cp.code } }, tx);
+  }, TX_OPTIONS);
+  return { message: `Salida del patio pensión: ${unitLabel(call.pensionStay)} va a ${call.dock.name}. La caseta de carga lo registra de nuevo.` };
+}
