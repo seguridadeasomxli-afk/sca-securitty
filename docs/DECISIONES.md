@@ -481,3 +481,22 @@ cambio posterior no invalida lo que el oficial capturó legítimamente sin red.
   El PNG de los PDF (`public/brand/pdf/`) se generó con esa misma composición. Los archivos originales del kit quedan en
   `public/brand/` para usos grandes.
 - Colores de marca en Tailwind como `brand.*` (solo para superficies de marca); la UI usa los tokens semánticos de `globals.css`.
+
+## D-064 · Patio pensión y llamadas a andén
+Diseño completo en `docs/PATIO_PENSION.md`.
+- **Fuera del perímetro:** el patio pensión es una caseta propia (`cp_mxl_c4` en el demo) que registra la llegada completa
+  (chofer con foto, licencia cifrada, transportista, tracto/remolque, movimiento, embarque, sellos con foto) **sin** la inspección
+  de 17 puntos y **sin** registro de acceso: las personas en pensión no entran al pase de lista de evacuación de la planta.
+- **Tablas propias:** `pension_stays`, `pension_seals` (inmutable, trigger `sca_immutable_row`) y `dock_calls`, todas con RLS
+  `site_scope` + FORCE. Índices parciales: un tracto abierto por sitio y una llamada activa por estancia.
+- **Llamada:** Embarques (rol `SHIPPING`, `dockcall.request`, MFA obligatorio) llama desde `/embarques` con prioridad y nota; si el
+  andén está ocupado o ya llamado debe confirmar. Cambiar de andén regresa la llamada a «pendiente» (el guardia debe avisar otra vez).
+- **Caseta pensión:** ve las llamadas en vivo (SSE, urgentes primero, aviso sonoro), marca «Avisé al operador» y da salida
+  (estancia `DEPARTED_TO_PLANT`, llamada `EN_ROUTE`).
+- **Caseta de carga:** la entrada se prellena desde la llamada (`?llamada=`), excepto los sellos: el guardia los captura a ciegas y se
+  comparan con los registrados en pensión (D-030); si no coinciden, salida bloqueada y alerta `SEAL_MISMATCH` con fuente `PENSION`.
+  El andén queda fijo al de la llamada y las placas deben coincidir (normalizadas). Al registrar, la llamada pasa a `ATTENDED`.
+- **Alertas por tiempo:** `DOCK_CALL_OVERDUE` una sola vez por fase (sin aviso al operador y sin entrar por carga); los minutos son
+  ajustes **globales**, no por sitio, para no agregar una capa de configuración por sitio que hoy no existe en `settings`.
+- **Módulos:** `pension.entry`, `pension.seals` (obligatorio si `pension.entry`), `pension.calls`, `pension.exit` por caseta y
+  `dock_calls.view` / `dock_calls.request` por sitio; todos apagados por defecto.

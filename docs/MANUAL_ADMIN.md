@@ -106,6 +106,8 @@ registro queda sin gafete y con alerta media: asigne uno nuevo.
 | Severidad mínima para avisar por correo | Alta | Filtra avisos |
 | Minutos para alertar visitante sin anfitrión confirmado | 30 | Alerta por tiempo |
 | Versión vigente del aviso de privacidad / texto | — | Lo que firma el visitante en caseta |
+| Minutos para alertar una llamada a andén sin aviso al operador | 10 | Alerta `DOCK_CALL_OVERDUE` (§15); **global**, aplica a todos los sitios |
+| Minutos para alertar una unidad llamada que no entra por la caseta de carga | 30 | Alerta `DOCK_CALL_OVERDUE` (§15); **global** |
 
 Cada entrada guarda la versión del aviso que aceptó la persona.
 
@@ -235,3 +237,16 @@ si tiene copia fuera del servidor y la última prueba; si algo falla llega una a
 - Los gafetes impresos antes de este cambio siguen sirviendo hasta que actives
   `SCA_BADGE_REQUIRE_SIGNED=true`; planea la reimpresión y actívalo después.
 - Los QR de cita ahora van firmados; las citas creadas antes siguen funcionando con su QR.
+
+## 15. Patio pensión y Monitor de embarques (D-064)
+Flujo completo en `docs/PATIO_PENSION.md`.
+1. **Caseta del patio pensión:** dé de alta la caseta (Catálogos → Casetas) y sus oficiales. En **Administración →
+   Módulos**, actívele `pension.entry` (llegadas; `pension.seals` es obligatorio con él), `pension.calls` (recibir
+   llamadas y dar salida) y `pension.exit` (salida sin llamada). Registre su tableta como cualquier caseta.
+2. **Embarques:** en el sitio active `dock_calls.view` (Monitor de embarques) y `dock_calls.request` (llamar, cambiar,
+   cancelar). Cree los usuarios con el rol **Embarques** (`SHIPPING`): solo ve el monitor (unidades en pensión sin
+   datos personales del chofer, unidades en planta y andenes); el segundo factor (TOTP) es obligatorio.
+3. **Tiempos de alerta:** en Configuración (§6). Son globales; el supervisor del sitio recibe la alerta en *Alertas*.
+4. La caseta de carga no requiere módulo nuevo: recibe las unidades «En camino» y compara los sellos de la pensión.
+5. Las estancias del patio pensión conservan la retención de personas (§8): una persona con estancia reciente no se
+   anonimiza.

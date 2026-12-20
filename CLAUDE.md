@@ -67,7 +67,9 @@ src/app/           rutas App Router
       utilitario/  salida y regreso de utilitarios (km, combustible)
       carga/       entrada de carga, unidad (andén), salida con validación de sellos
       patio/       inventario de remolques en patio (drop & hook)
+      pension/     caseta del patio pensión (fuera de planta): llegada con sellos, inventario, llamadas, salida (D-064)
       pendientes/  cola sin conexión del dispositivo (reintentar / descartar)
+    embarques/     monitor de embarques: pensión, planta, andenes; llamar/cambiar/cancelar llamadas a andén
     visitas/       citas pre-registradas con QR (anfitriones, recepción)
     registros/     consulta de registros (personas, vehículos, carga, utilitarios) con evidencias;
                    [id]/ enmiendas de registros cerrados (amendments.tsx)
@@ -90,6 +92,7 @@ src/lib/           dominio y utilidades de servidor
   access/          reglas puras (rules.ts), esquemas Zod, servicio de entrada/salida, consultas
   vehicles/        reglas de vehículos/sellos/inspección (rules.ts), vehículos ligeros y utilitarios
   cargo/           esquemas, servicio de carga (entrada, andén, salida, patio) y consultas
+  pension/         patio pensión (service), llamadas a andén (dock-calls), monitor de embarques (shipping), consultas
   visits/          pre-registro, QR, envío al visitante
   realtime/        notify (pg_notify en la transacción) y bus (LISTEN + reparto)
   alerts/          atención/resolución/liberación remota, sweeps (alertas por tiempo) y despacho
@@ -248,7 +251,8 @@ Fase de seguridad: `security/` (línea base, hallazgos SEC-xxx, decisiones D-Sxx
 Contraseña para todos: `Demo2026!` — ver README para la lista completa. Superadmin, seguridad,
 supervisores y auditor piden TOTP (secreto en `prisma/seed/demo-credentials.ts`;
 `npm run demo:codigo`). En pruebas: `demoTotp()` (integración y E2E) reinicia la anti-repetición.
-`superadmin`, `seguridad`, `supervisor.mxl`, `guardia.mxl1`, `anfitrion.mxl`, `auditor`.
+`superadmin`, `seguridad`, `supervisor.mxl`, `guardia.mxl1`, `anfitrion.mxl`, `auditor`, `embarques.mxl` (TOTP;
+Monitor de embarques). Patio pensión de Mexicali: Caseta 4 con `guardia.mxl10–12`.
 Oficiales: primero un supervisor registra la tableta (Administración → Tabletas de caseta);
 después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 
@@ -270,9 +274,10 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
 - Las 6 fases están completas; fase de seguridad ola 1 y ola 2 terminadas (2.1 CSP, 2.2 reautenticación, 2.3 evidencias, 2.4 límites, 2.5 bitácora, 2.6 recuperación y equipos nuevos, 2.7 QR y gafetes firmados);
   ola 3 terminada (3.1 contenedores, 3.2 respaldos, 3.3 CI de seguridad en GitHub Actions);
   ola 4 terminada (4.1 matriz dinámica D-S28, 4.2 pruebas de ataque D-S29, 4.3 paquete documental y pentest WSTG D-S30):
-  261 unitarias (incluye matriz de autorización y cadena de suministro), 48 de integración, 150 de seguridad
-  y 39 recorridos E2E (Playwright: matriz rol × ruta × sitio, ataques CSRF/fijación/enumeración y pentest WSTG).
+  333 unitarias (incluye matriz de autorización y cadena de suministro), 67 de integración, 196 de seguridad
+  y 48 recorridos E2E (Playwright: matriz rol × ruta × sitio, ataques CSRF/fijación/enumeración y pentest WSTG).
   Paquete documental §18 en `security/docs/` (índice en `security/docs/README.md`).
+- Patio pensión y Monitor de embarques (D-064) terminados (P1–P5): `docs/PATIO_PENSION.md`.
 - Puesta en producción (D-055): guía en `docs/despliegue/`, IaC en `infra/`, pipeline `.github/workflows/deploy.yml`
   (se activa con la variable de repositorio `DESPLIEGUE_ACTIVO=true`). Pendiente: revisión legal de `docs/legal/`,
   integrar Sentry, compra de dominio y cuentas (etapas 1–3 de la guía).
@@ -310,6 +315,10 @@ después entran con contraseña o PIN `582047` (`DEMO_GUARD_PIN`).
   sin auditoría usar `notifyLive(tx, …)`. El bus debe conocer el tipo de entidad para
   resolver su sitio (`src/lib/realtime/bus.ts`).
 - Programador interno en `src/instrumentation.ts` (D-036); `SCA_SCHEDULER=off` lo apaga.
+- **Patio pensión (D-064, `docs/PATIO_PENSION.md`):** la pensión no crea `AccessRecord` (fuera del pase de lista); sus sellos van
+  en `pension_seals` y se comparan en la entrada de carga con `dockCallId` (nunca prellenar sellos). Estado de llamadas:
+  PENDING → NOTIFIED → EN_ROUTE → ATTENDED/CANCELLED; un solo cambio de estado por transacción con auditoría. Tiempos de alerta
+  globales (`dockCalls.notifyMinutes`/`entryMinutes`). El rol Embarques nunca ve nombre ni licencia del chofer.
 - Sellos y bloqueo de salida: ver D-030 a D-033. Al guardia nunca se le muestran los números
   de sello esperados.
 - Migraciones: usar `--create-only` y revisar el SQL; hay índices parciales y triggers

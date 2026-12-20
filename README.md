@@ -100,6 +100,7 @@ demo **`582047`**. Para probar otro sitio, registre otra vez con el supervisor d
 | Supervisor de turno | `supervisor.mxl`, `supervisor.tij`, `supervisor.ens`, `supervisor.cua` | Su sitio |
 | Oficial de caseta | `guardia.<sitio><n>` (33 usuarios, ver abajo) | Su caseta; cierre por inactividad a 15 min |
 | Anfitrión | `anfitrion.mxl`, `anfitrion.tij`, `anfitrion.ens`, `anfitrion.cua` | Sus visitas y citas |
+| Embarques | `embarques.mxl` (pide TOTP) | Monitor de embarques de Mexicali |
 | Auditor | `auditor` | Solo lectura, todos los sitios |
 
 Oficiales de caseta — en cada caseta, el primer número es del turno matutino
@@ -108,6 +109,7 @@ Oficiales de caseta — en cada caseta, el primer número es del turno matutino
 | Sitio | Caseta 1 | Caseta 2 | Caseta 3 |
 |---|---|---|---|
 | Mexicali (MXL) | Peatonal: `guardia.mxl1–3` | Vehicular: `guardia.mxl4–6` | Carga: `guardia.mxl7–9` |
+| Mexicali (MXL) · Caseta 4 | Patio pensión: `guardia.mxl10–12` | — | — |
 | Tijuana (TIJ) | Principal: `guardia.tij1–3` | Entrada de carga: `guardia.tij4–6` | Salida de carga: `guardia.tij7–9` |
 | Ensenada (ENS) | Principal: `guardia.ens1–3` | Carga: `guardia.ens4–6` | — |
 | Cuautitlán (CUA) | Peatonal y vehicular: `guardia.cua1–3` | Entrada de carga: `guardia.cua4–6` | Salida de carga: `guardia.cua7–9` |
@@ -165,6 +167,18 @@ Mexicali; contraseña `Demo2026!`.
 
 La búsqueda universal de la caseta reconoce placas, económicos, remolques, contenedores e ID
 de embarque.
+
+## Probar patio pensión y llamadas a andén
+Mexicali; contraseña `Demo2026!`. Detalle en [docs/PATIO_PENSION.md](docs/PATIO_PENSION.md).
+
+1. **Embarques:** `embarques.mxl` + código 2FA (`npm run demo:codigo`) → **Monitor de embarques**. Verás los andenes
+   (libres, ocupados, llamados), las unidades en el patio pensión y las que están en planta. Ya hay una llamada urgente
+   de demo al Andén 3. Elige otra unidad → *Llamar a andén*, prioridad y nota.
+2. **Patio pensión:** `guardia.mxl10` (Caseta 4; la tableta la registra antes `supervisor.mxl`) → *Patio pensión*. La
+   llamada aparece en vivo: *Avisé al operador* → *Dar salida de pensión*. *Registrar llegada* da de alta otra unidad
+   (sin 17 puntos, con sellos).
+3. **Caseta de carga:** `guardia.mxl7` → *En camino desde el patio pensión* → la entrada está prellenada con el andén
+   llamado. Captura los sellos que traiga la unidad: si no coinciden con los de la pensión, la salida queda bloqueada.
 
 ## Probar tiempo real, alertas, evacuación y turno (Fase 4)
 Usa dos ventanas (o dos dispositivos); contraseña `Demo2026!`.

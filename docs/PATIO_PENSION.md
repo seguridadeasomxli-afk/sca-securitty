@@ -1,6 +1,12 @@
-# Patio pensión y llamadas a andén — propuesta de diseño
+# Patio pensión y llamadas a andén
 
-> Estado: **propuesta para aprobación**. No hay código todavía.
+> Estado: **implementado** (etapas P1–P5, D-064). Diseño aprobado con sus 3 puntos (ver §7).
+>
+> Diferencias con la propuesta original:
+> - Los sellos del patio pensión van en su propia tabla inmutable `pension_seals` (no en `seals`), porque `seals`
+>   cuelga de un registro de acceso de carga y la pensión no crea registro de acceso (queda fuera del pase de lista).
+> - Los tiempos de aviso son **globales** (Configuración → `dockCalls.notifyMinutes` = 10 y `dockCalls.entryMinutes` = 30),
+>   no por sitio.
 
 ## 1. Problema
 Las unidades de carga esperan turno en un **patio pensión**: un área **fuera del perímetro** de la planta, con su
@@ -121,8 +127,8 @@ X y Y son parámetros por sitio. Propuesta: 10 y 30 minutos.
 Cada etapa se prueba completa (unitarias, integración, seguridad y E2E) antes de pasar a la siguiente, para no
 romper nada de lo existente.
 
-## 7. Puntos por confirmar
+## 7. Puntos confirmados (aprobados)
 1. Las personas en el patio pensión están **fuera de la planta**, así que **no entran al pase de lista de
-   evacuación** de la planta. ¿Correcto?
-2. Tiempos de aviso por defecto: 10 min para «avisado» y 30 min para entrar por la caseta de carga.
-3. Usuario de demo nuevo: `embarques.mxl` (rol Embarques, sitio Mexicali).
+   evacuación** de la planta. ✅
+2. Tiempos de aviso por defecto: 10 min para «avisado» y 30 min para entrar por la caseta de carga. ✅ (globales)
+3. Usuario de demo nuevo: `embarques.mxl` (rol Embarques, sitio Mexicali). ✅

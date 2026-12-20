@@ -98,6 +98,16 @@ capturando los sellos nuevos con foto.
 3. **Drop & hook:** si el tracto deja el remolque, elija «Deja remolque y sale solo»; el
    remolque queda en **Patio**. Para engancharlo después: «Engancha remolque del patio».
 
+### Unidad llamada desde el patio pensión
+En la pantalla de carga aparece **«En camino desde el patio pensión»** con las unidades que Embarques llamó y que ya
+salieron de la pensión. Toque la unidad: la entrada se llena sola (chofer, transportista, tracto, remolque, movimiento,
+embarque y el **andén llamado**, que no se puede cambiar). También puede buscar las placas o el económico del tracto en
+*Entrada carga* y verá el aviso «Esta unidad viene llamada a … desde el patio pensión».
+- **Capture los sellos que ve físicamente**: el sistema no le muestra los que se registraron en la pensión. Si no
+  coinciden, el sistema bloquea la salida y avisa al supervisor.
+- Haga la inspección de 17 puntos como en cualquier entrada.
+- Si las placas no coinciden con las de la llamada, el sistema no deja registrar: verifique la unidad.
+
 ## 8. Sin internet (modo sin conexión)
 
 Cuando el indicador muestra 🔴 **Sin conexión** puede seguir registrando:
@@ -152,3 +162,27 @@ Cuando el indicador muestra 🔴 **Sin conexión** puede seguir registrando:
   aparece «Gafete no válido» o «Este gafete fue reemplazado», no permita el acceso con ese
   gafete: reténgalo, identifique a la persona con su número de empleado o identificación y
   avise al supervisor (seguridad recibe una alerta).
+
+## 12. Patio pensión (caseta fuera de la planta)
+La caseta del patio pensión registra las unidades que esperan turno fuera de la planta. **No se hace la inspección de
+17 puntos** y las personas en pensión **no cuentan** en el pase de lista de evacuación de la planta.
+
+### Llegada
+1. **Patio pensión → Registrar llegada.** Al final toque **Registrar llegada al patio pensión**. Elija *Unidad con operador* o *Remolque solo*.
+2. Capture chofer (licencia federal y **foto**), transportista, tracto y remolque, movimiento, operación, embarque y la
+   ubicación en el patio.
+3. Si viene **cargada**, capture cada **sello con su foto** (al menos uno). Estos sellos se compararán después en la
+   caseta de carga.
+4. La lista restringida aplica igual que en la planta: si pide supervisor, este autoriza en la misma pantalla.
+
+### Llamadas de Embarques
+- En la pantalla del patio pensión aparece el recuadro de **llamadas** en vivo, con un aviso sonoro. Las **urgentes**
+  van primero y muestran la nota de Embarques.
+- Busque al operador y dígale a qué **andén** debe ir. Toque **«Avisé al operador»** (o «Avisé a yarda» si es remolque solo).
+- Cuando la unidad salga, toque **«Dar salida de pensión»**. La unidad aparece en la caseta de carga como «En camino».
+- Si Embarques cambia el andén, la llamada vuelve a aparecer: avise de nuevo al operador.
+- Si tarda más de 10 minutos en avisar, o la unidad no entra a planta en 30 minutos, el supervisor recibe una alerta.
+
+### Salida sin llamada
+Si la unidad se va sin entrar a planta: abra la unidad → **Registrar salida del patio pensión** y escriba el motivo. Si tenía una llamada
+activa, se cancela.
